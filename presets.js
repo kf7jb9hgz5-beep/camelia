@@ -68,6 +68,9 @@ function getPresetSnapshot() {
         dlgContinuationGap: els.dlgContinuationGap?.value,
         dlgNameGap: els.dlgNameGap?.value,
         dlgNameFontSize: document.getElementById("dlgNameFontSize")?.value,
+        dlgNoteNumSize: document.getElementById("dlgNoteNumSize")?.value,
+        dlgNoteAvatarSize: document.getElementById("dlgNoteAvatarSize")?.value,
+        dlgNoteShowAvatar: document.getElementById("dlgNoteShowAvatar")?.checked,
         alignH: els.alignH.value,
         wordBreak: els.wordBreak.value,
         fontSize: els.fontSize.value,
@@ -196,6 +199,8 @@ function applyPresetSnapshot(data) {
     if (els.dlgContinuationGap) els.dlgContinuationGap.value = data.dlgContinuationGap ?? els.dlgContinuationGap.value;
     if (els.dlgNameGap) els.dlgNameGap.value = data.dlgNameGap ?? els.dlgNameGap.value;
     { const el = document.getElementById("dlgNameFontSize"); if (el && data.dlgNameFontSize != null) el.value = data.dlgNameFontSize; }
+    ["dlgNoteNumSize", "dlgNoteAvatarSize"].forEach((id) => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
+    { const el = document.getElementById("dlgNoteShowAvatar"); if (el && data.dlgNoteShowAvatar != null) el.checked = !!data.dlgNoteShowAvatar; }
     if (typeof syncDialogueModeUI === "function") syncDialogueModeUI();
     els.wordBreak.value = data.wordBreak ?? els.wordBreak.value;
     els.fontSize.value = data.fontSize ?? els.fontSize.value;
