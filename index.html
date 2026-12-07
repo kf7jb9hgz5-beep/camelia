@@ -1027,6 +1027,7 @@
                     <div class="segmented-control segmented-control-minimal" data-target="dialogueMode">
                         <button type="button" data-value="log" class="active">로그</button>
                         <button type="button" data-value="block">블록</button>
+                        <button type="button" data-value="note">각주</button>
                     </div>
                 </div>
 
@@ -1089,6 +1090,22 @@
                 <div class="control-minimal-row" id="dlgContinuationGapArea">
                     <label for="dlgContinuationGap">「같은 인물 연속 대사 간격」</label>
                     <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgContinuationGap" value="4" /><span class="heart-unit">%</span></div>
+                </div>
+
+                <div class="panel-section-title" id="dlgNoteOnlyTitle" style="display: none">각주 세부 설정</div>
+                <div class="field-hint" id="dlgNoteHint" style="display: none">대사 끝에 캐릭터 번호(캐릭터 목록 순서: 1, 2…)와 작은 프로필 사진이 각주처럼 붙어요. 이름은 표시하지 않아요.</div>
+                <div class="control-minimal-row" id="dlgNoteNumSizeArea" style="display: none">
+                    <label for="dlgNoteNumSize">「번호 크기」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNoteNumSize" value="10" min="6" max="30" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgNoteShowAvatarArea" style="display: none">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgNoteShowAvatar" checked /> 번호 옆 프로필 사진</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgNoteAvatarSizeArea" style="display: none">
+                    <label for="dlgNoteAvatarSize">「프로필 크기」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNoteAvatarSize" value="14" min="6" max="60" /><span class="heart-unit">%</span></div>
                 </div>
 
                 <div class="panel-section-title" id="dlgBlockOnlyTitle" style="display: none">블록 세부 설정</div>
@@ -1270,9 +1287,9 @@
 
         <div class="toast" id="toast"></div>
 
-        <script src="presets.js?v=53"></script>
+        <script src="presets.js?v=54"></script>
         <script src="decor-assets.js?v=1"></script>
-        <script src="script.js?v=92"></script>
+        <script src="script.js?v=93"></script>
         <script src="layouts.js?v=15"></script>
     </body>
 </html>

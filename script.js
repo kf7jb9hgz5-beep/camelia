@@ -1920,7 +1920,7 @@ function getQuoteChars(style) {
 function syncDialogueModeUI() {
     let mode = document.getElementById("dialogueMode")?.value || "log";
     // 예전에 저장된 프리셋에 말풍선 모드가 남아 있으면 로그 모드로 바꿔준다
-    if (mode !== "log" && mode !== "block") {
+    if (mode !== "log" && mode !== "block" && mode !== "note") {
         mode = "log";
         const modeHidden = document.getElementById("dialogueMode");
         if (modeHidden) modeHidden.value = "log";
@@ -1928,9 +1928,15 @@ function syncDialogueModeUI() {
     }
     const isLog = mode === "log";
     const isBlock = mode === "block";
+    const isNote = mode === "note";
     const areaMap = {
         dlgShowAvatarArea: isLog,
-        dlgQuoteStyleArea: isLog,
+        dlgQuoteStyleArea: isLog || isNote,
+        dlgNoteOnlyTitle: isNote,
+        dlgNoteHint: isNote,
+        dlgNoteNumSizeArea: isNote,
+        dlgNoteShowAvatarArea: isNote,
+        dlgNoteAvatarSizeArea: isNote && document.getElementById("dlgNoteShowAvatar")?.checked !== false,
         dlgTranslationArea: isLog,
         dlgContinuationGapArea: isLog,
         dlgLogOnlyTitle: isLog,
@@ -2295,6 +2301,25 @@ function buildDialogueBlockHTML(line) {
         // (예전엔 이름 칸 너비 + 이름-대사 간격 두 값이 똑같이 대사를 좌우로 밀기만 해서 하나로 합쳤다.
         //  이름-대사 간격은 단락 분리를 끈 블록 모드에서만 쓰인다.)
         return `<div style="display:grid;grid-template-columns:${colWidthPx}px 1fr;gap:0;align-items:start;text-align:inherit;"><div>${nameCell}</div><div><div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}</div>${narrationHtml}</div></div>`;
+    }
+
+    if (mode === "note") {
+        // 각주 모드: 대사 끝에 캐릭터 번호(위첨자) + 작은 프로필 동그라미
+        const num = characters.findIndex((x) => x.id === c.id) + 1;
+        const numSizeRaw = parseFloat(document.getElementById("dlgNoteNumSize")?.value);
+        const numSize = isNaN(numSizeRaw) ? 10 : numSizeRaw;
+        const noteAvatarOn = document.getElementById("dlgNoteShowAvatar")?.checked !== false;
+        const noteAvRaw = parseFloat(document.getElementById("dlgNoteAvatarSize")?.value);
+        const noteAv = isNaN(noteAvRaw) ? 14 : noteAvRaw;
+        const numColor = (useCharColor && c.color) ? `color:${c.color};` : "opacity:0.6;";
+        const numHtml = `<span style="font-size:${numSize}px;line-height:0;vertical-align:super;margin-left:2px;${numColor}">${num}</span>`;
+        const avHtml = noteAvatarOn
+            // ⚠️ span에 배경색을 주면 형광펜 처리(배경색 있는 span → inline)에 걸려 동그라미가 찌그러지므로 <i>를 쓴다
+            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;margin-left:3px;margin-top:-2px;background-color:#f3f3f1;border:1px solid #e2e2e2;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${c.avatarData});` : ""}"></i>`
+            : "";
+        const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
+        const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
+        return `<div style="text-align:inherit;white-space:normal;"><span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${quotedText}</span><span style="white-space:nowrap;">${numHtml}${avHtml}</span>${translationHtml}${narrationHtml}</div>`;
     }
 
     if (mode === "log") {
@@ -3149,6 +3174,9 @@ document.addEventListener("DOMContentLoaded", () => {
         syncDialogueModeUI();
     }
 
+    // 각주 모드: 프로필 사진 켜기/끄기에 따라 크기 행 보이기/숨기기
+    document.getElementById("dlgNoteShowAvatar")?.addEventListener("change", () => syncDialogueModeUI());
+
     // 대사 탭: 프사 표시 여부에 따라 모양/크기 설정 행 보이기/숨기기
     if (els.dlgShowAvatar) {
         syncAvatarSettingUI();
@@ -3203,6 +3231,7 @@ document.addEventListener("DOMContentLoaded", () => {
         els.dlgAvatarSize, els.dlgUseCharColor, els.dlgLineGap, els.dlgContinuationGap,
         els.dlgNameGap, document.getElementById("dlgNameFontSize"), document.getElementById("hlOpacity"),
         document.getElementById("dlgParagraphIndent"), document.getElementById("dlgNameColumnWidth"),
+        document.getElementById("dlgNoteNumSize"), document.getElementById("dlgNoteAvatarSize"), document.getElementById("dlgNoteShowAvatar"),
         document.getElementById("footnoteColor"), document.getElementById("footnoteAlign"), document.getElementById("footnoteDividerShow"),
         document.getElementById("footnoteDividerColor"), document.getElementById("footnoteDividerWidth")
     ];
@@ -5841,7 +5870,7 @@ function watchInputValue(el, fn) {
 
 // 엘리베이터 버튼을 한 번 누를 때 바뀌는 크기 (예전 +/- 버튼과 같은 값)
 const HEART_STEPS = {
-    headingTitleSize: 1, headingSubtitleSize: 1, fontSize: 1, letterSpacing: 0.5, lineHeight: 2, paraSpacing: 2,
+    dlgNoteNumSize: 1, dlgNoteAvatarSize: 1, headingTitleSize: 1, headingSubtitleSize: 1, fontSize: 1, letterSpacing: 0.5, lineHeight: 2, paraSpacing: 2,
     indentSize: 0.5, fontScaleX: 1, infoFontSize: 1, canvasWidth: 50,
     paddingTop: 5, paddingBottom: 5, paddingLeft: 5, paddingRight: 5, textBlockWidth: 5,
     columnSplitIndex: 1, columnGap: 4, boxQuoteWidth: 1, dividerWidth: 0.5, fadeCount: 1, footnoteDividerWidth: 0.5,
