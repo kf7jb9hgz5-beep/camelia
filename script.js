@@ -2291,6 +2291,33 @@ function addDialogueLine(charId) {
 // 실제로 화면·저장본에 그려질 모양 그대로 HTML로 만든다. 편집창 안의 블록(.dlg-editor-marker)과
 // 캔버스 양쪽에 이 함수 하나로 항상 똑같은 모양을 그린다 (따로 관리하던 두 렌더링 경로를 통합).
 // ⚠️ #canvasTextWrapper/#textEditor에 white-space:pre-wrap이 걸려 있으므로 태그 사이 줄바꿈 없이 한 줄로 만든다.
+function lumaRange(canvas, step) {
+    const d = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    const vals = [];
+    for (let i = 0; i < d.length; i += 4 * step) {
+        if (d[i + 3] < 128) continue;
+        vals.push(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    }
+    if (vals.length < 10) return null;
+    vals.sort((x, y) => x - y);
+    return [vals[Math.floor(vals.length * 0.02)], vals[Math.floor(vals.length * 0.98)]];
+}
+function restoreThumbContrast(source, thumb) {
+    const step = Math.max(1, Math.floor((source.width * source.height) / 400000));
+    const src = lumaRange(source, step), th = lumaRange(thumb, 1);
+    if (!src || !th) return;
+    const srcSpan = src[1] - src[0], thSpan = th[1] - th[0];
+    if (thSpan < 4 || srcSpan <= thSpan * 1.15) return; // 이미 대비가 충분하면 손대지 않음
+    const k = Math.min(4, srcSpan / thSpan);
+    const ctx = thumb.getContext("2d");
+    const img = ctx.getImageData(0, 0, thumb.width, thumb.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+        for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, (d[i + c] - th[1]) * k + src[1]));
+    }
+    ctx.putImageData(img, 0, 0);
+}
+
 // ==== 프로필 사진 썸네일 ====
 // 폰 사진(수천 px)을 16~40px 동그라미에 그대로 넣으면, 저장할 때(html2canvas) 한 번에 크게 줄이면서
 // 픽셀이 듬성듬성 뽑혀 지글지글하고 흐리게 나왔다. → 가운데 정사각형으로 잘라 단계적으로(반씩) 줄인
@@ -2305,12 +2332,14 @@ function getAvatarThumb(src) {
     img.onload = () => {
         try {
             const side = Math.min(img.naturalWidth, img.naturalHeight);
-            const target = 256;
+            const target = 128;
             if (side <= target * 1.2) { __avatarThumbCache.set(src, src); return; }
             let cur = document.createElement("canvas");
             let sz = side;
             cur.width = cur.height = sz;
-            cur.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, sz, sz);
+            // 세로로 긴 사진은 얼굴이 보통 위쪽에 있으니 정가운데보다 위쪽(남는 높이의 20% 지점)을 자른다
+            cur.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) * 0.2, side, side, 0, 0, sz, sz);
+            const firstCanvas = cur;
             while (sz / 2 >= target) {
                 const next = document.createElement("canvas");
                 const nsz = Math.max(target, Math.round(sz / 2));
@@ -2329,6 +2358,9 @@ function getAvatarThumb(src) {
                 ctx.drawImage(cur, 0, 0, sz, sz, 0, 0, target, target);
                 cur = fin;
             }
+            // 점·선이 듬성듬성한 그림(하프톤 등)은 줄이면 색이 섞여 하얗게 바래 보인다.
+            // → 원본의 밝기 범위(진한 곳~밝은 곳)만큼 썸네일의 대비를 되살린다. (보통 사진은 거의 그대로)
+            try { restoreThumbContrast(firstCanvas, cur); } catch (e) {}
             __avatarThumbCache.set(src, cur.toDataURL("image/png"));
             if (typeof updateCanvas === "function") updateCanvas();
         } catch (e) {
@@ -2394,7 +2426,7 @@ function buildDialogueBlockHTML(line) {
         const numHtml = `<span style="font-size:${numSize}px;line-height:0;vertical-align:super;${front ? "margin-left:1px;" : "margin-left:2px;"}${numColor}">${num}</span>`;
         const avHtml = noteAvatarOn
             // ⚠️ span에 배경색을 주면 형광펜 처리(배경색 있는 span → inline)에 걸려 동그라미가 찌그러지므로 <i>를 쓴다
-            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;${front ? "" : "margin-left:3px;"}margin-top:-2px;background-color:#f3f3f1;border:1px solid #e2e2e2;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${getAvatarThumb(c.avatarData)});` : ""}"></i>`
+            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;${front ? "" : "margin-left:3px;"}margin-top:-2px;background-color:#f3f3f1;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${getAvatarThumb(c.avatarData)});` : ""}"></i>`
             : "";
         const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
         const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
