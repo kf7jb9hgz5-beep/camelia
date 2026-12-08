@@ -6322,6 +6322,15 @@ async function htmlBgInlineUrls(doc) {
 // 아이폰(사파리)은 foreignObject(SVG 안의 HTML)를 캔버스에 그리면 캔버스를 "오염"시켜서
 // PNG로 바꾸는 게 막힌다. 그 상태로 배경에 깔면 미리보기는 보이지만 [저장]/[복사]가 통째로 실패했다.
 // → 이때는 숨긴 iframe에 HTML을 그대로 띄우고 html2canvas로 직접 그려서 PNG를 만든다(오염 없음).
+// HTML 배경을 그림으로 구울 배율. 예전엔 2배로 고정이라, 저장(최대 4배)이나 레티나 화면(3배)에서
+// 배경 속 작은 글자·픽셀 글자가 흐릿하게 늘어났다. → 저장 배율과 화면 배율 중 큰 쪽에 맞추되,
+// 그림이 너무 커지지 않게(약 1,400만 화소) 제한한다.
+function htmlBgRasterScale(w, h) {
+    const want = Math.max(2, Math.min(4, Math.max(window.devicePixelRatio || 1, 4)));
+    const cap = Math.sqrt(14000000 / Math.max(1, w * h));
+    return Math.max(1, Math.min(want, Math.floor(cap * 2) / 2));
+}
+
 async function rasterizeHtmlBgWithHtml2Canvas(doc, w, h) {
     if (typeof html2canvas !== "function") throw new Error("html2canvas 없음");
     const frame = document.createElement("iframe");
@@ -6343,7 +6352,7 @@ async function rasterizeHtmlBgWithHtml2Canvas(doc, w, h) {
         const canvas = await html2canvas(fdoc.documentElement, {
             useCORS: true,
             backgroundColor: null,
-            scale: 2,
+            scale: htmlBgRasterScale(w, h),
             width: w,
             height: h,
             windowWidth: w,
@@ -6409,7 +6418,7 @@ async function buildHtmlBgDataUrl(html, w, h) {
         });
         if (img.decode) { try { await img.decode(); } catch (e) {} }
         svgLoaded = true;
-        const scale = 2;
+        const scale = htmlBgRasterScale(w, h);
         const c = document.createElement("canvas");
         c.width = Math.round(w * scale);
         c.height = Math.round(h * scale);
