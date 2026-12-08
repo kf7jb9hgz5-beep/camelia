@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>색감 맞추기</title>
+<meta name="claude:search" content="기준 사진 한 장의 색감을 다른 사진들에 옮겨 주는 사진 색 보정 도구. 기준 사진과 보정할 사진들을 올리면 브라우저 안에서 색감과 밝기를 맞추고, 보정 전후를 슬라이더로 비교한 뒤 원본 해상도로 저장하거나 ZIP으로 한꺼번에 받을 수 있다. Color transfer, color matching, photo filter from reference." />
 <style>
   :root {
     --bg: #f6f5f2;
@@ -541,7 +542,15 @@ async function renderFull(item, label) {
   return { blob, name: `${base}_색감보정.${type === "image/png" ? "png" : "jpg"}` };
 }
 
-function download(blob, name) {
+async function download(blob, name) {
+  // Claude 아티팩트 안에서는 전용 저장 기능을, 일반 웹에서는 링크 다운로드를 쓴다
+  if (window.claude && window.claude.use) {
+    const ns = await window.claude.use("downloads");
+    if (!ns) throw new Error("이 화면에서는 파일을 저장할 수 없어요");
+    try { await ns.save({ filename: name, data: blob }); }
+    catch (e) { throw new Error(e && e.code === "declined" ? "저장을 취소했어요" : (e && (e.message || e.code)) || "저장 실패"); }
+    return;
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click(); a.remove();
@@ -552,8 +561,8 @@ let busy = false;
 async function saveOne(item) {
   if (busy || !state.ref) return;
   busy = true;
-  try { const { blob, name } = await renderFull(item, item.file.name); download(blob, name); setStatus("저장했어요."); }
-  catch (e) { console.error(e); setStatus("저장 중 문제가 생겼어요: " + e.message); }
+  try { const { blob, name } = await renderFull(item, item.file.name); await download(blob, name); setStatus("저장했어요."); }
+  catch (e) { console.error(e); setStatus("저장하지 못했어요: " + e.message); }
   finally { busy = false; }
 }
 
@@ -570,9 +579,9 @@ async function saveAll() {
       files.push({ name: n, data: new Uint8Array(await blob.arrayBuffer()) });
     }
     setStatus("ZIP 파일 만드는 중…");
-    download(makeZip(files), "색감보정.zip");
+    await download(makeZip(files), "색감보정.zip");
     setStatus(`${files.length}장을 ZIP으로 저장했어요.`);
-  } catch (e) { console.error(e); setStatus("저장 중 문제가 생겼어요: " + e.message); }
+  } catch (e) { console.error(e); setStatus("저장하지 못했어요: " + e.message); }
   finally { busy = false; updateUi(); }
 }
 
