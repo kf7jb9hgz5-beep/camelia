@@ -1832,6 +1832,11 @@ function renderCharacterList() {
         const name = document.createElement("div");
         name.className = "char-chip-name";
         name.textContent = c.name || "이름 없음";
+        // 각주 번호를 이름 옆에 작게 보여준다
+        const numTag = document.createElement("sup");
+        numTag.textContent = ` ${getCharacterNoteNum(c)}`;
+        numTag.style.cssText = "font-size:0.7em;opacity:0.55;margin-left:2px;";
+        name.appendChild(numTag);
 
         const insertBtn = document.createElement("button");
         insertBtn.type = "button";
@@ -1871,17 +1876,36 @@ function openCharacterEditor(id) {
         avatarBox.style.backgroundImage = c.avatarData ? `url(${c.avatarData})` : "none";
         avatarBox.dataset.hasImage = c.avatarData ? "true" : "false";
         if (colorInput) colorInput.value = c.color || "#171717";
+        const noteInput = document.getElementById("charEditorNoteNum");
+        if (noteInput) noteInput.value = getCharacterNoteNum(c);
         deleteBtn.style.display = "block";
     } else {
         nameInput.value = "";
         avatarBox.style.backgroundImage = "none";
         avatarBox.dataset.hasImage = "false";
         if (colorInput) colorInput.value = "#171717";
+        const noteInput = document.getElementById("charEditorNoteNum");
+        if (noteInput) noteInput.value = String(nextFreeNoteNum());
         deleteBtn.style.display = "none";
     }
 
     editor.style.display = "flex";
     editor.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+// 각주 모드에서 대사 끝에 붙는 캐릭터 고유 번호. 직접 정한 값이 없으면 목록 순서를 쓴다.
+function getCharacterNoteNum(c) {
+    if (!c) return "";
+    const own = c.noteNum != null ? String(c.noteNum).trim() : "";
+    if (own) return own;
+    return String(characters.findIndex((x) => x.id === c.id) + 1);
+}
+// 새 캐릭터에 줄 번호: 아직 아무도 안 쓰는 가장 작은 숫자
+function nextFreeNoteNum() {
+    const used = new Set(characters.map((c) => getCharacterNoteNum(c)));
+    let n = 1;
+    while (used.has(String(n))) n++;
+    return n;
 }
 
 // 세그먼트 컨트롤(예: 왼쪽/오른쪽 버튼)의 활성 버튼과 숨은 input 값을 코드로 맞춰준다.
@@ -1934,6 +1958,8 @@ function syncDialogueModeUI() {
         dlgQuoteStyleArea: isLog || isNote,
         dlgNoteOnlyTitle: isNote,
         dlgNoteHint: isNote,
+        dlgNotePosArea: isNote,
+        dlgNoteShowNumArea: isNote,
         dlgNoteNumSizeArea: isNote,
         dlgNoteShowAvatarArea: isNote,
         dlgNoteAvatarSizeArea: isNote && document.getElementById("dlgNoteShowAvatar")?.checked !== false,
@@ -2305,21 +2331,31 @@ function buildDialogueBlockHTML(line) {
 
     if (mode === "note") {
         // 각주 모드: 대사 끝에 캐릭터 번호(위첨자) + 작은 프로필 동그라미
-        const num = characters.findIndex((x) => x.id === c.id) + 1;
+        const num = escapeHtml(getCharacterNoteNum(c));
         const numSizeRaw = parseFloat(document.getElementById("dlgNoteNumSize")?.value);
         const numSize = isNaN(numSizeRaw) ? 10 : numSizeRaw;
         const noteAvatarOn = document.getElementById("dlgNoteShowAvatar")?.checked !== false;
         const noteAvRaw = parseFloat(document.getElementById("dlgNoteAvatarSize")?.value);
         const noteAv = isNaN(noteAvRaw) ? 14 : noteAvRaw;
         const numColor = (useCharColor && c.color) ? `color:${c.color};` : "opacity:0.6;";
-        const numHtml = `<span style="font-size:${numSize}px;line-height:0;vertical-align:super;margin-left:2px;${numColor}">${num}</span>`;
+        const notePos = document.getElementById("dlgNotePos")?.value || "after";
+        const front = notePos === "before";
+        // 번호만 끌 수 있다 (전체 · 대사별). 프로필 사진은 따로 "번호 옆 프로필 사진"으로 켜고 끈다.
+        const numOn = document.getElementById("dlgNoteShowNum")?.checked !== false && line.showNote !== false;
+        const numHtml = `<span style="font-size:${numSize}px;line-height:0;vertical-align:super;${front ? "margin-left:1px;" : "margin-left:2px;"}${numColor}">${num}</span>`;
         const avHtml = noteAvatarOn
             // ⚠️ span에 배경색을 주면 형광펜 처리(배경색 있는 span → inline)에 걸려 동그라미가 찌그러지므로 <i>를 쓴다
-            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;margin-left:3px;margin-top:-2px;background-color:#f3f3f1;border:1px solid #e2e2e2;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${c.avatarData});` : ""}"></i>`
+            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;${front ? "" : "margin-left:3px;"}margin-top:-2px;background-color:#f3f3f1;border:1px solid #e2e2e2;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${c.avatarData});` : ""}"></i>`
             : "";
         const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
         const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
-        return `<div style="text-align:inherit;white-space:normal;"><span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${quotedText}</span><span style="white-space:nowrap;">${numHtml}${avHtml}</span>${translationHtml}${narrationHtml}</div>`;
+        const textHtml = `<span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${quotedText}</span>`;
+        // 문장 앞: ○¹ 대사 / 문장 뒤: 대사¹ ○ / 숨김: 대사만
+        const numPart = numOn ? numHtml : "";
+        const markHtml = !(numPart || avHtml) ? "" : front
+            ? `<span style="white-space:nowrap;margin-right:6px;">${avHtml}${numPart}</span>`
+            : `<span style="white-space:nowrap;">${numPart}${avHtml}</span>`;
+        return `<div style="text-align:inherit;white-space:normal;">${front ? markHtml + textHtml : textHtml + markHtml}${translationHtml}${narrationHtml}</div>`;
     }
 
     if (mode === "log") {
@@ -2705,15 +2741,17 @@ function renderDialogueLineList() {
         nameToggleRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);margin-top:6px;user-select:none;";
         const nameToggleCheckbox = document.createElement("input");
         nameToggleCheckbox.type = "checkbox";
-        nameToggleCheckbox.checked = line.showName !== false;
+        const noteMode = mode === "note";
+        nameToggleCheckbox.checked = noteMode ? line.showNote !== false : line.showName !== false;
         nameToggleCheckbox.addEventListener("change", () => {
-            line.showName = nameToggleCheckbox.checked;
+            if (noteMode) line.showNote = nameToggleCheckbox.checked;
+            else line.showName = nameToggleCheckbox.checked;
             saveDialogueLinesToStorage();
             updateDialogueMarkerInEditor(line);
             updateCanvas();
         });
         nameToggleRow.appendChild(nameToggleCheckbox);
-        nameToggleRow.appendChild(document.createTextNode("이 대사에 이름 표시"));
+        nameToggleRow.appendChild(document.createTextNode(noteMode ? "이 대사에 번호 표시" : "이 대사에 이름 표시"));
         cell.appendChild(nameToggleRow);
 
         if (mode === "log" && document.getElementById("dlgShowTranslation")?.checked !== false) {
@@ -2790,14 +2828,16 @@ onClick("btnSaveCharacter", () => {
     const existing = editingCharacterId ? characters.find((x) => x.id === editingCharacterId) : null;
     const avatarData = pendingCharAvatarData !== null ? pendingCharAvatarData : (existing ? existing.avatarData : null);
     const color = document.getElementById("charEditorColor")?.value || "#171717";
+    const noteNum = (document.getElementById("charEditorNoteNum")?.value || "").trim();
 
     if (existing) {
         existing.name = name;
         existing.avatarData = avatarData;
         existing.color = color;
+        existing.noteNum = noteNum;
         updateExistingDialogueNames(existing.id);
     } else {
-        characters.push({ id: uid(), name, avatarData, color });
+        characters.push({ id: uid(), name, avatarData, color, noteNum: noteNum || String(nextFreeNoteNum()) });
     }
 
     renderCharacterList();
@@ -3231,7 +3271,7 @@ document.addEventListener("DOMContentLoaded", () => {
         els.dlgAvatarSize, els.dlgUseCharColor, els.dlgLineGap, els.dlgContinuationGap,
         els.dlgNameGap, document.getElementById("dlgNameFontSize"), document.getElementById("hlOpacity"),
         document.getElementById("dlgParagraphIndent"), document.getElementById("dlgNameColumnWidth"),
-        document.getElementById("dlgNoteNumSize"), document.getElementById("dlgNoteAvatarSize"), document.getElementById("dlgNoteShowAvatar"),
+        document.getElementById("dlgNoteNumSize"), document.getElementById("dlgNoteAvatarSize"), document.getElementById("dlgNoteShowAvatar"), document.getElementById("dlgNoteShowNum"),
         document.getElementById("footnoteColor"), document.getElementById("footnoteAlign"), document.getElementById("footnoteDividerShow"),
         document.getElementById("footnoteDividerColor"), document.getElementById("footnoteDividerWidth")
     ];

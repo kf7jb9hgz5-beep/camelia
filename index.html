@@ -1093,7 +1093,20 @@
                 </div>
 
                 <div class="panel-section-title" id="dlgNoteOnlyTitle" style="display: none">각주 세부 설정</div>
-                <div class="field-hint" id="dlgNoteHint" style="display: none">대사 끝에 캐릭터 번호(캐릭터 목록 순서: 1, 2…)와 작은 프로필 사진이 각주처럼 붙어요. 이름은 표시하지 않아요.</div>
+                <div class="field-hint" id="dlgNoteHint" style="display: none">대사 끝에 캐릭터 고유 번호와 작은 프로필 사진이 각주처럼 붙어요. 번호는 아래 캐릭터의 "편집"에서 정해요. 대사 하나만 번호를 빼려면 대사 목록에서 "이 대사에 번호 표시"를 꺼요. 프로필 사진은 그대로 남아요.</div>
+                <div class="control-minimal-row" id="dlgNotePosArea" style="display: none">
+                    <label>각주 위치</label>
+                    <input type="hidden" id="dlgNotePos" value="after" />
+                    <div class="segmented-control segmented-control-minimal" data-target="dlgNotePos">
+                        <button type="button" data-value="before">문장 앞</button>
+                        <button type="button" data-value="after" class="active">문장 뒤</button>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgNoteShowNumArea" style="display: none">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgNoteShowNum" checked /> 번호 표시</label>
+                    </div>
+                </div>
                 <div class="control-minimal-row" id="dlgNoteNumSizeArea" style="display: none">
                     <label for="dlgNoteNumSize">「번호 크기」</label>
                     <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNoteNumSize" value="10" min="6" max="30" /><span class="heart-unit">%</span></div>
@@ -1146,6 +1159,10 @@
                     <div class="control-minimal-row char-editor-color-row">
                         <label for="charEditorColor">포인트 색상</label>
                         <input type="color" id="charEditorColor" value="#171717" />
+                    </div>
+                    <div class="control-minimal-row char-editor-color-row">
+                        <label for="charEditorNoteNum">각주 번호</label>
+                        <input type="text" id="charEditorNoteNum" maxlength="4" placeholder="예: 1" class="input-minimal-plain" style="max-width: 90px; text-align: center" />
                     </div>
                     <div class="char-editor-btn-row">
                         <button type="button" class="btn-minimal-save" id="btnSaveCharacter">저장</button>
@@ -1287,9 +1304,9 @@
 
         <div class="toast" id="toast"></div>
 
-        <script src="presets.js?v=54"></script>
+        <script src="presets.js?v=57"></script>
         <script src="decor-assets.js?v=1"></script>
-        <script src="script.js?v=93"></script>
+        <script src="script.js?v=96"></script>
         <script src="layouts.js?v=15"></script>
     </body>
 </html>
