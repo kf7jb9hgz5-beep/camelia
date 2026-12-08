@@ -1958,6 +1958,7 @@ function syncDialogueModeUI() {
         dlgQuoteStyleArea: isLog || isNote,
         dlgNoteOnlyTitle: isNote,
         dlgNoteHint: isNote,
+        dlgNotePosArea: isNote,
         dlgNoteNumSizeArea: isNote,
         dlgNoteShowAvatarArea: isNote,
         dlgNoteAvatarSizeArea: isNote && document.getElementById("dlgNoteShowAvatar")?.checked !== false,
@@ -2336,14 +2337,22 @@ function buildDialogueBlockHTML(line) {
         const noteAvRaw = parseFloat(document.getElementById("dlgNoteAvatarSize")?.value);
         const noteAv = isNaN(noteAvRaw) ? 14 : noteAvRaw;
         const numColor = (useCharColor && c.color) ? `color:${c.color};` : "opacity:0.6;";
-        const numHtml = `<span style="font-size:${numSize}px;line-height:0;vertical-align:super;margin-left:2px;${numColor}">${num}</span>`;
+        const notePos = document.getElementById("dlgNotePos")?.value || "after";
+        const noteOn = notePos !== "none" && line.showNote !== false;
+        const front = notePos === "before";
+        const numHtml = `<span style="font-size:${numSize}px;line-height:0;vertical-align:super;${front ? "margin-left:1px;" : "margin-left:2px;"}${numColor}">${num}</span>`;
         const avHtml = noteAvatarOn
             // ⚠️ span에 배경색을 주면 형광펜 처리(배경색 있는 span → inline)에 걸려 동그라미가 찌그러지므로 <i>를 쓴다
-            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;margin-left:3px;margin-top:-2px;background-color:#f3f3f1;border:1px solid #e2e2e2;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${c.avatarData});` : ""}"></i>`
+            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;${front ? "" : "margin-left:3px;"}margin-top:-2px;background-color:#f3f3f1;border:1px solid #e2e2e2;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${c.avatarData});` : ""}"></i>`
             : "";
         const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
         const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
-        return `<div style="text-align:inherit;white-space:normal;"><span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${quotedText}</span><span style="white-space:nowrap;">${numHtml}${avHtml}</span>${translationHtml}${narrationHtml}</div>`;
+        const textHtml = `<span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${quotedText}</span>`;
+        // 문장 앞: ○¹ 대사 / 문장 뒤: 대사¹ ○ / 숨김: 대사만
+        const markHtml = !noteOn ? "" : front
+            ? `<span style="white-space:nowrap;margin-right:6px;">${avHtml}${numHtml}</span>`
+            : `<span style="white-space:nowrap;">${numHtml}${avHtml}</span>`;
+        return `<div style="text-align:inherit;white-space:normal;">${front ? markHtml + textHtml : textHtml + markHtml}${translationHtml}${narrationHtml}</div>`;
     }
 
     if (mode === "log") {
@@ -2729,15 +2738,17 @@ function renderDialogueLineList() {
         nameToggleRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);margin-top:6px;user-select:none;";
         const nameToggleCheckbox = document.createElement("input");
         nameToggleCheckbox.type = "checkbox";
-        nameToggleCheckbox.checked = line.showName !== false;
+        const noteMode = mode === "note";
+        nameToggleCheckbox.checked = noteMode ? line.showNote !== false : line.showName !== false;
         nameToggleCheckbox.addEventListener("change", () => {
-            line.showName = nameToggleCheckbox.checked;
+            if (noteMode) line.showNote = nameToggleCheckbox.checked;
+            else line.showName = nameToggleCheckbox.checked;
             saveDialogueLinesToStorage();
             updateDialogueMarkerInEditor(line);
             updateCanvas();
         });
         nameToggleRow.appendChild(nameToggleCheckbox);
-        nameToggleRow.appendChild(document.createTextNode("이 대사에 이름 표시"));
+        nameToggleRow.appendChild(document.createTextNode(noteMode ? "이 대사에 각주 표시" : "이 대사에 이름 표시"));
         cell.appendChild(nameToggleRow);
 
         if (mode === "log" && document.getElementById("dlgShowTranslation")?.checked !== false) {

@@ -71,6 +71,7 @@ function getPresetSnapshot() {
         dlgNoteNumSize: document.getElementById("dlgNoteNumSize")?.value,
         dlgNoteAvatarSize: document.getElementById("dlgNoteAvatarSize")?.value,
         dlgNoteShowAvatar: document.getElementById("dlgNoteShowAvatar")?.checked,
+        dlgNotePos: document.getElementById("dlgNotePos")?.value,
         alignH: els.alignH.value,
         wordBreak: els.wordBreak.value,
         fontSize: els.fontSize.value,
@@ -201,6 +202,7 @@ function applyPresetSnapshot(data) {
     { const el = document.getElementById("dlgNameFontSize"); if (el && data.dlgNameFontSize != null) el.value = data.dlgNameFontSize; }
     ["dlgNoteNumSize", "dlgNoteAvatarSize"].forEach((id) => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
     { const el = document.getElementById("dlgNoteShowAvatar"); if (el && data.dlgNoteShowAvatar != null) el.checked = !!data.dlgNoteShowAvatar; }
+    if (data.dlgNotePos) { const btn = document.querySelector(`.segmented-control[data-target="dlgNotePos"] button[data-value="${data.dlgNotePos}"]`); if (btn) btn.click(); }
     if (typeof syncDialogueModeUI === "function") syncDialogueModeUI();
     els.wordBreak.value = data.wordBreak ?? els.wordBreak.value;
     els.fontSize.value = data.fontSize ?? els.fontSize.value;
