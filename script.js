@@ -2291,6 +2291,55 @@ function addDialogueLine(charId) {
 // 실제로 화면·저장본에 그려질 모양 그대로 HTML로 만든다. 편집창 안의 블록(.dlg-editor-marker)과
 // 캔버스 양쪽에 이 함수 하나로 항상 똑같은 모양을 그린다 (따로 관리하던 두 렌더링 경로를 통합).
 // ⚠️ #canvasTextWrapper/#textEditor에 white-space:pre-wrap이 걸려 있으므로 태그 사이 줄바꿈 없이 한 줄로 만든다.
+// ==== 프로필 사진 썸네일 ====
+// 폰 사진(수천 px)을 16~40px 동그라미에 그대로 넣으면, 저장할 때(html2canvas) 한 번에 크게 줄이면서
+// 픽셀이 듬성듬성 뽑혀 지글지글하고 흐리게 나왔다. → 가운데 정사각형으로 잘라 단계적으로(반씩) 줄인
+// 고화질 썸네일(256px)을 미리 만들어 두고 캔버스에는 그걸 쓴다.
+const __avatarThumbCache = new Map();
+function getAvatarThumb(src) {
+    if (!src) return "";
+    const hit = __avatarThumbCache.get(src);
+    if (hit) return hit === "pending" ? src : hit;
+    __avatarThumbCache.set(src, "pending");
+    const img = new Image();
+    img.onload = () => {
+        try {
+            const side = Math.min(img.naturalWidth, img.naturalHeight);
+            const target = 256;
+            if (side <= target * 1.2) { __avatarThumbCache.set(src, src); return; }
+            let cur = document.createElement("canvas");
+            let sz = side;
+            cur.width = cur.height = sz;
+            cur.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, sz, sz);
+            while (sz / 2 >= target) {
+                const next = document.createElement("canvas");
+                const nsz = Math.max(target, Math.round(sz / 2));
+                next.width = next.height = nsz;
+                const ctx = next.getContext("2d");
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(cur, 0, 0, sz, sz, 0, 0, nsz, nsz);
+                cur = next; sz = nsz;
+            }
+            if (sz !== target) {
+                const fin = document.createElement("canvas");
+                fin.width = fin.height = target;
+                const ctx = fin.getContext("2d");
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(cur, 0, 0, sz, sz, 0, 0, target, target);
+                cur = fin;
+            }
+            __avatarThumbCache.set(src, cur.toDataURL("image/png"));
+            if (typeof updateCanvas === "function") updateCanvas();
+        } catch (e) {
+            __avatarThumbCache.set(src, src);
+        }
+    };
+    img.onerror = () => __avatarThumbCache.set(src, src);
+    img.src = src;
+    return src;
+}
+
 function buildDialogueBlockHTML(line) {
     const c = characters.find((x) => x.id === line.charId);
     if (!c) return `<div style="font-size:12px;color:#999;">(삭제된 캐릭터)</div>`;
@@ -2345,7 +2394,7 @@ function buildDialogueBlockHTML(line) {
         const numHtml = `<span style="font-size:${numSize}px;line-height:0;vertical-align:super;${front ? "margin-left:1px;" : "margin-left:2px;"}${numColor}">${num}</span>`;
         const avHtml = noteAvatarOn
             // ⚠️ span에 배경색을 주면 형광펜 처리(배경색 있는 span → inline)에 걸려 동그라미가 찌그러지므로 <i>를 쓴다
-            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;${front ? "" : "margin-left:3px;"}margin-top:-2px;background-color:#f3f3f1;border:1px solid #e2e2e2;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${c.avatarData});` : ""}"></i>`
+            ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;${front ? "" : "margin-left:3px;"}margin-top:-2px;background-color:#f3f3f1;border:1px solid #e2e2e2;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${getAvatarThumb(c.avatarData)});` : ""}"></i>`
             : "";
         const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
         const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
@@ -2361,7 +2410,7 @@ function buildDialogueBlockHTML(line) {
     if (mode === "log") {
         const avatarGap = 8;
         const leftOffset = showAvatar ? avatarSize + avatarGap : 0;
-        const avatarStyle = `position:absolute;top:0;left:0;width:${avatarSize}px;height:${avatarSize}px;border-radius:${avatarRadius};background-color:#f3f3f1;border:1px solid #eaeaea;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${c.avatarData});` : ""}`;
+        const avatarStyle = `position:absolute;top:0;left:0;width:${avatarSize}px;height:${avatarSize}px;border-radius:${avatarRadius};background-color:#f3f3f1;border:1px solid #eaeaea;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${getAvatarThumb(c.avatarData)});` : ""}`;
         const avatarHtml = showAvatar ? `<div style="${avatarStyle}"></div>` : "";
         const nameHtml = showName ? `<div style="${DLG_FONT}${nameSizeStyle}font-weight:700;${nameColor}margin-bottom:3px;">${escapeHtml(c.name)}${nameSuffix}</div>` : "";
         const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
