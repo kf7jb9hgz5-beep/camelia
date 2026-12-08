@@ -1832,6 +1832,11 @@ function renderCharacterList() {
         const name = document.createElement("div");
         name.className = "char-chip-name";
         name.textContent = c.name || "이름 없음";
+        // 각주 번호를 이름 옆에 작게 보여준다
+        const numTag = document.createElement("sup");
+        numTag.textContent = ` ${getCharacterNoteNum(c)}`;
+        numTag.style.cssText = "font-size:0.7em;opacity:0.55;margin-left:2px;";
+        name.appendChild(numTag);
 
         const insertBtn = document.createElement("button");
         insertBtn.type = "button";
@@ -1871,17 +1876,36 @@ function openCharacterEditor(id) {
         avatarBox.style.backgroundImage = c.avatarData ? `url(${c.avatarData})` : "none";
         avatarBox.dataset.hasImage = c.avatarData ? "true" : "false";
         if (colorInput) colorInput.value = c.color || "#171717";
+        const noteInput = document.getElementById("charEditorNoteNum");
+        if (noteInput) noteInput.value = getCharacterNoteNum(c);
         deleteBtn.style.display = "block";
     } else {
         nameInput.value = "";
         avatarBox.style.backgroundImage = "none";
         avatarBox.dataset.hasImage = "false";
         if (colorInput) colorInput.value = "#171717";
+        const noteInput = document.getElementById("charEditorNoteNum");
+        if (noteInput) noteInput.value = String(nextFreeNoteNum());
         deleteBtn.style.display = "none";
     }
 
     editor.style.display = "flex";
     editor.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+// 각주 모드에서 대사 끝에 붙는 캐릭터 고유 번호. 직접 정한 값이 없으면 목록 순서를 쓴다.
+function getCharacterNoteNum(c) {
+    if (!c) return "";
+    const own = c.noteNum != null ? String(c.noteNum).trim() : "";
+    if (own) return own;
+    return String(characters.findIndex((x) => x.id === c.id) + 1);
+}
+// 새 캐릭터에 줄 번호: 아직 아무도 안 쓰는 가장 작은 숫자
+function nextFreeNoteNum() {
+    const used = new Set(characters.map((c) => getCharacterNoteNum(c)));
+    let n = 1;
+    while (used.has(String(n))) n++;
+    return n;
 }
 
 // 세그먼트 컨트롤(예: 왼쪽/오른쪽 버튼)의 활성 버튼과 숨은 input 값을 코드로 맞춰준다.
@@ -2305,7 +2329,7 @@ function buildDialogueBlockHTML(line) {
 
     if (mode === "note") {
         // 각주 모드: 대사 끝에 캐릭터 번호(위첨자) + 작은 프로필 동그라미
-        const num = characters.findIndex((x) => x.id === c.id) + 1;
+        const num = escapeHtml(getCharacterNoteNum(c));
         const numSizeRaw = parseFloat(document.getElementById("dlgNoteNumSize")?.value);
         const numSize = isNaN(numSizeRaw) ? 10 : numSizeRaw;
         const noteAvatarOn = document.getElementById("dlgNoteShowAvatar")?.checked !== false;
@@ -2790,14 +2814,16 @@ onClick("btnSaveCharacter", () => {
     const existing = editingCharacterId ? characters.find((x) => x.id === editingCharacterId) : null;
     const avatarData = pendingCharAvatarData !== null ? pendingCharAvatarData : (existing ? existing.avatarData : null);
     const color = document.getElementById("charEditorColor")?.value || "#171717";
+    const noteNum = (document.getElementById("charEditorNoteNum")?.value || "").trim();
 
     if (existing) {
         existing.name = name;
         existing.avatarData = avatarData;
         existing.color = color;
+        existing.noteNum = noteNum;
         updateExistingDialogueNames(existing.id);
     } else {
-        characters.push({ id: uid(), name, avatarData, color });
+        characters.push({ id: uid(), name, avatarData, color, noteNum: noteNum || String(nextFreeNoteNum()) });
     }
 
     renderCharacterList();

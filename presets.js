@@ -815,7 +815,7 @@ async function restoreAllData(file) {
     if (typeof characters !== "undefined") {
         inChars.forEach((c) => {
             if (characters.some((x) => x.id === c.id)) return;
-            characters.push({ id: c.id, name: c.name, avatarData: typeof c.avatarData === "string" ? c.avatarData : null, color: c.color || "#171717" });
+            characters.push({ id: c.id, name: c.name, avatarData: typeof c.avatarData === "string" ? c.avatarData : null, color: c.color || "#171717", noteNum: typeof c.noteNum === "string" ? c.noteNum : "" });
             addedChars++;
         });
         if (addedChars) { saveCharactersToStorage(); renderCharacterList(); }
