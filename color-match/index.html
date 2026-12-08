@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>색감 맞추기</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --panel: #ffffff;
+    --ink: #1f1d1a;
+    --muted: #6f6a62;
+    --line: #e4e0d8;
+    --accent: #c2603e;
+    --accent-ink: #ffffff;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513;
+      --panel: #211f1c;
+      --ink: #f1ede6;
+      --muted: #a39d93;
+      --line: #36322d;
+      --accent: #e07a55;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    line-height: 1.5;
+  }
+  header { max-width: 1180px; margin: 0 auto; padding: 36px 20px 8px; }
+  header h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--muted); }
+  main {
+    max-width: 1180px; margin: 0 auto; padding: 20px;
+    display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start;
+  }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .side { display: grid; gap: 20px; position: sticky; top: 20px; }
+  @media (max-width: 860px) { .side { position: static; } }
+  h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .step {
+    display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700;
+  }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 12px; padding: 22px 14px;
+    text-align: center; color: var(--muted); cursor: pointer; transition: border-color .15s, background .15s;
+    font-size: 14px;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .drop strong { color: var(--ink); }
+  .ref-preview { display: none; position: relative; }
+  .ref-preview.show { display: block; }
+  .ref-preview img { width: 100%; border-radius: 10px; display: block; max-height: 320px; object-fit: contain; background: var(--bg); }
+  .swatches { display: flex; gap: 4px; margin-top: 10px; }
+  .swatches span { flex: 1; height: 22px; border-radius: 5px; border: 1px solid rgba(0,0,0,.06); }
+  .link-btn {
+    background: none; border: none; color: var(--accent); cursor: pointer; padding: 6px 0 0; font-size: 13px; font-family: inherit;
+  }
+  label.field { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  label.field:first-of-type { margin-top: 0; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg button {
+    padding: 9px 8px; border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--ink);
+    cursor: pointer; font-size: 13px; font-family: inherit; line-height: 1.3;
+  }
+  .seg button small { display: block; color: var(--muted); font-size: 11px; }
+  .seg button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  .range-row input { flex: 1; accent-color: var(--accent); }
+  .range-row output { width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 14px; cursor: pointer; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  select {
+    width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font-family: inherit; font-size: 14px;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font-size: 14px; font-family: inherit; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .targets-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .targets-head h2 { margin: 0; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
+  .compare { position: relative; cursor: ew-resize; touch-action: none; user-select: none; background: #000; }
+  .compare canvas { display: block; width: 100%; height: auto; }
+  .compare .before { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .compare .handle {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.5);
+    transform: translateX(-1px); pointer-events: none;
+  }
+  .compare .handle::after {
+    content: "⟷"; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #333;
+    display: grid; place-items: center; font-size: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+  }
+  .tag {
+    position: absolute; top: 8px; padding: 2px 8px; border-radius: 6px; font-size: 11px;
+    background: rgba(0,0,0,.55); color: #fff; pointer-events: none;
+  }
+  .tag.l { left: 8px; } .tag.r { right: 8px; }
+  .card-foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; }
+  .card-foot .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px;
+    padding: 5px 10px; cursor: pointer; font-size: 12px; font-family: inherit;
+  }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px 10px; font-size: 14px; }
+  .status { font-size: 13px; color: var(--muted); min-height: 1.5em; margin-top: 10px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .pending { opacity: .5; transition: opacity .15s; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 10px 20px 40px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>색감 맞추기</h1>
+  <p>기준 사진 한 장을 올리면, 다른 사진들을 그 사진의 색감에 맞춰 보정합니다. 모든 처리는 브라우저 안에서만 이루어지며 사진은 어디에도 업로드되지 않습니다.</p>
+</header>
+
+<main>
+  <div class="side">
+    <section class="panel">
+      <h2><span class="step">1</span>기준 사진</h2>
+      <div class="drop" id="refDrop">
+        <strong>기준 사진을 끌어다 놓거나 클릭</strong><br />이 사진의 색감을 따라갑니다
+      </div>
+      <div class="ref-preview" id="refPreview">
+        <img id="refImg" alt="기준 사진" />
+        <div class="swatches" id="swatches"></div>
+        <button class="link-btn" id="refChange">다른 기준 사진 고르기</button>
+      </div>
+      <input type="file" id="refInput" accept="image/*" hidden />
+    </section>
+
+    <section class="panel">
+      <h2><span class="step">3</span>보정 설정</h2>
+      <label class="field">방식</label>
+      <div class="seg" id="method">
+        <button data-v="stats" class="on">자연스럽게<small>평균·분포 맞추기</small></button>
+        <button data-v="hist">정밀하게<small>히스토그램 맞추기</small></button>
+      </div>
+
+      <label class="field" for="strength">적용 강도</label>
+      <div class="range-row">
+        <input type="range" id="strength" min="0" max="100" value="80" />
+        <output id="strengthOut">80%</output>
+      </div>
+
+      <label class="check"><input type="checkbox" id="matchLight" checked /> 밝기·대비도 맞추기</label>
+      <label class="check"><input type="checkbox" id="matchColor" checked /> 색조·채도 맞추기</label>
+
+      <label class="field" for="format">저장 형식</label>
+      <select id="format">
+        <option value="image/jpeg">JPEG (고품질)</option>
+        <option value="image/png">PNG (무손실)</option>
+      </select>
+      <p class="hint">미리보기는 축소본으로 빠르게 보여주고, 저장할 때는 원본 해상도로 보정합니다.</p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="targets-head">
+      <h2><span class="step">2</span>보정할 사진들 <span id="count" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="actions">
+        <button class="btn" id="clearBtn" disabled>모두 지우기</button>
+        <button class="btn primary" id="saveAllBtn" disabled>모두 저장 (ZIP)</button>
+      </div>
+    </div>
+    <div class="drop" id="tgtDrop">
+      <strong>보정할 사진들을 끌어다 놓거나 클릭</strong><br />여러 장을 한 번에 선택할 수 있어요
+    </div>
+    <input type="file" id="tgtInput" accept="image/*" multiple hidden />
+    <div class="status" id="status"></div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty">아직 보정할 사진이 없습니다.</div>
+  </section>
+</main>
+
+<footer>사진 위의 세로선을 좌우로 움직이면 보정 전(왼쪽)과 후(오른쪽)를 비교할 수 있습니다.</footer>
+
+<script>
+"use strict";
+
+/* ───────────── 색 공간 변환 (sRGB ↔ CIELAB, D65) ───────────── */
+const SRGB_TO_LIN = new Float32Array(256);
+for (let i = 0; i < 256; i++) {
+  const c = i / 255;
+  SRGB_TO_LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+const LIN_LUT_SIZE = 4096;
+const LIN_TO_SRGB = new Uint8ClampedArray(LIN_LUT_SIZE + 1);
+for (let i = 0; i <= LIN_LUT_SIZE; i++) {
+  const c = i / LIN_LUT_SIZE;
+  const v = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  LIN_TO_SRGB[i] = Math.round(v * 255);
+}
+const XN = 0.95047, ZN = 1.08883;
+const EPS = 216 / 24389, KAPPA = 24389 / 27;
+
+function fLab(t) { return t > EPS ? Math.cbrt(t) : (KAPPA * t + 16) / 116; }
+function fInv(t) { const t3 = t * t * t; return t3 > EPS ? t3 : (116 * t - 16) / KAPPA; }
+
+// 픽셀 배열을 Lab 3채널 Float32Array로 변환
+function toLab(data) {
+  const n = data.length >> 2;
+  const L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const r = SRGB_TO_LIN[data[p]], g = SRGB_TO_LIN[data[p + 1]], b = SRGB_TO_LIN[data[p + 2]];
+    const fx = fLab((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / XN);
+    const fy = fLab(0.2126729 * r + 0.7151522 * g + 0.0721750 * b);
+    const fz = fLab((0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / ZN);
+    L[i] = 116 * fy - 16; A[i] = 500 * (fx - fy); B[i] = 200 * (fy - fz);
+  }
+  return { L, A, B, n };
+}
+
+/* ───────────── 통계 & 매핑표(LUT) ───────────── */
+const BINS = 1024;
+const RANGES = [[0, 100], [-128, 128], [-128, 128]]; // L, a, b
+
+function channelStats(arr) {
+  let s = 0, s2 = 0;
+  for (let i = 0; i < arr.length; i++) { s += arr[i]; s2 += arr[i] * arr[i]; }
+  const mean = s / arr.length;
+  return { mean, std: Math.sqrt(Math.max(s2 / arr.length - mean * mean, 1e-6)) };
+}
+
+function channelCdf(arr, [lo, hi]) {
+  const h = new Float64Array(BINS);
+  const k = (BINS - 1) / (hi - lo);
+  for (let i = 0; i < arr.length; i++) {
+    let x = (arr[i] - lo) * k;
+    x = x < 0 ? 0 : x > BINS - 1 ? BINS - 1 : x;
+    const i0 = Math.floor(x), f = x - i0;
+    h[i0] += 1 - f;
+    if (f > 0) h[i0 + 1] += f;
+  }
+  // 살짝 부드럽게 (계단 현상 방지)
+  const sm = new Float64Array(BINS), R = 4;
+  for (let i = 0; i < BINS; i++) {
+    let s = 0, w = 0;
+    for (let j = -R; j <= R; j++) {
+      const q = i + j; if (q < 0 || q >= BINS) continue;
+      const wt = R + 1 - Math.abs(j); s += h[q] * wt; w += wt;
+    }
+    sm[i] = s / w;
+  }
+  const cdf = new Float64Array(BINS);
+  let acc = 0, total = 0;
+  for (let i = 0; i < BINS; i++) total += sm[i];
+  for (let i = 0; i < BINS; i++) { cdf[i] = (acc + sm[i] / 2) / total; acc += sm[i]; }
+  return cdf;
+}
+
+function analyze(data) {
+  const lab = toLab(data);
+  const chans = [lab.L, lab.A, lab.B];
+  return chans.map((c, i) => ({ ...channelStats(c), cdf: channelCdf(c, RANGES[i]) }));
+}
+
+// 기준(ref)과 대상(tgt) 분석 결과로 채널별 매핑표를 만든다.
+function buildLuts(ref, tgt, opts) {
+  const luts = [];
+  for (let c = 0; c < 3; c++) {
+    const [lo, hi] = RANGES[c];
+    const step = (hi - lo) / (BINS - 1);
+    const lut = new Float32Array(BINS);
+    const enabled = c === 0 ? opts.matchLight : opts.matchColor;
+    if (!enabled) {
+      for (let i = 0; i < BINS; i++) lut[i] = lo + i * step;
+    } else if (opts.method === "stats") {
+      const k = Math.min(3, Math.max(0.33, ref[c].std / tgt[c].std));
+      for (let i = 0; i < BINS; i++) lut[i] = (lo + i * step - tgt[c].mean) * k + ref[c].mean;
+    } else {
+      const cr = ref[c].cdf, ct = tgt[c].cdf;
+      let j = 0;
+      for (let i = 0; i < BINS; i++) {
+        const p = ct[i];
+        while (j < BINS - 1 && cr[j + 1] < p) j++;
+        let pos;
+        if (p <= cr[0]) pos = 0;
+        else if (j >= BINS - 1) pos = BINS - 1;
+        else { const d = cr[j + 1] - cr[j]; pos = j + (d > 1e-12 ? (p - cr[j]) / d : 0); }
+        lut[i] = lo + pos * step;
+      }
+    }
+    // 강도 반영: 원래 값과 섞기
+    const s = opts.strength;
+    for (let i = 0; i < BINS; i++) { const x = lo + i * step; lut[i] = x + (lut[i] - x) * s; }
+    luts.push(lut);
+  }
+  return luts;
+}
+
+function lookup(lut, x, lo, k) {
+  const t = (x - lo) * k;
+  // 범위 밖(거의 없음)은 끝값에서 같은 만큼 이동
+  if (t <= 0) return lut[0] + t / k;
+  if (t >= BINS - 1) return lut[BINS - 1] + (t - (BINS - 1)) / k;
+  const i = t | 0, f = t - i;
+  return lut[i] + (lut[i + 1] - lut[i]) * f;
+}
+
+// data(RGBA)의 [start, end) 픽셀 구간에 매핑을 적용 (제자리 수정)
+function applyLuts(data, luts, start, end) {
+  const [lL, lA, lB] = luts;
+  const kL = (BINS - 1) / 100, kAB = (BINS - 1) / 256;
+  for (let p = start * 4, e = end * 4; p < e; p += 4) {
+    const r = SRGB_TO_LIN[data[p]], g = SRGB_TO_LIN[data[p + 1]], b = SRGB_TO_LIN[data[p + 2]];
+    const fx0 = fLab((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / XN);
+    const fy0 = fLab(0.2126729 * r + 0.7151522 * g + 0.0721750 * b);
+    const fz0 = fLab((0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / ZN);
+    const L = lookup(lL, 116 * fy0 - 16, 0, kL);
+    const A = lookup(lA, 500 * (fx0 - fy0), -128, kAB);
+    const B = lookup(lB, 200 * (fy0 - fz0), -128, kAB);
+    const fy = (L + 16) / 116, fx = fy + A / 500, fz = fy - B / 200;
+    const X = fInv(fx) * XN, Y = fInv(fy), Z = fInv(fz) * ZN;
+    let R = 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
+    let G = -0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z;
+    let Bl = 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
+    R = R < 0 ? 0 : R > 1 ? 1 : R; G = G < 0 ? 0 : G > 1 ? 1 : G; Bl = Bl < 0 ? 0 : Bl > 1 ? 1 : Bl;
+    data[p] = LIN_TO_SRGB[(R * LIN_LUT_SIZE + 0.5) | 0];
+    data[p + 1] = LIN_TO_SRGB[(G * LIN_LUT_SIZE + 0.5) | 0];
+    data[p + 2] = LIN_TO_SRGB[(Bl * LIN_LUT_SIZE + 0.5) | 0];
+  }
+}
+
+/* ───────────── 이미지 불러오기 ───────────── */
+async function decode(file) {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch (e) {
+    // 일부 브라우저 대비: <img>로 다시 시도
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } finally { URL.revokeObjectURL(url); }
+  }
+}
+function dims(src) { return [src.naturalWidth || src.width, src.naturalHeight || src.height]; }
+
+function drawScaled(src, maxSide) {
+  const [w, h] = dims(src);
+  const s = Math.min(1, maxSide / Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+const pixels = (c) => c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+
+const ANALYZE_SIZE = 512, PREVIEW_SIZE = 1400;
+const nextFrame = () => new Promise((r) => setTimeout(r, 0));
+
+/* ───────────── 상태 ───────────── */
+const state = { ref: null, items: [], opts: { method: "stats", strength: 0.8, matchLight: true, matchColor: true } };
+let uid = 0;
+
+const $ = (id) => document.getElementById(id);
+const grid = $("grid"), statusEl = $("status");
+const setStatus = (t) => (statusEl.textContent = t || "");
+
+function bindDrop(zone, input, onFiles) {
+  zone.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => { onFiles([...input.files]); input.value = ""; });
+  zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+  zone.addEventListener("drop", (e) => {
+    e.preventDefault(); zone.classList.remove("over");
+    onFiles([...e.dataTransfer.files].filter((f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|avif|heic)$/i.test(f.name)));
+  });
+}
+
+/* 기준 사진 */
+async function setReference(files) {
+  const file = files[0]; if (!file) return;
+  setStatus("기준 사진 분석 중…");
+  let bmp;
+  try { bmp = await decode(file); } catch { setStatus("이 사진 형식은 브라우저에서 열 수 없어요. JPEG/PNG/WEBP로 시도해 주세요."); return; }
+  const small = drawScaled(bmp, ANALYZE_SIZE);
+  const stats = analyze(pixels(small).data);
+  const shown = drawScaled(bmp, 900);
+  if (bmp.close) bmp.close();
+  state.ref = { stats };
+  $("refImg").src = shown.toDataURL("image/jpeg", 0.85);
+  $("refDrop").style.display = "none";
+  $("refPreview").classList.add("show");
+  renderSwatches(small);
+  setStatus("");
+  refreshAll();
+}
+
+// 기준 사진의 대표 색을 밝기순으로 몇 개 보여준다 (간단한 색상 버킷 방식)
+function renderSwatches(canvas) {
+  const d = pixels(canvas).data, buckets = new Map();
+  for (let p = 0; p < d.length; p += 16) {
+    const key = ((d[p] >> 5) << 6) | ((d[p + 1] >> 5) << 3) | (d[p + 2] >> 5);
+    const b = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+    b.n++; b.r += d[p]; b.g += d[p + 1]; b.b += d[p + 2];
+    buckets.set(key, b);
+  }
+  const top = [...buckets.values()].sort((a, b) => b.n - a.n).slice(0, 7)
+    .map((b) => [b.r / b.n, b.g / b.n, b.b / b.n])
+    .sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+  $("swatches").innerHTML = top.map(([r, g, b]) => `<span style="background:rgb(${r|0},${g|0},${b|0})"></span>`).join("");
+}
+
+/* 대상 사진 */
+async function addTargets(files) {
+  let i = 0, failed = 0;
+  for (const file of files) {
+    i++;
+    setStatus(`사진 불러오는 중… (${i}/${files.length})`);
+    let bmp;
+    try { bmp = await decode(file); } catch { failed++; continue; }
+    const preview = drawScaled(bmp, PREVIEW_SIZE);
+    const stats = analyze(pixels(drawScaled(preview, ANALYZE_SIZE)).data);
+    if (bmp.close) bmp.close();
+    const item = { id: ++uid, file, preview, original: pixels(preview), stats };
+    state.items.push(item);
+    createCard(item);
+    renderPreview(item);
+    await nextFrame();
+  }
+  setStatus(failed ? `${failed}장은 열 수 없는 형식이라 건너뛰었어요.` : "");
+  updateUi();
+}
+
+function createCard(item) {
+  const card = document.createElement("div");
+  card.className = "card";
+  const after = document.createElement("canvas");
+  after.width = item.preview.width; after.height = item.preview.height;
+  const before = item.preview; before.className = "before";
+  const cmp = document.createElement("div");
+  cmp.className = "compare";
+  const handle = document.createElement("div"); handle.className = "handle";
+  cmp.append(after, before, handle);
+  cmp.insertAdjacentHTML("beforeend", '<span class="tag l">보정 전</span><span class="tag r">보정 후</span>');
+  const setPos = (pct) => {
+    pct = Math.max(0, Math.min(100, pct));
+    before.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    handle.style.left = pct + "%";
+  };
+  setPos(30);
+  const move = (e) => { const r = cmp.getBoundingClientRect(); setPos(((e.clientX - r.left) / r.width) * 100); };
+  cmp.addEventListener("pointerdown", (e) => { cmp.setPointerCapture(e.pointerId); move(e); });
+  cmp.addEventListener("pointermove", (e) => { if (cmp.hasPointerCapture(e.pointerId)) move(e); });
+
+  const foot = document.createElement("div");
+  foot.className = "card-foot";
+  foot.innerHTML = `<span class="name"></span>`;
+  foot.querySelector(".name").textContent = item.file.name;
+  const save = document.createElement("button"); save.className = "icon-btn"; save.textContent = "저장";
+  save.onclick = () => saveOne(item);
+  const del = document.createElement("button"); del.className = "icon-btn"; del.textContent = "삭제";
+  del.onclick = () => { state.items = state.items.filter((x) => x !== item); card.remove(); updateUi(); };
+  foot.append(save, del);
+  card.append(cmp, foot);
+  grid.append(card);
+  item.card = card; item.after = after; item.saveBtn = save;
+}
+
+function renderPreview(item) {
+  const ctx = item.after.getContext("2d");
+  if (!state.ref) { ctx.putImageData(item.original, 0, 0); return; }
+  const img = new ImageData(new Uint8ClampedArray(item.original.data), item.original.width, item.original.height);
+  applyLuts(img.data, buildLuts(state.ref.stats, item.stats, state.opts), 0, img.width * img.height);
+  ctx.putImageData(img, 0, 0);
+}
+
+let refreshToken = 0;
+async function refreshAll() {
+  const token = ++refreshToken;
+  state.items.forEach((it) => it.card.classList.add("pending"));
+  for (const it of state.items) {
+    await nextFrame();
+    if (token !== refreshToken) return;
+    renderPreview(it);
+    it.card.classList.remove("pending");
+  }
+  updateUi();
+}
+let debounce;
+const scheduleRefresh = () => { clearTimeout(debounce); debounce = setTimeout(refreshAll, 120); };
+
+function updateUi() {
+  const n = state.items.length;
+  $("count").textContent = n ? `(${n}장)` : "";
+  $("empty").style.display = n ? "none" : "block";
+  $("clearBtn").disabled = !n;
+  $("saveAllBtn").disabled = !n || !state.ref;
+  state.items.forEach((it) => (it.saveBtn.disabled = !state.ref));
+  if (n && !state.ref) setStatus("기준 사진을 먼저 올려 주세요.");
+  else if (statusEl.textContent === "기준 사진을 먼저 올려 주세요.") setStatus("");
+}
+
+/* ───────────── 원본 해상도로 내보내기 ───────────── */
+async function renderFull(item, label) {
+  const bmp = await decode(item.file);
+  const [w, h] = dims(bmp);
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  if (bmp.close) bmp.close();
+  const img = ctx.getImageData(0, 0, w, h);
+  const luts = buildLuts(state.ref.stats, item.stats, state.opts);
+  const total = w * h, chunk = 400000;
+  for (let s = 0; s < total; s += chunk) {
+    applyLuts(img.data, luts, s, Math.min(total, s + chunk));
+    setStatus(`${label} 보정 중… ${Math.round((Math.min(total, s + chunk) / total) * 100)}%`);
+    await nextFrame();
+  }
+  ctx.putImageData(img, 0, 0);
+  const type = $("format").value;
+  const blob = await new Promise((r) => c.toBlob(r, type, 0.95));
+  c.width = c.height = 0;
+  const base = item.file.name.replace(/\.[^.]+$/, "");
+  return { blob, name: `${base}_색감보정.${type === "image/png" ? "png" : "jpg"}` };
+}
+
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+let busy = false;
+async function saveOne(item) {
+  if (busy || !state.ref) return;
+  busy = true;
+  try { const { blob, name } = await renderFull(item, item.file.name); download(blob, name); setStatus("저장했어요."); }
+  catch (e) { console.error(e); setStatus("저장 중 문제가 생겼어요: " + e.message); }
+  finally { busy = false; }
+}
+
+async function saveAll() {
+  if (busy || !state.ref || !state.items.length) return;
+  busy = true; $("saveAllBtn").disabled = true;
+  try {
+    const files = [], used = new Set();
+    for (let i = 0; i < state.items.length; i++) {
+      const { blob, name } = await renderFull(state.items[i], `(${i + 1}/${state.items.length})`);
+      let n = name, k = 2;
+      while (used.has(n)) n = name.replace(/(\.[^.]+)$/, `_${k++}$1`);
+      used.add(n);
+      files.push({ name: n, data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    setStatus("ZIP 파일 만드는 중…");
+    download(makeZip(files), "색감보정.zip");
+    setStatus(`${files.length}장을 ZIP으로 저장했어요.`);
+  } catch (e) { console.error(e); setStatus("저장 중 문제가 생겼어요: " + e.message); }
+  finally { busy = false; updateUi(); }
+}
+
+/* 간단한 ZIP 작성기 (무압축 저장, 한글 파일명 지원) */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(buf) { let c = 0xffffffff; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  const d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint16(8, 0, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
+    h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true);
+    h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(10, 0, true); c.setUint16(12, time, true); c.setUint16(14, date, true);
+    c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true);
+    c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+    central.push(c.buffer, name);
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((s, p) => s + (p.byteLength ?? p.length), 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
+}
+
+/* ───────────── 이벤트 연결 ───────────── */
+bindDrop($("refDrop"), $("refInput"), setReference);
+bindDrop($("tgtDrop"), $("tgtInput"), addTargets);
+$("refChange").onclick = () => $("refInput").click();
+$("method").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...$("method").children].forEach((x) => x.classList.toggle("on", x === b));
+  state.opts.method = b.dataset.v; scheduleRefresh();
+});
+$("strength").addEventListener("input", (e) => {
+  state.opts.strength = e.target.value / 100; $("strengthOut").textContent = e.target.value + "%"; scheduleRefresh();
+});
+$("matchLight").addEventListener("change", (e) => { state.opts.matchLight = e.target.checked; scheduleRefresh(); });
+$("matchColor").addEventListener("change", (e) => { state.opts.matchColor = e.target.checked; scheduleRefresh(); });
+$("clearBtn").onclick = () => { state.items = []; grid.innerHTML = ""; setStatus(""); updateUi(); };
+$("saveAllBtn").onclick = saveAll;
+updateUi();
+</script>
+</body>
+</html>
