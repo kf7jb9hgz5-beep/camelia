@@ -1093,14 +1093,18 @@
                 </div>
 
                 <div class="panel-section-title" id="dlgNoteOnlyTitle" style="display: none">각주 세부 설정</div>
-                <div class="field-hint" id="dlgNoteHint" style="display: none">대사 끝에 캐릭터 고유 번호와 작은 프로필 사진이 각주처럼 붙어요. 번호는 아래 캐릭터의 "편집"에서 정해요. 대사 하나만 각주를 빼려면 대사 목록에서 "이 대사에 각주 표시"를 꺼요.</div>
+                <div class="field-hint" id="dlgNoteHint" style="display: none">대사 끝에 캐릭터 고유 번호와 작은 프로필 사진이 각주처럼 붙어요. 번호는 아래 캐릭터의 "편집"에서 정해요. 대사 하나만 번호를 빼려면 대사 목록에서 "이 대사에 번호 표시"를 꺼요. 프로필 사진은 그대로 남아요.</div>
                 <div class="control-minimal-row" id="dlgNotePosArea" style="display: none">
                     <label>각주 위치</label>
                     <input type="hidden" id="dlgNotePos" value="after" />
                     <div class="segmented-control segmented-control-minimal" data-target="dlgNotePos">
                         <button type="button" data-value="before">문장 앞</button>
                         <button type="button" data-value="after" class="active">문장 뒤</button>
-                        <button type="button" data-value="none">숨김</button>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgNoteShowNumArea" style="display: none">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgNoteShowNum" checked /> 번호 표시</label>
                     </div>
                 </div>
                 <div class="control-minimal-row" id="dlgNoteNumSizeArea" style="display: none">
@@ -1300,9 +1304,9 @@
 
         <div class="toast" id="toast"></div>
 
-        <script src="presets.js?v=56"></script>
+        <script src="presets.js?v=57"></script>
         <script src="decor-assets.js?v=1"></script>
-        <script src="script.js?v=95"></script>
+        <script src="script.js?v=96"></script>
         <script src="layouts.js?v=15"></script>
     </body>
 </html>

@@ -1959,6 +1959,7 @@ function syncDialogueModeUI() {
         dlgNoteOnlyTitle: isNote,
         dlgNoteHint: isNote,
         dlgNotePosArea: isNote,
+        dlgNoteShowNumArea: isNote,
         dlgNoteNumSizeArea: isNote,
         dlgNoteShowAvatarArea: isNote,
         dlgNoteAvatarSizeArea: isNote && document.getElementById("dlgNoteShowAvatar")?.checked !== false,
@@ -2338,8 +2339,9 @@ function buildDialogueBlockHTML(line) {
         const noteAv = isNaN(noteAvRaw) ? 14 : noteAvRaw;
         const numColor = (useCharColor && c.color) ? `color:${c.color};` : "opacity:0.6;";
         const notePos = document.getElementById("dlgNotePos")?.value || "after";
-        const noteOn = notePos !== "none" && line.showNote !== false;
         const front = notePos === "before";
+        // 번호만 끌 수 있다 (전체 · 대사별). 프로필 사진은 따로 "번호 옆 프로필 사진"으로 켜고 끈다.
+        const numOn = document.getElementById("dlgNoteShowNum")?.checked !== false && line.showNote !== false;
         const numHtml = `<span style="font-size:${numSize}px;line-height:0;vertical-align:super;${front ? "margin-left:1px;" : "margin-left:2px;"}${numColor}">${num}</span>`;
         const avHtml = noteAvatarOn
             // ⚠️ span에 배경색을 주면 형광펜 처리(배경색 있는 span → inline)에 걸려 동그라미가 찌그러지므로 <i>를 쓴다
@@ -2349,9 +2351,10 @@ function buildDialogueBlockHTML(line) {
         const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
         const textHtml = `<span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${quotedText}</span>`;
         // 문장 앞: ○¹ 대사 / 문장 뒤: 대사¹ ○ / 숨김: 대사만
-        const markHtml = !noteOn ? "" : front
-            ? `<span style="white-space:nowrap;margin-right:6px;">${avHtml}${numHtml}</span>`
-            : `<span style="white-space:nowrap;">${numHtml}${avHtml}</span>`;
+        const numPart = numOn ? numHtml : "";
+        const markHtml = !(numPart || avHtml) ? "" : front
+            ? `<span style="white-space:nowrap;margin-right:6px;">${avHtml}${numPart}</span>`
+            : `<span style="white-space:nowrap;">${numPart}${avHtml}</span>`;
         return `<div style="text-align:inherit;white-space:normal;">${front ? markHtml + textHtml : textHtml + markHtml}${translationHtml}${narrationHtml}</div>`;
     }
 
@@ -2748,7 +2751,7 @@ function renderDialogueLineList() {
             updateCanvas();
         });
         nameToggleRow.appendChild(nameToggleCheckbox);
-        nameToggleRow.appendChild(document.createTextNode(noteMode ? "이 대사에 각주 표시" : "이 대사에 이름 표시"));
+        nameToggleRow.appendChild(document.createTextNode(noteMode ? "이 대사에 번호 표시" : "이 대사에 이름 표시"));
         cell.appendChild(nameToggleRow);
 
         if (mode === "log" && document.getElementById("dlgShowTranslation")?.checked !== false) {
@@ -3268,7 +3271,7 @@ document.addEventListener("DOMContentLoaded", () => {
         els.dlgAvatarSize, els.dlgUseCharColor, els.dlgLineGap, els.dlgContinuationGap,
         els.dlgNameGap, document.getElementById("dlgNameFontSize"), document.getElementById("hlOpacity"),
         document.getElementById("dlgParagraphIndent"), document.getElementById("dlgNameColumnWidth"),
-        document.getElementById("dlgNoteNumSize"), document.getElementById("dlgNoteAvatarSize"), document.getElementById("dlgNoteShowAvatar"),
+        document.getElementById("dlgNoteNumSize"), document.getElementById("dlgNoteAvatarSize"), document.getElementById("dlgNoteShowAvatar"), document.getElementById("dlgNoteShowNum"),
         document.getElementById("footnoteColor"), document.getElementById("footnoteAlign"), document.getElementById("footnoteDividerShow"),
         document.getElementById("footnoteDividerColor"), document.getElementById("footnoteDividerWidth")
     ];
