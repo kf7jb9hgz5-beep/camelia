@@ -823,7 +823,10 @@ async function restoreAllData(file) {
             characters.push({ id: c.id, name: c.name, avatarData: typeof c.avatarData === "string" ? c.avatarData : null, color: c.color || "#171717", noteNum: typeof c.noteNum === "string" ? c.noteNum : "" });
             addedChars++;
         });
-        if (addedChars) { saveCharactersToStorage(); renderCharacterList(); }
+        if (addedChars) {
+            if (typeof shrinkStoredAvatars === "function") await shrinkStoredAvatars();
+            saveCharactersToStorage(); renderCharacterList();
+        }
     }
 
     let addedRules = 0;
