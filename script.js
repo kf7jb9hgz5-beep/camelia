@@ -1790,11 +1790,83 @@ let characters = [];
 let editingCharacterId = null;
 let pendingCharAvatarData = null;
 
+let __charSaveWarned = false;
 function saveCharactersToStorage() {
     try {
         localStorage.setItem("quoteStudioCharacters", JSON.stringify(characters));
+        __charSaveWarned = false;
+        return true;
     } catch (e) {
         console.warn("캐릭터 저장 실패:", e);
+        if (!__charSaveWarned) {
+            __charSaveWarned = true;
+            alert("캐릭터를 저장하지 못했어요. 기기 저장 공간이 부족해요. 쓰지 않는 캐릭터를 지우거나 프로필 사진을 바꿔 주세요.");
+        }
+        return false;
+    }
+}
+
+// ==== 프로필 사진 저장용 축소 ====
+// 폰 사진 원본(수 MB)을 그대로 넣으면 캐릭터 저장소(브라우저 기본 저장소, 약 5MB)가 바로 차서
+// 저장이 조용히 실패했어요. 저장 전에 긴 변 640px로 줄여 수십 KB로 만들어요.
+// 투명한 부분이 있으면 PNG, 아니면 JPEG로 저장해요.
+const AVATAR_MAX_SIDE = 640;
+const AVATAR_SHRINK_OVER = 300 * 1024; // 이보다 큰 기존 사진은 불러올 때 줄여서 다시 저장
+function shrinkAvatarDataUrl(dataUrl) {
+    return new Promise((resolve) => {
+        if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image")) return resolve(dataUrl);
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const w0 = img.naturalWidth, h0 = img.naturalHeight;
+                if (!w0 || !h0) return resolve(dataUrl);
+                // 반씩 나눠 줄여서 잔무늬 없이 축소
+                let src = img, w = w0, h = h0;
+                const k = Math.min(1, AVATAR_MAX_SIDE / Math.max(w0, h0));
+                const tw = Math.max(1, Math.round(w0 * k)), th = Math.max(1, Math.round(h0 * k));
+                while (w / 2 >= tw && h / 2 >= th) {
+                    const c = document.createElement("canvas");
+                    c.width = Math.round(w / 2); c.height = Math.round(h / 2);
+                    const cx = c.getContext("2d");
+                    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+                    cx.drawImage(src, 0, 0, c.width, c.height);
+                    src = c; w = c.width; h = c.height;
+                }
+                const out = document.createElement("canvas");
+                out.width = tw; out.height = th;
+                const ox = out.getContext("2d");
+                ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = "high";
+                ox.drawImage(src, 0, 0, tw, th);
+                let transparent = false;
+                try {
+                    const d = ox.getImageData(0, 0, tw, th).data;
+                    for (let i = 3; i < d.length; i += 16) { if (d[i] < 250) { transparent = true; break; } }
+                } catch (e) {}
+                const res = transparent ? out.toDataURL("image/png") : out.toDataURL("image/jpeg", 0.9);
+                resolve(res && res.length < dataUrl.length ? res : dataUrl);
+            } catch (e) {
+                resolve(dataUrl);
+            }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+    });
+}
+
+// 예전에 원본 크기로 저장된 프로필 사진을 줄여서 공간을 되찾아요.
+async function shrinkStoredAvatars() {
+    let changed = false;
+    for (const c of characters) {
+        if (c && typeof c.avatarData === "string" && c.avatarData.length > AVATAR_SHRINK_OVER) {
+            const small = await shrinkAvatarDataUrl(c.avatarData);
+            if (small !== c.avatarData) { c.avatarData = small; changed = true; }
+        }
+    }
+    if (changed) {
+        saveCharactersToStorage();
+        renderCharacterList();
+        if (typeof renderDialogueLineList === "function") renderDialogueLineList();
+        updateCanvas();
     }
 }
 
@@ -2923,11 +2995,12 @@ if (charAvatarInputEl) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = function (ev) {
-            pendingCharAvatarData = ev.target.result;
+        reader.onload = async function (ev) {
+            const small = await shrinkAvatarDataUrl(ev.target.result);
+            pendingCharAvatarData = small;
             const avatarBox = document.getElementById("charEditorAvatar");
             if (avatarBox) {
-                avatarBox.style.backgroundImage = `url(${ev.target.result})`;
+                avatarBox.style.backgroundImage = `url(${small})`;
                 avatarBox.dataset.hasImage = "true";
             }
         };
@@ -2937,6 +3010,7 @@ if (charAvatarInputEl) {
 
 loadCharactersFromStorage();
 renderCharacterList();
+shrinkStoredAvatars();
 loadDialogueLinesFromStorage();
 renderDialogueLineList();
 loadReplacementRulesFromStorage();
