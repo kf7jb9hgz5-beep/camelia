@@ -6455,6 +6455,58 @@ function htmlBgRasterScale(w, h) {
     return Math.max(1, Math.min(want, Math.floor(cap * 2) / 2));
 }
 
+// html2canvas는 배경 그림(background-image)을 화면 크기(1배)로 줄인 뒤 확대해서 그려서,
+// 2~4배로 저장하면 배경 그림 속 글자·무늬가 흐려진다. 그리는 동안만 원본 해상도로 무늬를 만들게 바꿔 준다.
+async function withSharpHtml2CanvasPatterns(scale, run) {
+    const C2D = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+    if (!C2D || scale <= 1 || typeof DOMMatrix !== "function") return run();
+    const origDraw = C2D.drawImage;
+    const origPattern = C2D.createPattern;
+    const sources = new WeakMap();
+    C2D.drawImage = function (img, ...a) {
+        // html2canvas가 배경 그림을 줄일 때: 새 캔버스 전체에 원본 그림을 꽉 채워 그림
+        if (a.length === 8 && this.canvas && a[0] === 0 && a[1] === 0 && a[4] === 0 && a[5] === 0 &&
+            Math.abs(a[6] - this.canvas.width) < 1 && Math.abs(a[7] - this.canvas.height) < 1) {
+            sources.set(this.canvas, img);
+        }
+        return origDraw.call(this, img, ...a);
+    };
+    C2D.createPattern = function (source, rep) {
+        const img = source && sources.get(source);
+        if (img) {
+            try {
+                const w = source.width, h = source.height; // 배경 크기(소수점은 버려진 값)
+                const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+                // 원본이 더 선명할 때만, 아이폰 캔버스 한도 안에서
+                let k = Math.min(scale, Math.max(nw / w, nh / h));
+                k = Math.min(k, Math.sqrt(8000000 / Math.max(1, w * h)));
+                if (k > 1.01) {
+                    const hw = Math.max(1, Math.round(w * k)), hh = Math.max(1, Math.round(h * k));
+                    const hi = document.createElement("canvas");
+                    hi.width = hw; hi.height = hh;
+                    const hctx = hi.getContext("2d");
+                    if (hctx) {
+                        hctx.imageSmoothingQuality = "high";
+                        origDraw.call(hctx, img, 0, 0, nw, nh, 0, 0, hw, hh);
+                        const p = origPattern.call(this, hi, rep);
+                        if (p && typeof p.setTransform === "function") {
+                            p.setTransform(new DOMMatrix([w / hw, 0, 0, h / hh, 0, 0]));
+                            return p;
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+        return origPattern.call(this, source, rep);
+    };
+    try {
+        return await run();
+    } finally {
+        C2D.drawImage = origDraw;
+        C2D.createPattern = origPattern;
+    }
+}
+
 async function rasterizeHtmlBgWithHtml2Canvas(doc, w, h) {
     if (typeof html2canvas !== "function") throw new Error("html2canvas 없음");
     const frame = document.createElement("iframe");
@@ -6473,10 +6525,11 @@ async function rasterizeHtmlBgWithHtml2Canvas(doc, w, h) {
         await Promise.all([...fdoc.images].map((img) => img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
         try { if (fdoc.fonts && fdoc.fonts.ready) await fdoc.fonts.ready; } catch (e) {}
         await new Promise((r) => requestAnimationFrame(() => r()));
-        const canvas = await html2canvas(fdoc.documentElement, {
+        const scale = htmlBgRasterScale(w, h);
+        const canvas = await withSharpHtml2CanvasPatterns(scale, () => html2canvas(fdoc.documentElement, {
             useCORS: true,
             backgroundColor: null,
-            scale: htmlBgRasterScale(w, h),
+            scale,
             width: w,
             height: h,
             windowWidth: w,
@@ -6486,7 +6539,7 @@ async function rasterizeHtmlBgWithHtml2Canvas(doc, w, h) {
             scrollX: 0,
             scrollY: 0,
             logging: false
-        });
+        }));
         return canvas.toDataURL("image/png");
     } finally {
         frame.remove();
