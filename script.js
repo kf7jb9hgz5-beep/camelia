@@ -3453,7 +3453,7 @@ document.getElementById("btnCopy").addEventListener("click", async () => {
     els.captureArea.style.overflow = "visible";
     prepareCanvasForCapture(els.captureArea);
     await bakeBackgroundBlurForCapture();
-    html2canvas(els.captureArea, captureOptions(els.captureArea))
+    withSharpHtml2CanvasPatterns(getExportScale(els.captureArea), () => html2canvas(els.captureArea, captureOptions(els.captureArea)))
         .then((canvas) => {
             restoreCanvasAfterCapture(els.captureArea);
             restoreBackgroundBlurAfterCapture();
@@ -3499,7 +3499,7 @@ document.getElementById("btnSave").addEventListener("click", async () => {
     els.captureArea.style.overflow = "visible";
     prepareCanvasForCapture(els.captureArea);
     await bakeBackgroundBlurForCapture();
-    html2canvas(els.captureArea, captureOptions(els.captureArea))
+    withSharpHtml2CanvasPatterns(getExportScale(els.captureArea), () => html2canvas(els.captureArea, captureOptions(els.captureArea)))
         .then((canvas) => {
             restoreCanvasAfterCapture(els.captureArea);
             restoreBackgroundBlurAfterCapture();
@@ -6456,7 +6456,8 @@ function htmlBgRasterScale(w, h) {
 }
 
 // html2canvas는 배경 그림(background-image)을 화면 크기(1배)로 줄인 뒤 확대해서 그려서,
-// 2~4배로 저장하면 배경 그림 속 글자·무늬가 흐려진다. 그리는 동안만 원본 해상도로 무늬를 만들게 바꿔 준다.
+// 2~4배로 저장하면 배경 그림(HTML 배경·사진 배경 등) 속 글자·무늬가 흐려진다.
+// 그리는 동안만 원본 해상도로 무늬를 만들게 바꿔 준다. (HTML 배경 굽기, 저장, 복사 모두에 씀)
 async function withSharpHtml2CanvasPatterns(scale, run) {
     const C2D = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
     if (!C2D || scale <= 1 || typeof DOMMatrix !== "function") return run();
@@ -6467,15 +6468,16 @@ async function withSharpHtml2CanvasPatterns(scale, run) {
         // html2canvas가 배경 그림을 줄일 때: 새 캔버스 전체에 원본 그림을 꽉 채워 그림
         if (a.length === 8 && this.canvas && a[0] === 0 && a[1] === 0 && a[4] === 0 && a[5] === 0 &&
             Math.abs(a[6] - this.canvas.width) < 1 && Math.abs(a[7] - this.canvas.height) < 1) {
-            sources.set(this.canvas, img);
+            sources.set(this.canvas, { img, w: a[6], h: a[7] });
         }
         return origDraw.call(this, img, ...a);
     };
     C2D.createPattern = function (source, rep) {
-        const img = source && sources.get(source);
-        if (img) {
+        const rec = source && sources.get(source);
+        if (rec) {
             try {
-                const w = source.width, h = source.height; // 배경 크기(소수점은 버려진 값)
+                const img = rec.img;
+                const w = rec.w, h = rec.h; // 배경 크기 (소수점까지)
                 const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
                 // 원본이 더 선명할 때만, 아이폰 캔버스 한도 안에서
                 let k = Math.min(scale, Math.max(nw / w, nh / h));
