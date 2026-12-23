@@ -191,6 +191,8 @@ function updateDockDots() {
 }
 
 function updateCanvas() {
+    // 여러 장으로 저장하는 중에는 캔버스에 "지금 찍는 장"만 올라가 있다 → 끝날 때까지 다시 그리지 않는다 (pages.js)
+    if (window.__pagedExporting) return;
     updateCanvasCore();
     if (typeof isPageLayoutActive === "function" && isPageLayoutActive()) {
         // 페이지 레이아웃(layouts.js): 글 칸 · 사진 칸 위치가 정해져 있어서 옆 사진 · 글자 맞춤은 쓰지 않는다
@@ -218,7 +220,7 @@ function updateCanvas() {
 // 폰트가 실제로 도착하면 같은 계산을 다시 해서 비율/글자 잘림을 바로잡는다.
 let __fontRefitToken = 0;
 function refitCanvasNow() {
-    if (!els.captureArea) return;
+    if (!els.captureArea || window.__pagedExporting) return;
     if (typeof isPageLayoutActive === "function" && isPageLayoutActive()) {
         applyPageLayout();
     } else if (els.ratioSelect && els.ratioSelect.value !== "free") {
@@ -2239,12 +2241,14 @@ function renumberFootnoteMarkers() {
 }
 
 function deleteFootnote(id) {
+    pushHistory(true);
     footnotes = footnotes.filter((n) => n.id !== id);
     const marker = els.editor ? els.editor.querySelector(`.footnote-marker[data-footnote-id="${id}"]`) : null;
     if (marker) marker.remove();
     renumberFootnoteMarkers();
     renderFootnoteList();
     updateCanvas();
+    pushHistory(true);
 }
 
 function renderFootnoteList() {
@@ -2791,12 +2795,14 @@ function ensureAllDialogueMarkersExist() {
 }
 
 function deleteDialogueLine(lineId) {
+    pushHistory(true);
     dialogueLines = dialogueLines.filter((l) => l.id !== lineId);
     saveDialogueLinesToStorage();
     renderDialogueLineList();
     const marker = els.editor ? els.editor.querySelector(`.dlg-editor-marker[data-line-id="${lineId}"]`) : null;
     if (marker) marker.remove();
     updateCanvas();
+    pushHistory(true);
 }
 
 function renderDialogueLineList() {
@@ -3020,18 +3026,23 @@ renderFootnoteList();
 
 onClick("btnClearAll", () => {
     if (!els.editor) return;
-    const hasContent = els.editor.textContent.trim().length > 0 || els.editor.querySelector(".editor-image-block, .template-block");
-    if (hasContent && !window.confirm("본문 내용을 전부 지울까요? 되돌릴 수 없어요.")) return;
+    const hasContent = els.editor.textContent.trim().length > 0 || els.editor.querySelector(".editor-image-block, .template-block, .dlg-editor-marker");
+    if (hasContent && !window.confirm("본문을 대사 · 각주까지 전부 지울까요?\n(↺ 실행 취소로 되돌릴 수 있어요)")) return;
+    pushHistory(true); // 방금 친 글자까지 되돌릴 수 있게 지우기 직전 상태를 먼저 남긴다
     els.editor.innerHTML = "";
+    dropItemsMissingFromEditor(); // 대사 · 각주 목록도 같이 비운다 (안 비우면 다음 렌더링 때 되살아남)
     updateCanvas();
     pushHistory(true);
     showToast("본문을 전체 삭제했어요.");
 });
 
 // ==== 실행취소 / 다시실행 ====
+// 대사 · 각주는 본문 HTML 밖(dialogueLines / footnotes)에 내용이 따로 있어서, 그 목록도 같이 기억한다.
+// 목록은 "순서(id)"만 기억하고 내용은 knownItems의 최신 것을 쓴다 → 대사 칸에서 고친 글자가 실행취소로 날아가지 않는다.
 let editorHistory = [];
 let historyIndex = -1;
 let historyPushTimer = null;
+const knownItems = { lines: new Map(), notes: new Map() };
 
 function updateHistoryButtons() {
     const undoBtn = document.getElementById("btnUndo");
@@ -3043,10 +3054,15 @@ function updateHistoryButtons() {
 function pushHistory(immediate) {
     if (!els.editor) return;
     const commit = () => {
-        const html = els.editor.innerHTML;
-        if (editorHistory[historyIndex] === html) return;
+        dialogueLines.forEach((l) => knownItems.lines.set(l.id, l));
+        footnotes.forEach((n) => knownItems.notes.set(n.id, n));
+        const entry = { html: els.editor.innerHTML, lines: dialogueLines.map((l) => l.id), notes: footnotes.map((n) => n.id) };
+        if (editorHistory[historyIndex] && editorHistory[historyIndex].html === entry.html) {
+            editorHistory[historyIndex] = entry;
+            return;
+        }
         editorHistory = editorHistory.slice(0, historyIndex + 1);
-        editorHistory.push(html);
+        editorHistory.push(entry);
         if (editorHistory.length > 60) editorHistory.shift();
         historyIndex = editorHistory.length - 1;
         updateHistoryButtons();
@@ -3056,10 +3072,47 @@ function pushHistory(immediate) {
     else historyPushTimer = setTimeout(commit, 500);
 }
 
+function resetHistory() {
+    clearTimeout(historyPushTimer);
+    editorHistory = [];
+    historyIndex = -1;
+    pushHistory(true);
+    updateHistoryButtons();
+}
+
+function restoreHistoryEntry(entry) {
+    els.editor.innerHTML = entry.html;
+    dialogueLines = entry.lines.map((id) => knownItems.lines.get(id)).filter(Boolean);
+    footnotes = entry.notes.map((id) => knownItems.notes.get(id)).filter(Boolean);
+    saveDialogueLinesToStorage();
+    saveFootnotesToStorage();
+    renderDialogueLineList();
+    renderFootnoteList();
+}
+
+// 본문에서 지워진 대사 블록 · 각주 번호는 목록에서도 뺀다.
+// (예전엔 목록에 남아서, 지운 대사가 되살아나거나 각주 번호와 내용이 어긋났다)
+function dropItemsMissingFromEditor() {
+    if (!els.editor) return;
+    const idsOf = (selector, key) => new Set(Array.from(els.editor.querySelectorAll(selector), (el) => el.dataset[key]));
+    const lineIds = idsOf(".dlg-editor-marker", "lineId");
+    const noteIds = idsOf(".footnote-marker", "footnoteId");
+    if (dialogueLines.some((l) => !lineIds.has(l.id))) {
+        dialogueLines = dialogueLines.filter((l) => lineIds.has(l.id));
+        saveDialogueLinesToStorage();
+        renderDialogueLineList();
+    }
+    if (footnotes.some((n) => !noteIds.has(n.id))) {
+        footnotes = footnotes.filter((n) => noteIds.has(n.id));
+        renumberFootnoteMarkers();
+        renderFootnoteList();
+    }
+}
+
 function undoEdit() {
     if (historyIndex <= 0) return;
     historyIndex--;
-    els.editor.innerHTML = editorHistory[historyIndex];
+    restoreHistoryEntry(editorHistory[historyIndex]);
     if (typeof deselectImageBlock === "function") deselectImageBlock();
     updateCanvas();
     updateHistoryButtons();
@@ -3068,7 +3121,7 @@ function undoEdit() {
 function redoEdit() {
     if (historyIndex >= editorHistory.length - 1) return;
     historyIndex++;
-    els.editor.innerHTML = editorHistory[historyIndex];
+    restoreHistoryEntry(editorHistory[historyIndex]);
     if (typeof deselectImageBlock === "function") deselectImageBlock();
     updateCanvas();
     updateHistoryButtons();
@@ -3292,6 +3345,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (typeof currentImageBlock !== "undefined" && currentImageBlock && !els.editor.contains(currentImageBlock)) {
             deselectImageBlock();
         }
+        dropItemsMissingFromEditor();
         updateCanvas();
         pushHistory();
     });
@@ -3489,6 +3543,8 @@ document.getElementById("btnSave").addEventListener("click", async () => {
     if (!els.captureArea) return;
     if (!beginExportBusy("이미지 만드는 중…")) return;
     await syncBeforeExport();
+    // "여러 장으로 나눠 저장"이 켜져 있고 두 장 이상이면 pages.js가 처리한다 (한 장이면 평소대로)
+    if (typeof exportInPages === "function" && await exportInPages()) return;
     const originalHeight = els.captureArea.style.height;
     const originalOverflow = els.captureArea.style.overflow;
     const originalTransform = els.captureArea.style.transform;
@@ -4480,6 +4536,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const panel = document.getElementById("imageBlockPanel");
         if (!panel || panel.style.display === "none") return;
         if (panel.contains(e.target) || els.editor.contains(e.target)) return;
+        // 자르기 창에서 누른 것은 "바깥을 누른 것"이 아니다 (적용하면 사진 창이 닫혀서 자르기 초기화를 바로 못 눌렀다)
+        if (e.target.closest && e.target.closest("#cropOverlay")) return;
         deselectImageBlock();
     });
 
@@ -6768,8 +6826,12 @@ async function flushHtmlBackground() {
             });
         }
         // 본문은 비어 있을 때만 되살림 (사파리가 이미 복원해 둔 경우 덮어쓰지 않음)
-        if (els.editor && typeof data.editor === "string" && !els.editor.textContent.trim() && !els.editor.querySelector("img")) {
-            els.editor.innerHTML = data.editor;
+        // ⚠️ 첫 렌더링 때 대사 블록이 이미 자동으로 들어가 있으므로, 그건 빼고 비었는지 봐야 한다.
+        // (안 그러면 대사가 하나라도 있을 때 새로고침하면 지문이 통째로 사라졌다)
+        if (els.editor && typeof data.editor === "string") {
+            const typed = els.editor.cloneNode(true);
+            typed.querySelectorAll(".dlg-editor-marker").forEach((el) => el.remove());
+            if (!typed.textContent.trim() && !typed.querySelector("img")) els.editor.innerHTML = data.editor;
         }
         if (data.bgImage) {
             const bg = document.getElementById("bgImageLayer");
@@ -6878,7 +6940,7 @@ async function flushHtmlBackground() {
     }
 
     async function saveNow() {
-        if (!enabled) return;
+        if (!enabled || window.__pagedExporting) return;
         clearTimeout(timer);
         timer = null;
         try { await writeWork(collect()); } catch (e) { console.warn("작업 자동 저장 실패:", e); }
@@ -7001,6 +7063,11 @@ async function flushHtmlBackground() {
                     if (typeof showToast === "function") showToast("이전 작업을 불러왔어요");
                 } else {
                     try { await clearWork(); } catch (e) {}
+                    // 대사 · 각주 목록은 따로 저장돼 있어서 같이 비워야 한다 (캐릭터 · 치환 규칙은 그대로 둔다)
+                    els.editor.innerHTML = "";
+                    dropItemsMissingFromEditor();
+                    updateCanvas();
+                    resetHistory();
                 }
             }
         }
