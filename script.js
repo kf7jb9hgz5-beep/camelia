@@ -7185,14 +7185,16 @@ async function flushHtmlBackground() {
         try { sameTab = !!sessionStorage.getItem("quoteStudioSessionState"); } catch (e) {}
         let saved = null;
         try { saved = await readWork(); } catch (e) {}
+        // 공유 메뉴(단축어)로 넘어온 글이 있으면, 이전 작업을 되살린 다음 어디에 넣을지만 묻는다 (dialogue-import.js)
+        const shared = typeof takeSharedText === "function" ? takeSharedText() : "";
         if (sameTab) {
             if (saved && saved.v === 1) { try { restoreExtras(saved); } catch (e) { console.warn("사진 복원 실패:", e); } }
         } else {
             if (saved && saved.v === 1 && hasContent(saved)) {
-                const yes = await askRestore(saved);
+                const yes = shared || await askRestore(saved);
                 if (yes) {
                     try { restore(saved); } catch (e) { console.warn("작업 복원 실패:", e); }
-                    if (typeof showToast === "function") showToast("이전 작업을 불러왔어요");
+                    if (!shared && typeof showToast === "function") showToast("이전 작업을 불러왔어요");
                 } else {
                     try { await clearWork(); } catch (e) {}
                     // 대사 · 각주 목록은 따로 저장돼 있어서 같이 비워야 한다 (캐릭터 · 치환 규칙은 그대로 둔다)
@@ -7205,6 +7207,7 @@ async function flushHtmlBackground() {
         }
         enabled = true;
         schedule();
+        if (shared) await placeSharedText(shared);
     }
 
     // 무엇이 바뀌든 결국 캔버스를 다시 그리므로, updateCanvas가 불릴 때마다 (모아서) 저장한다

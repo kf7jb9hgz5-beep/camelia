@@ -233,3 +233,82 @@ function pasteWithDialogues(text) {
 onClick("btnFindDialogues", () => {
     if (!convertEditorDialogues()) showToast("이름 | “대사” 모양으로 적힌 줄을 찾지 못했어요.");
 });
+
+// ==========================================================================
+// 아이폰 공유 메뉴(단축어)에서 글 받기:  사이트 주소#text=글(URL 인코딩)
+// # 뒤의 글은 서버로 보내지지 않고 이 브라우저 안에서만 쓰인다.
+// ==========================================================================
+const SHARED_TEXT_PREFIX = "#text=";
+
+// 주소에 실려 온 글을 꺼내고, 새로고침해도 또 들어가지 않게 주소에서 지운다
+function takeSharedText() {
+    if (!location.hash.startsWith(SHARED_TEXT_PREFIX)) return "";
+    const raw = location.hash.slice(SHARED_TEXT_PREFIX.length);
+    history.replaceState(null, "", location.pathname + location.search);
+    let text = raw;
+    try { text = decodeURIComponent(raw); } catch (e) { /* 인코딩 없이 넘어온 글은 그대로 쓴다 */ }
+    return text.replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/^\s*\n|\s+$/g, "");
+}
+
+function askSharedTextPlace() {
+    return new Promise((resolve) => {
+        const overlay = document.createElement("div");
+        overlay.className = "restore-modal";
+        overlay.setAttribute("role", "dialog");
+        overlay.setAttribute("aria-modal", "true");
+        overlay.innerHTML =
+            '<div class="restore-card">' +
+            '<div class="restore-heart" aria-hidden="true">♥</div>' +
+            '<div class="restore-title">공유한 글 넣기</div>' +
+            '<div class="restore-desc">이미 써 둔 글이 있어요.<br>배경과 디자인은 그대로 둘게요.</div>' +
+            '<div class="restore-btns">' +
+            '<button type="button" class="restore-btn restore-new" data-place="append">뒤에 붙이기</button>' +
+            '<button type="button" class="restore-btn restore-go" data-place="replace">글만 바꾸기 ♡</button>' +
+            "</div></div>";
+        document.body.appendChild(overlay);
+        overlay.querySelectorAll("[data-place]").forEach((btn) => btn.addEventListener("click", () => { overlay.remove(); resolve(btn.dataset.place); }));
+    });
+}
+
+async function placeSharedText(text) {
+    if (!text) return;
+    const editor = els.editor;
+    const hasBody = editor.textContent.replace(/\u200b/g, "").trim() || editor.querySelector("img, .dlg-editor-marker, .html-embed-block, .hr-divider");
+    const place = hasBody ? await askSharedTextPlace() : "replace";
+    pushHistory(true); // ↺ 로 넣기 전 글로 돌아갈 수 있게
+    window.getSelection().removeAllRanges();
+
+    const addLine = (line) => {
+        const div = document.createElement("div");
+        if (line) div.textContent = line;
+        else div.appendChild(document.createElement("br"));
+        editor.appendChild(div);
+    };
+    if (place === "replace") {
+        editor.innerHTML = "";
+        dropItemsMissingFromEditor();
+    } else {
+        wrapLooseEditorLines();
+        while (editor.lastElementChild && isBlankParagraph(editor.lastElementChild)) editor.lastElementChild.remove();
+        addLine(""); // 앞 글과 한 줄 띄운다
+    }
+    text.split("\n").forEach(addLine);
+    if (!convertEditorDialogues()) showToast("공유한 글을 넣었어요");
+}
+
+// 이미 열려 있는 탭으로 글이 넘어온 경우
+window.addEventListener("hashchange", () => {
+    const text = takeSharedText();
+    if (text) placeSharedText(text);
+});
+
+// 단축어에 붙여넣을 주소
+onClick("btnCopyShareUrl", async () => {
+    const url = location.origin + location.pathname + SHARED_TEXT_PREFIX;
+    try {
+        await navigator.clipboard.writeText(url);
+        showToast("주소를 복사했어요");
+    } catch (e) {
+        window.prompt("이 주소를 복사해 주세요", url);
+    }
+});
