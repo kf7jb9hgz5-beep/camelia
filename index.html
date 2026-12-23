@@ -11,7 +11,7 @@
             href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Gothic:wght@400;700&family=Gowun+Dodum&display=swap"
             rel="stylesheet" />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-        <link rel="stylesheet" href="style.css?v=101" />
+        <link rel="stylesheet" href="style.css?v=102" />
         <!-- 다크모드(보라): 화면이 그려지기 전에 먼저 적용해서 화면이 번쩍이지 않게 한다.
              직접 고른 적이 없으면 휴대폰/PC의 다크모드 설정을 따른다. -->
         <script>try { var t = localStorage.getItem("cameliaTheme"); var dark = (t === "dark" || t === "violet" || t === "night") || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); if (dark) document.documentElement.classList.add("theme-violet"); } catch (e) {}</script>
@@ -433,6 +433,27 @@
                         <label><input type="checkbox" id="exportTransparent" /> 투명 PNG로 저장 (배경 빼고 글자·장식만)</label>
                     </div>
                 </div>
+                <div class="control-minimal-row">
+                    <label for="pageSplitToggle">여러 장 저장</label>
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="pageSplitToggle" /> 긴 글을 여러 장으로 나눠 저장</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="pageSplitRatioArea" style="display: none">
+                    <label for="pageSplitRatio">한 장 비율</label>
+                    <select id="pageSplitRatio">
+                        <option value="4:5" selected>4 : 5</option>
+                        <option value="3:4">3 : 4</option>
+                        <option value="1:1">1 : 1</option>
+                        <option value="9:16">9 : 16</option>
+                        <option value="custom">높이 직접 정하기</option>
+                    </select>
+                </div>
+                <div class="control-minimal-row" id="pageSplitHeightArea" style="display: none">
+                    <label for="pageSplitHeight">「한 장 높이」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="pageSplitHeight" value="650" min="200" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="field-hint" id="pageSplitHint" style="display: none"></div>
                 <div class="control-minimal-row" id="customWidthArea">
                     <label for="canvasWidth">「지정 너비」</label>
                     <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="canvasWidth" value="520" /><span class="heart-unit">%</span></div>
@@ -1306,7 +1327,8 @@
 
         <script src="presets.js?v=58"></script>
         <script src="decor-assets.js?v=1"></script>
-        <script src="script.js?v=104"></script>
+        <script src="script.js?v=105"></script>
         <script src="layouts.js?v=15"></script>
+        <script src="pages.js?v=1"></script>
     </body>
 </html>

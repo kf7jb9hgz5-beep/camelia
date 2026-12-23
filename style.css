@@ -172,19 +172,22 @@
 
 @font-face {
     font-family: "KoPubWorldDotum";
-    src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_6@1.0/KoPubWorldDotum-Light.woff") format("woff");
+    src: url("https://cdn.jsdelivr.net/npm/font-kopubworld@1.0.3/fonts/KoPubWorld-Dotum-Light.woff2") format("woff2"),
+         url("https://cdn.jsdelivr.net/npm/font-kopubworld@1.0.3/fonts/KoPubWorld-Dotum-Light.woff") format("woff");
     font-weight: 300;
     font-display: swap;
 }
 @font-face {
     font-family: "KoPubWorldDotum";
-    src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_6@1.0/KoPubWorldDotum-Regular.woff") format("woff");
+    src: url("https://cdn.jsdelivr.net/npm/font-kopubworld@1.0.3/fonts/KoPubWorld-Dotum-Medium.woff2") format("woff2"),
+         url("https://cdn.jsdelivr.net/npm/font-kopubworld@1.0.3/fonts/KoPubWorld-Dotum-Medium.woff") format("woff");
     font-weight: 400;
     font-display: swap;
 }
 @font-face {
     font-family: "KoPubWorldDotum";
-    src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_6@1.0/KoPubWorldDotum-Bold.woff") format("woff");
+    src: url("https://cdn.jsdelivr.net/npm/font-kopubworld@1.0.3/fonts/KoPubWorld-Dotum-Bold.woff2") format("woff2"),
+         url("https://cdn.jsdelivr.net/npm/font-kopubworld@1.0.3/fonts/KoPubWorld-Dotum-Bold.woff") format("woff");
     font-weight: 700;
     font-display: swap;
 }
@@ -3076,8 +3079,9 @@ body.mobile-theme input[type="radio"]:focus-visible {
 /* ---- 하단 탭: 바/아이콘 모양은 예전 그대로, 아래에 [ 제목 ] 라벨 (현재 탭은 하트 + ▶ 제목) ---- */
 .dock-btn {
     height: 58px;
+    min-width: 0;
     justify-content: flex-start;
-    padding-top: 5px;
+    padding: 5px 0 0; /* 버튼 기본 좌우 여백 때문에 좁은 휴대폰에서 [배치]가 바 밖으로 삐져나왔다 */
     gap: 4px;
 }
 .dock-btn::before {
@@ -3096,6 +3100,10 @@ body.mobile-theme input[type="radio"]:focus-visible {
     font-weight: 800;
     line-height: 14px;
     white-space: nowrap;
+}
+@media (max-width: 340px) {
+    .dock-btn .dock-btn-label,
+    .dock-btn.active .dock-btn-label { font-size: 10px; }
 }
 .dock-btn .dock-btn-label::before { content: "[\2009"; }
 .dock-btn .dock-btn-label::after { content: "\2009]"; }
@@ -3837,6 +3845,51 @@ body.mobile-theme {
     background: var(--accent-color);
     color: #ffffff;
     box-shadow: 0 6px 14px rgba(230, 44, 122, 0.3);
+}
+
+/* 여러 장으로 나눠 저장한 결과 창 (pages.js) */
+.page-result-card {
+    display: flex;
+    flex-direction: column;
+    max-width: 460px;
+    max-height: 100%;
+}
+.page-result .restore-desc { word-break: keep-all; }
+.page-result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+    padding: 4px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.page-result-item {
+    position: relative;
+    padding: 0;
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-main);
+    overflow: hidden;
+    cursor: pointer;
+}
+.page-result-item img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.page-result-item span {
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-color);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 20px;
 }
 
 /* ==========================================================================
