@@ -2136,60 +2136,43 @@ function syncDialogueModeUI() {
     const isLog = mode === "log";
     const isBlock = mode === "block";
     const isNote = mode === "note";
-    const areaMap = {
-        dlgShowAvatarArea: isLog,
-        dlgQuoteStyleArea: isLog || isNote,
-        dlgNoteOnlyTitle: isNote,
-        dlgNoteHint: isNote,
-        dlgNotePosArea: isNote,
-        dlgNoteShowNumArea: isNote,
-        dlgNoteNumSizeArea: isNote,
-        dlgNoteShowAvatarArea: isNote,
-        dlgNoteAvatarSizeArea: isNote && document.getElementById("dlgNoteShowAvatar")?.checked !== false,
-        dlgContinuationGapArea: isLog,
-        dlgLogOnlyTitle: isLog,
-        dlgNameGapArea: isBlock,
-        dlgBlockOnlyTitle: isBlock,
-        dlgParagraphLayoutArea: isBlock
+    const on = (id) => !!document.getElementById(id)?.checked;
+    const isSplit = isBlock && on("dlgParagraphLayout");
+    const hasName = !isNote && on("dlgShowName");
+    const hasNum = isNote && on("dlgNoteShowNum");
+    const hasAvatar = (isLog && on("dlgShowAvatar")) || (isNote && on("dlgNoteShowAvatar"));
+
+    // 지금 표시 방식에서 실제로 쓰이는 칸만 보여준다 (buildDialogueBlockHTML이 읽는 값과 맞춰 둘 것)
+    const visible = {
+        dlgParagraphLayout: isBlock,
+        dlgShowName: !isNote,
+        dlgNameFontSize: hasName,
+        dlgNameSuffix: hasName && (isLog || isSplit),
+        dlgNoteShowNum: isNote,
+        dlgNoteNumSize: hasNum,
+        dlgUseCharColor: hasName || hasNum,
+        dlgShowAvatar: isLog,
+        dlgAvatarSize: isLog && hasAvatar,
+        dlgNoteShowAvatar: isNote,
+        dlgNoteAvatarSize: isNote && hasAvatar,
+        dlgAvatarShape: hasAvatar,
+        dlgNotePos: hasNum || (isNote && hasAvatar),
+        dlgQuoteStyle: !isBlock || isSplit,
+        dlgTranslationPos: isSplit && on("dlgShowTranslation"),
+        dlgContinuationGap: isLog,
+        dlgNameGap: isBlock && !isSplit && hasName,
+        dlgNameColumnWidth: isSplit,
+        dlgParagraphIndent: isSplit
     };
-    Object.keys(areaMap).forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = areaMap[id] ? "" : "none";
+    Object.keys(visible).forEach((id) => {
+        const row = document.getElementById(`${id}Area`);
+        if (row) row.style.display = visible[id] ? "" : "none";
     });
-    const lineGapLabel = document.getElementById("dlgLineGapLabel");
-    if (lineGapLabel) lineGapLabel.textContent = isLog ? "「대사(턴) 간 간격」" : "「대사 줄 사이 간격」";
-    syncParagraphLayoutUI();
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setText("dlgNameTitle", isNote ? "번호 · 프로필" : isBlock ? "이름" : "이름 · 프로필");
+    setText("dlgUseCharColorLabel", isNote ? "번호에 캐릭터 색 넣기" : "이름에 캐릭터 색 넣기");
     renderDialogueLineList();
     if (typeof updateCanvas === "function") updateCanvas();
-}
-
-// 대사 탭: "화자 · 줄글 단락 분리" 체크 여부에 따라 하위 설정 행(들여쓰기·이름 칸 너비) 보이기/숨기기
-function syncParagraphLayoutUI() {
-    const mode = document.getElementById("dialogueMode")?.value || "log";
-    const checkbox = document.getElementById("dlgParagraphLayout");
-    const on = mode === "block" && !!(checkbox && checkbox.checked);
-    ["dlgParagraphIndentArea", "dlgNameColumnWidthArea", "dlgTranslationPosArea"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = on ? "" : "none";
-    });
-    // 단락 분리 모드에선 "이름 칸 너비"가 간격 역할까지 하므로 "이름-대사 간격"은 숨긴다.
-    const nameGapArea = document.getElementById("dlgNameGapArea");
-    if (nameGapArea) nameGapArea.style.display = (mode === "block" && !on) ? "" : "none";
-    renderDialogueLineList();
-}
-
-
-// 대사 탭: 프사 표시 여부에 따라 모양/크기 설정 행 보이기/숨기기
-function syncAvatarSettingUI() {
-    const showAvatarEl = document.getElementById("dlgShowAvatar");
-    if (!showAvatarEl) return;
-    const show = showAvatarEl.checked;
-    const shapeArea = document.getElementById("dlgAvatarShapeArea");
-    const sizeArea = document.getElementById("dlgAvatarSizeArea");
-    if (shapeArea) shapeArea.style.display = show ? "flex" : "none";
-    if (sizeArea) sizeArea.style.display = show ? "flex" : "none";
-    const list = document.getElementById("characterList");
-    if (list) list.classList.toggle("hide-chip-avatars", !show);
 }
 
 // ==== 대사 목록 (셀 형식, JS 배열 + localStorage에 보관 — 탭 이동/새로고침해도 안 지워짐) ====
@@ -3004,7 +2987,8 @@ function renderDialogueLineList() {
         });
         nameToggleRow.appendChild(nameToggleCheckbox);
         nameToggleRow.appendChild(document.createTextNode(noteMode ? "이 대사에 번호 표시" : "이 대사에 이름 표시"));
-        cell.appendChild(nameToggleRow);
+        // 전체에서 이름(번호)을 껐으면 대사별 스위치는 소용이 없으므로 보이지 않는다
+        if (document.getElementById(noteMode ? "dlgNoteShowNum" : "dlgShowName")?.checked) cell.appendChild(nameToggleRow);
 
         if (document.getElementById("dlgShowTranslation")?.checked !== false) {
             const transArea = document.createElement("textarea");
@@ -3516,33 +3500,10 @@ document.addEventListener("DOMContentLoaded", () => {
         syncDialogueModeUI();
     }
 
-    // 각주 모드: 프로필 사진 켜기/끄기에 따라 크기 행 보이기/숨기기
-    document.getElementById("dlgNoteShowAvatar")?.addEventListener("change", () => syncDialogueModeUI());
-
-    // 대사 탭: 프사 표시 여부에 따라 모양/크기 설정 행 보이기/숨기기
-    if (els.dlgShowAvatar) {
-        syncAvatarSettingUI();
-        els.dlgShowAvatar.addEventListener("change", syncAvatarSettingUI);
-    }
-
-    // 대사 탭: 화자·줄글 단락 분리 체크박스가 바뀌면 하위 설정 보이기/숨기기 + 다시 그리기
-    const dlgParagraphLayoutEl = document.getElementById("dlgParagraphLayout");
-    if (dlgParagraphLayoutEl) {
-        syncParagraphLayoutUI();
-        dlgParagraphLayoutEl.addEventListener("change", () => {
-            syncParagraphLayoutUI();
-            updateCanvas();
-        });
-    }
-
-    // 대사 탭: 번역 표시 여부가 바뀌면 목록 셀도 다시 그림
-    const dlgShowTranslationEl = document.getElementById("dlgShowTranslation");
-    if (dlgShowTranslationEl) {
-        dlgShowTranslationEl.addEventListener("change", () => renderDialogueLineList());
-    }
-    if (els.dlgShowName) {
-        els.dlgShowName.addEventListener("change", () => updateCanvas());
-    }
+    // 대사 탭: 켜고 끄는 칸이 바뀌면 딸린 칸들도 보이기/숨기기 + 다시 그리기
+    ["dlgParagraphLayout", "dlgShowName", "dlgNoteShowNum", "dlgShowAvatar", "dlgNoteShowAvatar", "dlgShowTranslation"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("change", syncDialogueModeUI);
+    });
 
     // 제목/글자크기 등을 빠르게 여러 번 건드릴 때(타이핑, 슬라이더 드래그)
     // updateCanvas()가 매 입력마다 동기적으로 강제 레이아웃을 발생시켜서

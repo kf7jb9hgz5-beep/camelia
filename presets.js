@@ -73,6 +73,9 @@ function getPresetSnapshot() {
         dlgNoteShowAvatar: document.getElementById("dlgNoteShowAvatar")?.checked,
         dlgNotePos: document.getElementById("dlgNotePos")?.value,
         dlgTranslationPos: document.getElementById("dlgTranslationPos")?.value,
+        dlgParagraphLayout: document.getElementById("dlgParagraphLayout")?.checked,
+        dlgParagraphIndent: document.getElementById("dlgParagraphIndent")?.value,
+        dlgNameColumnWidth: document.getElementById("dlgNameColumnWidth")?.value,
         dlgNoteShowNum: document.getElementById("dlgNoteShowNum")?.checked,
         alignH: els.alignH.value,
         wordBreak: els.wordBreak.value,
@@ -184,10 +187,6 @@ function applyPresetSnapshot(data) {
     if (els.dlgNameSuffix) els.dlgNameSuffix.value = data.dlgNameSuffix ?? els.dlgNameSuffix.value;
     if (els.dlgQuoteStyle) els.dlgQuoteStyle.value = data.dlgQuoteStyle ?? els.dlgQuoteStyle.value;
     if (els.dlgShowAvatar) els.dlgShowAvatar.checked = data.dlgShowAvatar ?? els.dlgShowAvatar.checked;
-    if (els.dlgShowAvatar) {
-        const list = document.getElementById("characterList");
-        if (list) list.classList.toggle("hide-chip-avatars", !els.dlgShowAvatar.checked);
-    }
     if (els.dlgShowName) els.dlgShowName.checked = data.dlgShowName ?? els.dlgShowName.checked;
     if (els.dlgShowTranslation) els.dlgShowTranslation.checked = data.dlgShowTranslation ?? els.dlgShowTranslation.checked;
     const dlgAvatarShapeHidden = document.getElementById("dlgAvatarShape");
@@ -202,9 +201,10 @@ function applyPresetSnapshot(data) {
     if (els.dlgContinuationGap) els.dlgContinuationGap.value = data.dlgContinuationGap ?? els.dlgContinuationGap.value;
     if (els.dlgNameGap) els.dlgNameGap.value = data.dlgNameGap ?? els.dlgNameGap.value;
     { const el = document.getElementById("dlgNameFontSize"); if (el && data.dlgNameFontSize != null) el.value = data.dlgNameFontSize; }
-    ["dlgNoteNumSize", "dlgNoteAvatarSize"].forEach((id) => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
+    ["dlgNoteNumSize", "dlgNoteAvatarSize", "dlgParagraphIndent", "dlgNameColumnWidth"].forEach((id) => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
     { const el = document.getElementById("dlgNoteShowAvatar"); if (el && data.dlgNoteShowAvatar != null) el.checked = !!data.dlgNoteShowAvatar; }
     { const el = document.getElementById("dlgNoteShowNum"); if (el && data.dlgNoteShowNum != null) el.checked = !!data.dlgNoteShowNum; }
+    { const el = document.getElementById("dlgParagraphLayout"); if (el && data.dlgParagraphLayout != null) el.checked = !!data.dlgParagraphLayout; }
     if (data.dlgTranslationPos) { const btn = document.querySelector(`.segmented-control[data-target="dlgTranslationPos"] button[data-value="${data.dlgTranslationPos}"]`); if (btn) btn.click(); }
     if (data.dlgNotePos === "none") data.dlgNotePos = "after";
     if (data.dlgNotePos) { const btn = document.querySelector(`.segmented-control[data-target="dlgNotePos"] button[data-value="${data.dlgNotePos}"]`); if (btn) btn.click(); }

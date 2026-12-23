@@ -11,7 +11,7 @@
             href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Gothic:wght@400;700&family=Gowun+Dodum&display=swap"
             rel="stylesheet" />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-        <link rel="stylesheet" href="style.css?v=102" />
+        <link rel="stylesheet" href="style.css?v=103" />
         <!-- 다크모드(보라): 화면이 그려지기 전에 먼저 적용해서 화면이 번쩍이지 않게 한다.
              직접 고른 적이 없으면 휴대폰/PC의 다크모드 설정을 따른다. -->
         <script>try { var t = localStorage.getItem("cameliaTheme"); var dark = (t === "dark" || t === "violet" || t === "night") || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); if (dark) document.documentElement.classList.add("theme-violet"); } catch (e) {}</script>
@@ -1041,8 +1041,9 @@
                 </div>
             </div>
             <div class="tab-panel" id="panel-dialogue">
-                <div class="panel-section-title">대사 형식</div>
-                <div class="control-minimal-row">
+                <!-- 표시 방식에 따라 필요한 칸만 보인다: script.js syncDialogueModeUI() -->
+                <div class="panel-section-title">대사 모양</div>
+                <div class="control-minimal-row" id="dialogueModeArea">
                     <label>표시 방식</label>
                     <input type="hidden" id="dialogueMode" value="log" />
                     <div class="segmented-control segmented-control-minimal" data-target="dialogueMode">
@@ -1051,131 +1052,10 @@
                         <button type="button" data-value="note">각주</button>
                     </div>
                 </div>
-                <div class="field-hint">본문에 <b>이름 | “대사”</b> 모양의 글을 붙여넣으면 자동으로 대사가 돼요. 바로 아랫줄의 (괄호)는 번역으로 문장 뒤에 붙어요. 이미 써 둔 글은 아래 버튼으로 바꿀 수 있어요.</div>
-                <button type="button" class="btn-template" id="btnFindDialogues" style="width: 100%; margin-top: 10px">본문에서 대사 찾기</button>
-                <button type="button" class="btn-template" id="btnCopyShareUrl" style="width: 100%; margin-top: 8px">단축어용 주소 복사</button>
-                <div class="control-minimal-row" id="dlgTranslationArea">
+                <div class="control-minimal-row" id="dlgParagraphLayoutArea">
                     <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="dlgShowTranslation" checked /> 번역 대사 표시</label>
+                        <label><input type="checkbox" id="dlgParagraphLayout" /> 이름과 대사 단락 분리</label>
                     </div>
-                </div>
-
-                <div class="panel-section-title">프로필 · 이름</div>
-                <div class="control-minimal-row" id="dlgShowAvatarArea">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="dlgShowAvatar" /> 프로필 사진 표시</label>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgAvatarShapeArea">
-                    <label>프사 모양</label>
-                    <input type="hidden" id="dlgAvatarShape" value="circle" />
-                    <div class="segmented-control segmented-control-minimal" data-target="dlgAvatarShape">
-                        <button type="button" data-value="circle" class="active">원형</button>
-                        <button type="button" data-value="square">사각</button>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgAvatarSizeArea">
-                    <label for="dlgAvatarSize">「프사 크기」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgAvatarSize" value="32" /><span class="heart-unit">%</span></div>
-                </div>
-                <div class="control-minimal-row">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="dlgShowName" checked /> 이름 표시</label>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgNameFontSizeArea">
-                    <label for="dlgNameFontSize">「이름 크기」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNameFontSize" value="16" /><span class="heart-unit">%</span></div>
-                </div>
-                <div class="control-minimal-row" id="dlgUseCharColorArea">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="dlgUseCharColor" /> 이름에 인물 포인트 색상 적용</label>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgNameSuffixArea">
-                    <label for="dlgNameSuffix">이름 뒤 기호</label>
-                    <select id="dlgNameSuffix">
-                        <option value="" selected>없음</option>
-                        <option value=":">:</option>
-                        <option value=" -"> -</option>
-                        <option value=".">.</option>
-                    </select>
-                </div>
-
-                <div class="panel-section-title" id="dlgLogOnlyTitle">로그 세부 설정</div>
-                <div class="control-minimal-row" id="dlgQuoteStyleArea">
-                    <label for="dlgQuoteStyle">대사 감싸는 기호</label>
-                    <select id="dlgQuoteStyle">
-                        <option value="none" selected>없음</option>
-                        <option value="dquote">" "</option>
-                        <option value="corner">「 」</option>
-                    </select>
-                </div>
-                <div class="control-minimal-row" id="dlgContinuationGapArea">
-                    <label for="dlgContinuationGap">「같은 인물 연속 대사 간격」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgContinuationGap" value="4" /><span class="heart-unit">%</span></div>
-                </div>
-
-                <div class="panel-section-title" id="dlgNoteOnlyTitle" style="display: none">각주 세부 설정</div>
-                <div class="field-hint" id="dlgNoteHint" style="display: none">대사 끝에 캐릭터 고유 번호와 작은 프로필 사진이 각주처럼 붙어요. 번호는 아래 캐릭터의 "편집"에서 정해요. 대사 하나만 번호를 빼려면 대사 목록에서 "이 대사에 번호 표시"를 꺼요. 프로필 사진은 그대로 남아요.</div>
-                <div class="control-minimal-row" id="dlgNotePosArea" style="display: none">
-                    <label>각주 위치</label>
-                    <input type="hidden" id="dlgNotePos" value="after" />
-                    <div class="segmented-control segmented-control-minimal" data-target="dlgNotePos">
-                        <button type="button" data-value="before">문장 앞</button>
-                        <button type="button" data-value="after" class="active">문장 뒤</button>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgNoteShowNumArea" style="display: none">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="dlgNoteShowNum" checked /> 번호 표시</label>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgNoteNumSizeArea" style="display: none">
-                    <label for="dlgNoteNumSize">「번호 크기」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNoteNumSize" value="10" min="6" max="30" /><span class="heart-unit">%</span></div>
-                </div>
-                <div class="control-minimal-row" id="dlgNoteShowAvatarArea" style="display: none">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="dlgNoteShowAvatar" checked /> 번호 옆 프로필 사진</label>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgNoteAvatarSizeArea" style="display: none">
-                    <label for="dlgNoteAvatarSize">「프로필 크기」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNoteAvatarSize" value="14" min="6" max="60" /><span class="heart-unit">%</span></div>
-                </div>
-
-                <div class="panel-section-title" id="dlgBlockOnlyTitle" style="display: none">블록 세부 설정</div>
-                <div class="control-minimal-row" id="dlgNameGapArea" style="display: none">
-                    <label for="dlgNameGap">「이름-대사 사이 간격」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNameGap" value="14" /><span class="heart-unit">%</span></div>
-                </div>
-                <div class="control-minimal-row" id="dlgParagraphLayoutArea" style="display: none">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="dlgParagraphLayout" /> 화자 · 줄글 단락 분리</label>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgTranslationPosArea" style="display: none">
-                    <label>번역 위치</label>
-                    <input type="hidden" id="dlgTranslationPos" value="below" />
-                    <div class="segmented-control segmented-control-minimal" data-target="dlgTranslationPos">
-                        <button type="button" data-value="below" class="active">아랫줄</button>
-                        <button type="button" data-value="inline">문장 뒤</button>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="dlgParagraphIndentArea" style="display: none">
-                    <label for="dlgParagraphIndent">「줄글 들여쓰기」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgParagraphIndent" value="16" /><span class="heart-unit">%</span></div>
-                </div>
-                <div class="control-minimal-row" id="dlgNameColumnWidthArea" style="display: none">
-                    <label for="dlgNameColumnWidth">「이름 칸 너비」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNameColumnWidth" value="102" /><span class="heart-unit">%</span></div>
-                </div>
-
-                <div class="panel-section-title">간격</div>
-                <div class="control-minimal-row">
-                    <label for="dlgLineGap" id="dlgLineGapLabel">「대사(턴) 간 간격」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgLineGap" value="10" /><span class="heart-unit">%</span></div>
                 </div>
 
                 <div class="panel-section-title">캐릭터</div>
@@ -1203,8 +1083,123 @@
                     </div>
                 </div>
 
+                <div class="panel-section-title" id="dlgNameTitle">이름 · 프로필</div>
+                <div class="control-minimal-row" id="dlgShowNameArea">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgShowName" checked /> 이름 표시</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgNameFontSizeArea">
+                    <label for="dlgNameFontSize">「이름 크기」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNameFontSize" value="16" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgNameSuffixArea">
+                    <label for="dlgNameSuffix">이름 뒤 기호</label>
+                    <select id="dlgNameSuffix">
+                        <option value="" selected>없음</option>
+                        <option value=":">:</option>
+                        <option value=" -"> -</option>
+                        <option value=".">.</option>
+                    </select>
+                </div>
+                <div class="control-minimal-row" id="dlgNoteShowNumArea">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgNoteShowNum" checked /> 번호 표시</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgNoteNumSizeArea">
+                    <label for="dlgNoteNumSize">「번호 크기」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNoteNumSize" value="10" min="6" max="30" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgUseCharColorArea">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgUseCharColor" /> <span id="dlgUseCharColorLabel">이름에 캐릭터 색 넣기</span></label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgShowAvatarArea">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgShowAvatar" /> 프로필 사진 표시</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgNoteShowAvatarArea">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgNoteShowAvatar" checked /> 프로필 사진 표시</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgAvatarSizeArea">
+                    <label for="dlgAvatarSize">「사진 크기」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgAvatarSize" value="32" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgNoteAvatarSizeArea">
+                    <label for="dlgNoteAvatarSize">「사진 크기」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNoteAvatarSize" value="14" min="6" max="60" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgAvatarShapeArea">
+                    <label>사진 모양</label>
+                    <input type="hidden" id="dlgAvatarShape" value="circle" />
+                    <div class="segmented-control segmented-control-minimal" data-target="dlgAvatarShape">
+                        <button type="button" data-value="circle" class="active">원형</button>
+                        <button type="button" data-value="square">사각</button>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgNotePosArea">
+                    <label>번호 · 사진 위치</label>
+                    <input type="hidden" id="dlgNotePos" value="after" />
+                    <div class="segmented-control segmented-control-minimal" data-target="dlgNotePos">
+                        <button type="button" data-value="before">문장 앞</button>
+                        <button type="button" data-value="after" class="active">문장 뒤</button>
+                    </div>
+                </div>
+
+                <div class="panel-section-title">대사 · 번역</div>
+                <div class="control-minimal-row" id="dlgQuoteStyleArea">
+                    <label for="dlgQuoteStyle">대사 감싸는 기호</label>
+                    <select id="dlgQuoteStyle">
+                        <option value="none" selected>없음</option>
+                        <option value="dquote">" "</option>
+                        <option value="corner">「 」</option>
+                    </select>
+                </div>
+                <div class="control-minimal-row" id="dlgShowTranslationArea">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgShowTranslation" checked /> 번역 표시</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgTranslationPosArea">
+                    <label>번역 위치</label>
+                    <input type="hidden" id="dlgTranslationPos" value="below" />
+                    <div class="segmented-control segmented-control-minimal" data-target="dlgTranslationPos">
+                        <button type="button" data-value="below" class="active">아랫줄</button>
+                        <button type="button" data-value="inline">문장 뒤</button>
+                    </div>
+                </div>
+
+                <div class="panel-section-title">간격</div>
+                <div class="control-minimal-row" id="dlgLineGapArea">
+                    <label for="dlgLineGap">「대사 사이 간격」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgLineGap" value="10" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgContinuationGapArea">
+                    <label for="dlgContinuationGap">「같은 인물 간격」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgContinuationGap" value="4" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgNameGapArea">
+                    <label for="dlgNameGap">「이름과 대사 사이」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNameGap" value="14" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgNameColumnWidthArea">
+                    <label for="dlgNameColumnWidth">「이름 칸 너비」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgNameColumnWidth" value="102" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="dlgParagraphIndentArea">
+                    <label for="dlgParagraphIndent">「줄글 들여쓰기」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgParagraphIndent" value="16" /><span class="heart-unit">%</span></div>
+                </div>
+
                 <div class="panel-section-title">대사 목록</div>
+                <div class="field-hint">본문에 <b>이름 | “대사”</b>를 붙여넣으면 자동으로 들어가요.</div>
                 <div id="dialogueLineList" class="dialogue-line-list"></div>
+                <button type="button" class="btn-template" id="btnFindDialogues" style="width: 100%; margin-top: 10px">본문에서 대사 찾기</button>
             </div>
 
             <div class="tab-panel" id="panel-layout">
@@ -1336,11 +1331,11 @@
 
         <div class="toast" id="toast"></div>
 
-        <script src="presets.js?v=60"></script>
+        <script src="presets.js?v=61"></script>
         <script src="decor-assets.js?v=1"></script>
-        <script src="script.js?v=109"></script>
+        <script src="script.js?v=110"></script>
         <script src="layouts.js?v=15"></script>
         <script src="pages.js?v=1"></script>
-        <script src="dialogue-import.js?v=2"></script>
+        <script src="dialogue-import.js?v=3"></script>
     </body>
 </html>

@@ -301,14 +301,3 @@ window.addEventListener("hashchange", () => {
     const text = takeSharedText();
     if (text) placeSharedText(text);
 });
-
-// 단축어에 붙여넣을 주소
-onClick("btnCopyShareUrl", async () => {
-    const url = location.origin + location.pathname + SHARED_TEXT_PREFIX;
-    try {
-        await navigator.clipboard.writeText(url);
-        showToast("주소를 복사했어요");
-    } catch (e) {
-        window.prompt("이 주소를 복사해 주세요", url);
-    }
-});
