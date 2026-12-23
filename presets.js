@@ -73,6 +73,9 @@ function getPresetSnapshot() {
         dlgNoteShowAvatar: document.getElementById("dlgNoteShowAvatar")?.checked,
         dlgNotePos: document.getElementById("dlgNotePos")?.value,
         dlgTranslationPos: document.getElementById("dlgTranslationPos")?.value,
+        dlgParagraphLayout: document.getElementById("dlgParagraphLayout")?.checked,
+        dlgParagraphIndent: document.getElementById("dlgParagraphIndent")?.value,
+        dlgNameColumnWidth: document.getElementById("dlgNameColumnWidth")?.value,
         dlgNoteShowNum: document.getElementById("dlgNoteShowNum")?.checked,
         alignH: els.alignH.value,
         wordBreak: els.wordBreak.value,
@@ -114,29 +117,12 @@ function getPresetSnapshot() {
         headingSubtitleAlign: els.headingSubtitleAlign?.value,
         headingSubtitleSize: els.headingSubtitleSize?.value,
         headingSubtitleBold: els.headingSubtitleBold?.checked,
-        // 하프톤 장식 / 테두리 장식 (장미·음표 하트 등)
+        // 하프톤 장식
         halftoneDir: document.getElementById("halftoneDir")?.value,
         halftoneColor: document.getElementById("halftoneColor")?.value,
         halftoneSize: document.getElementById("halftoneSize")?.value,
         halftoneRange: document.getElementById("halftoneRange")?.value,
-        halftoneOpacity: document.getElementById("halftoneOpacity")?.value,
-        frameStyle: document.getElementById("frameStyle")?.value,
-        frameRoseColor: document.getElementById("frameRoseColor")?.value,
-        frameRosePos: document.getElementById("frameRosePos")?.value,
-        frameRoseSize: document.getElementById("frameRoseSize")?.value,
-        frameRoseOpacity: document.getElementById("frameRoseOpacity")?.value,
-        frameSymbol: document.getElementById("frameSymbol")?.value,
-        frameEdgeText: document.getElementById("frameEdgeText")?.value,
-        frameEdgeFont: document.getElementById("frameEdgeFont")?.value,
-        frameEdgeSize: document.getElementById("frameEdgeSize")?.value,
-        // 워터마크
-        wmType: document.getElementById("wmType")?.value,
-        wmColor: document.getElementById("wmColor")?.value,
-        wmSize: document.getElementById("wmSize")?.value,
-        wmPos: document.getElementById("wmPos")?.value,
-        wmOpacity: document.getElementById("wmOpacity")?.value,
-        // 페이지 레이아웃(layouts.js): 고른 레이아웃 · 칸 설정 · 넣은 사진
-        pageLayout: (typeof getPageLayoutState === "function") ? getPageLayoutState() : undefined
+        halftoneOpacity: document.getElementById("halftoneOpacity")?.value
     };
 }
 
@@ -184,10 +170,6 @@ function applyPresetSnapshot(data) {
     if (els.dlgNameSuffix) els.dlgNameSuffix.value = data.dlgNameSuffix ?? els.dlgNameSuffix.value;
     if (els.dlgQuoteStyle) els.dlgQuoteStyle.value = data.dlgQuoteStyle ?? els.dlgQuoteStyle.value;
     if (els.dlgShowAvatar) els.dlgShowAvatar.checked = data.dlgShowAvatar ?? els.dlgShowAvatar.checked;
-    if (els.dlgShowAvatar) {
-        const list = document.getElementById("characterList");
-        if (list) list.classList.toggle("hide-chip-avatars", !els.dlgShowAvatar.checked);
-    }
     if (els.dlgShowName) els.dlgShowName.checked = data.dlgShowName ?? els.dlgShowName.checked;
     if (els.dlgShowTranslation) els.dlgShowTranslation.checked = data.dlgShowTranslation ?? els.dlgShowTranslation.checked;
     const dlgAvatarShapeHidden = document.getElementById("dlgAvatarShape");
@@ -202,9 +184,10 @@ function applyPresetSnapshot(data) {
     if (els.dlgContinuationGap) els.dlgContinuationGap.value = data.dlgContinuationGap ?? els.dlgContinuationGap.value;
     if (els.dlgNameGap) els.dlgNameGap.value = data.dlgNameGap ?? els.dlgNameGap.value;
     { const el = document.getElementById("dlgNameFontSize"); if (el && data.dlgNameFontSize != null) el.value = data.dlgNameFontSize; }
-    ["dlgNoteNumSize", "dlgNoteAvatarSize"].forEach((id) => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
+    ["dlgNoteNumSize", "dlgNoteAvatarSize", "dlgParagraphIndent", "dlgNameColumnWidth"].forEach((id) => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
     { const el = document.getElementById("dlgNoteShowAvatar"); if (el && data.dlgNoteShowAvatar != null) el.checked = !!data.dlgNoteShowAvatar; }
     { const el = document.getElementById("dlgNoteShowNum"); if (el && data.dlgNoteShowNum != null) el.checked = !!data.dlgNoteShowNum; }
+    { const el = document.getElementById("dlgParagraphLayout"); if (el && data.dlgParagraphLayout != null) el.checked = !!data.dlgParagraphLayout; }
     if (data.dlgTranslationPos) { const btn = document.querySelector(`.segmented-control[data-target="dlgTranslationPos"] button[data-value="${data.dlgTranslationPos}"]`); if (btn) btn.click(); }
     if (data.dlgNotePos === "none") data.dlgNotePos = "after";
     if (data.dlgNotePos) { const btn = document.querySelector(`.segmented-control[data-target="dlgNotePos"] button[data-value="${data.dlgNotePos}"]`); if (btn) btn.click(); }
@@ -287,22 +270,13 @@ function applyPresetSnapshot(data) {
     if (customArea) customArea.style.display = isFreeRatio ? "flex" : "none";
     if (customHint) customHint.style.display = isFreeRatio ? "block" : "none";
 
-    // 하프톤 / 테두리 장식 복원 (예전에 저장한 프리셋엔 없는 값이라, 있을 때만 적용)
+    // 하프톤 복원 (예전에 저장한 프리셋엔 없는 값이라, 있을 때만 적용)
     const setValueById = (id, value) => {
         if (value === undefined || value === null) return;
         const el = document.getElementById(id);
         if (el) el.value = value;
     };
-    ["halftoneColor", "halftoneSize", "halftoneRange", "halftoneOpacity", "frameRoseSize", "frameRoseOpacity", "frameSymbol",
-        "frameEdgeText", "frameEdgeFont", "frameEdgeSize", "wmColor", "wmSize", "wmPos", "wmOpacity"]
-        .forEach((id) => setValueById(id, data[id]));
-    if (data.wmType !== undefined) {
-        const wmEl = document.getElementById("wmType");
-        if (wmEl) {
-            wmEl.value = data.wmType;
-            wmEl.dispatchEvent(new Event("change")); // 종류에 따라 보이는 설정칸도 같이 맞춤
-        }
-    }
+    ["halftoneColor", "halftoneSize", "halftoneRange", "halftoneOpacity"].forEach((id) => setValueById(id, data[id]));
     if (data.halftoneDir !== undefined) {
         const dirEl = document.getElementById("halftoneDir");
         if (dirEl) {
@@ -311,13 +285,6 @@ function applyPresetSnapshot(data) {
             dirEl.dispatchEvent(new Event("change"));
         }
     }
-    // 버튼식 선택(segmented)은 해당 버튼을 눌러주면 값/활성 표시/보이는 칸이 한 번에 맞춰진다
-    ["frameStyle", "frameRoseColor", "frameRosePos"].forEach((id) => {
-        if (data[id] === undefined) return;
-        const btn = document.querySelector(`.segmented-control[data-target="${id}"] button[data-value="${data[id]}"]`);
-        if (btn) btn.click();
-    });
-
     if (typeof syncLiveHighlights === "function") {
         syncLiveHighlights({
             hlColorA: els.hlColorA.value,
@@ -326,8 +293,6 @@ function applyPresetSnapshot(data) {
             subTextColor: els.subTextColor.value
         });
     }
-
-    if (data.pageLayout && typeof setPageLayoutState === "function") setPageLayoutState(data.pageLayout);
 
     if (typeof updateCanvas === "function") {
         updateCanvas();
@@ -692,8 +657,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (clearBtn) {
         clearBtn.addEventListener("click", () => {
             const range = requireEditorRange();
-            if (!range) return;
-            const boxes = Array.from(els.editor.querySelectorAll(".dialogue-line, .box-quote")).filter((el) => range.intersectsNode(el));
+            if (!range || !clearDialogueFormat(range)) return;
+            const boxes = Array.from(els.editor.querySelectorAll(".dialogue-line, .box-quote")).filter((el) => !markerOf(el) && range.intersectsNode(el));
             window.__clearingFormat = true;
             try { document.execCommand("removeFormat"); } finally { window.__clearingFormat = false; }
             // 직접 고른 폰트 · 크기 표시는, 실제 스타일이 지워진 글자에서만 같이 지운다
