@@ -2168,7 +2168,7 @@ function syncParagraphLayoutUI() {
     const mode = document.getElementById("dialogueMode")?.value || "log";
     const checkbox = document.getElementById("dlgParagraphLayout");
     const on = mode === "block" && !!(checkbox && checkbox.checked);
-    ["dlgParagraphIndentArea", "dlgNameColumnWidthArea"].forEach((id) => {
+    ["dlgParagraphIndentArea", "dlgNameColumnWidthArea", "dlgTranslationPosArea"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.style.display = on ? "" : "none";
     });
@@ -2549,8 +2549,12 @@ function buildDialogueBlockHTML(line) {
     const nameColor = (useCharColor && c.color) ? `color:${c.color};` : "";
     const quotedText = `${quoteChars.open}${escapeHtml(line.text || "")}${quoteChars.close}`;
     const narrationText = (line.narration || "").trim();
-    // 번역은 로그 · 블록 · 각주 어디서나 대사 아래에 작게 나온다
-    const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
+    // 번역은 대사 문장 바로 뒤에 이어진다. 단락 분리만 "번역 위치"로 아랫줄 / 문장 뒤를 고른다.
+    const translationBelow = paragraphLayoutOn && document.getElementById("dlgTranslationPos")?.value !== "inline";
+    const translationTag = translationBelow ? "div" : "span";
+    const translationHtml = (showTranslation && line.translation)
+        ? `${translationBelow ? "" : " "}<${translationTag} style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</${translationTag}>`
+        : "";
 
     if (paragraphLayoutOn) {
         const indentRaw = parseFloat(document.getElementById("dlgParagraphIndent")?.value);
@@ -2562,7 +2566,7 @@ function buildDialogueBlockHTML(line) {
         // 단락 분리 모드에서는 "이름 칸 너비" 하나가 곧 대사 시작 위치다.
         // (예전엔 이름 칸 너비 + 이름-대사 간격 두 값이 똑같이 대사를 좌우로 밀기만 해서 하나로 합쳤다.
         //  이름-대사 간격은 단락 분리를 끈 블록 모드에서만 쓰인다.)
-        return `<div style="display:grid;grid-template-columns:${colWidthPx}px 1fr;gap:0;align-items:start;text-align:inherit;"><div>${nameCell}</div><div><div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}</div>${translationHtml}${narrationHtml}</div></div>`;
+        return `<div style="display:grid;grid-template-columns:${colWidthPx}px 1fr;gap:0;align-items:start;text-align:inherit;"><div>${nameCell}</div><div><div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}${translationHtml}</div>${narrationHtml}</div></div>`;
     }
 
     if (mode === "note") {
@@ -2609,13 +2613,13 @@ function buildDialogueBlockHTML(line) {
         const nameHtml = showName ? `<div style="${DLG_FONT}${nameSizeStyle}font-weight:700;${nameColor}margin-bottom:3px;">${escapeHtml(c.name)}${nameSuffix}</div>` : "";
         const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
         const minHeight = showAvatar ? `min-height:${avatarSize}px;` : "";
-        return `<div style="position:relative;${minHeight}text-align:inherit;box-sizing:border-box;white-space:normal;">${avatarHtml}<div style="margin-left:${leftOffset}px;white-space:normal;">${nameHtml}<div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}</div>${translationHtml}${narrationHtml}</div></div>`;
+        return `<div style="position:relative;${minHeight}text-align:inherit;box-sizing:border-box;white-space:normal;">${avatarHtml}<div style="margin-left:${leftOffset}px;white-space:normal;">${nameHtml}<div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}${translationHtml}</div>${narrationHtml}</div></div>`;
     }
 
     // 기본 블록 모드(단락분리 미사용): 이름 + 대사 한 줄
     const nameHtml = showName ? `<span style="${DLG_FONT}${nameSizeStyle}display:inline-block;font-weight:700;${nameColor}margin-right:${nameGap}px;">${escapeHtml(c.name)}</span>` : "";
     const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
-    return `<div style="text-align:inherit;">${nameHtml}<span style="${DLG_FONT}white-space:pre-wrap;word-break:break-word;">${escapeHtml(line.text || "")}</span></div>${translationHtml}${narrationHtml}`;
+    return `<div style="text-align:inherit;">${nameHtml}<span style="${DLG_FONT}white-space:pre-wrap;word-break:break-word;">${escapeHtml(line.text || "")}</span>${translationHtml}</div>${narrationHtml}`;
 }
 
 // 편집창 속 대사 블록 하나의 최종 내부 HTML: 위/아래 이동 버튼 + 드래그 손잡이(캔버스에는 안 찍힘) + 실제 대사 내용.

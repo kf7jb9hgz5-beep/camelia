@@ -72,6 +72,7 @@ function getPresetSnapshot() {
         dlgNoteAvatarSize: document.getElementById("dlgNoteAvatarSize")?.value,
         dlgNoteShowAvatar: document.getElementById("dlgNoteShowAvatar")?.checked,
         dlgNotePos: document.getElementById("dlgNotePos")?.value,
+        dlgTranslationPos: document.getElementById("dlgTranslationPos")?.value,
         dlgNoteShowNum: document.getElementById("dlgNoteShowNum")?.checked,
         alignH: els.alignH.value,
         wordBreak: els.wordBreak.value,
@@ -204,6 +205,7 @@ function applyPresetSnapshot(data) {
     ["dlgNoteNumSize", "dlgNoteAvatarSize"].forEach((id) => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
     { const el = document.getElementById("dlgNoteShowAvatar"); if (el && data.dlgNoteShowAvatar != null) el.checked = !!data.dlgNoteShowAvatar; }
     { const el = document.getElementById("dlgNoteShowNum"); if (el && data.dlgNoteShowNum != null) el.checked = !!data.dlgNoteShowNum; }
+    if (data.dlgTranslationPos) { const btn = document.querySelector(`.segmented-control[data-target="dlgTranslationPos"] button[data-value="${data.dlgTranslationPos}"]`); if (btn) btn.click(); }
     if (data.dlgNotePos === "none") data.dlgNotePos = "after";
     if (data.dlgNotePos) { const btn = document.querySelector(`.segmented-control[data-target="dlgNotePos"] button[data-value="${data.dlgNotePos}"]`); if (btn) btn.click(); }
     if (typeof syncDialogueModeUI === "function") syncDialogueModeUI();
