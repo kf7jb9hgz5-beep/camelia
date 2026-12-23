@@ -692,8 +692,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (clearBtn) {
         clearBtn.addEventListener("click", () => {
             const range = requireEditorRange();
-            if (!range) return;
-            const boxes = Array.from(els.editor.querySelectorAll(".dialogue-line, .box-quote")).filter((el) => range.intersectsNode(el));
+            if (!range || !clearDialogueFormat(range)) return;
+            const boxes = Array.from(els.editor.querySelectorAll(".dialogue-line, .box-quote")).filter((el) => !markerOf(el) && range.intersectsNode(el));
             window.__clearingFormat = true;
             try { document.execCommand("removeFormat"); } finally { window.__clearingFormat = false; }
             // 직접 고른 폰트 · 크기 표시는, 실제 스타일이 지워진 글자에서만 같이 지운다

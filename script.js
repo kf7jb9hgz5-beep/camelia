@@ -384,29 +384,6 @@ function updateCanvasCore() {
             els.editor.style.setProperty("--divider-style", dividerStyleVal);
         }
 
-        const dlgNameSuffixVal = `"${document.getElementById("dlgNameSuffix")?.value ?? ""}"`;
-        textWrapper.style.setProperty("--dlg-name-suffix", dlgNameSuffixVal);
-        if (els.editor) els.editor.style.setProperty("--dlg-name-suffix", dlgNameSuffixVal);
-
-        const quoteChars = getQuoteChars(document.getElementById("dlgQuoteStyle")?.value || "dquote");
-        textWrapper.style.setProperty("--dlg-quote-open", `"${quoteChars.open}"`);
-        textWrapper.style.setProperty("--dlg-quote-close", `"${quoteChars.close}"`);
-        if (els.editor) {
-            els.editor.style.setProperty("--dlg-quote-open", `"${quoteChars.open}"`);
-            els.editor.style.setProperty("--dlg-quote-close", `"${quoteChars.close}"`);
-        }
-
-        const translationDisplay = (document.getElementById("dlgShowTranslation")?.checked === false) ? "none" : "block";
-        textWrapper.style.setProperty("--dlg-translation-display", translationDisplay);
-        if (els.editor) els.editor.style.setProperty("--dlg-translation-display", translationDisplay);
-
-        const avatarSizeVal = parseFloat(document.getElementById("dlgAvatarSize")?.value);
-        const avatarSizePx = `${isNaN(avatarSizeVal) ? 32 : avatarSizeVal}px`;
-        textWrapper.style.setProperty("--dlg-avatar-size", avatarSizePx);
-        if (els.editor) els.editor.style.setProperty("--dlg-avatar-size", avatarSizePx);
-        const avatarShapeVal = document.getElementById("dlgAvatarShape")?.value === "square" ? "22%" : "50%";
-        textWrapper.style.setProperty("--dlg-avatar-radius", avatarShapeVal);
-        if (els.editor) els.editor.style.setProperty("--dlg-avatar-radius", avatarShapeVal);
         const indentEm = parseFloat(els.indentSize?.value);
         const indentValue = (els.indentToggle && els.indentToggle.checked) ? `${isNaN(indentEm) ? 1 : indentEm}em` : "0";
         textWrapper.style.setProperty("--indent-size", indentValue);
@@ -735,8 +712,6 @@ function fitTextToCanvas() {
     const baseFs = parseFloat(els.fontSize.value) || 16;
     const baseLh = parseFloat(els.lineHeight.value) || Math.round(baseFs * 1.6);
     const baseLs = parseFloat(els.letterSpacing.value) || 0;
-    const avatarVal = parseFloat(document.getElementById("dlgAvatarSize")?.value);
-    const baseAvatar = isNaN(avatarVal) ? 32 : avatarVal;
 
     const areaW = parseFloat(area.style.width) || area.getBoundingClientRect().width || 420;
     const targetH = (areaW * h) / w;
@@ -771,7 +746,6 @@ function fitTextToCanvas() {
         textWrapper.style.fontSize = `${baseFs * f}px`;
         textWrapper.style.lineHeight = `${baseLh * f}px`;
         textWrapper.style.letterSpacing = `${baseLs * f}px`;
-        textWrapper.style.setProperty("--dlg-avatar-size", `${baseAvatar * f}px`);
         items.forEach(([el, o]) => {
             if (o.fs != null) el.style.fontSize = `${o.fs * f}px`;
             if (o.lh != null) el.style.lineHeight = `${o.lh * f}px`;
@@ -1467,7 +1441,8 @@ function requireEditorRange(message) {
 
 ["bold", "italic"].forEach((cmd) => {
     document.getElementById(cmd === "bold" ? "btnBold" : "btnItalic").addEventListener("click", () => {
-        if (!requireEditorRange()) return;
+        const range = requireEditorRange();
+        if (!range || !toggleDialogueStyle(range, cmd)) return; // 대사 블록 안의 글자는 dialogue-format.js가 맡는다
         document.execCommand(cmd, false, null);
         updateCanvas();
     });
@@ -1475,7 +1450,7 @@ function requireEditorRange(message) {
 
 document.getElementById("btnQuoteWrap").addEventListener("click", () => {
     const range = requireEditorRange();
-    if (!range) return;
+    if (!range || !quoteDialogueText(range)) return;
     const selection = window.getSelection();
     if (range.collapsed) {
         document.execCommand("insertText", false, '""');
@@ -1504,7 +1479,8 @@ document.getElementById("btnQuoteWrap").addEventListener("click", () => {
 });
 
 document.getElementById("btnSubText").addEventListener("click", () => {
-    if (!requireEditorRange()) return;
+    const range = requireEditorRange();
+    if (!range || !formatDialogueText(range, (st) => Object.assign(st, { color: "@sub" }))) return;
     document.execCommand("foreColor", false, els.subTextColor?.value || "#64748b");
     if (typeof syncLiveHighlights === "function") syncLiveHighlights();
     updateCanvas();
@@ -1570,6 +1546,8 @@ function applyInvertToSelection() {
 }
 
 document.getElementById("btnInvertHighlight").addEventListener("click", () => {
+    const range = currentEditorRange();
+    if (range && !range.collapsed && !invertDialogueText(range)) return;
     if (applyInvertToSelection()) updateCanvas();
     else showToast("먼저 본문에서 글자를 드래그해 선택해 주세요.");
 });
@@ -1583,7 +1561,8 @@ document.getElementById("selHighlight").addEventListener("change", function () {
     if (val === "B") color = els.hlColorB.value;
     if (val === "C") color = els.hlColorC.value;
     this.value = "";
-    if (!requireEditorRange()) return;
+    const range = requireEditorRange();
+    if (!range || !formatDialogueText(range, (st) => Object.assign(st, { bg: `@${val}` }))) return;
     document.execCommand("backColor", false, color);
     for (let span of els.editor.getElementsByTagName("span")) {
         if (span.style.backgroundColor && span.style.backgroundColor !== "transparent") {
@@ -1602,7 +1581,8 @@ if (selAlignEl) {
         if (!val) return;
         const cmd = val === "left" ? "justifyLeft" : val === "center" ? "justifyCenter" : "justifyRight";
         this.value = "";
-        if (!requireEditorRange("먼저 본문에서 정렬할 문단을 눌러 주세요.")) return;
+        const range = requireEditorRange("먼저 본문에서 정렬할 문단을 눌러 주세요.");
+        if (!range || !alignDialogues(range, val)) return;
         document.execCommand(cmd, false, null);
         updateCanvas();
     });
@@ -1618,6 +1598,10 @@ const USER_TYPOGRAPHY = { fontFamily: "userFont", fontSize: "userSize" };
 function applyStylesToSelection(styles) {
     const range = requireEditorRange();
     if (!range) return null; // 안내는 이미 했다
+    const inDialogue = {};
+    if (styles.fontFamily) Object.assign(inDialogue, { font: styles.fontFamily, weight: styles.fontWeight });
+    if (styles.fontSize) inDialogue.size = parseFloat(styles.fontSize);
+    if (!formatDialogueText(range, (st) => Object.assign(st, inDialogue))) return null;
     if (range.collapsed) return false;
     const applied = [];
 
@@ -1709,7 +1693,7 @@ function wrapLooseEditorLines(root = els.editor) {
 // 강조선 · 박스인용: 선택(커서)이 걸친 문단 전체에 켜고, 이미 켜져 있으면 끈다.
 function toggleParagraphClass(cls) {
     const range = requireEditorRange("먼저 본문에서 문단을 눌러 주세요.");
-    if (!range) return;
+    if (!range || !toggleDialogueBox(range, cls)) return;
     const selection = window.getSelection();
     const keep = [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
     wrapLooseEditorLines();
@@ -1749,6 +1733,10 @@ onClick("btnInsertFootnote", () => {
         return;
     }
     const range = selection.getRangeAt(0);
+    if (markerOf(range.endContainer)) {
+        showToast("대사 안에는 각주를 넣을 수 없어요. 본문 글에 넣어 주세요.");
+        return;
+    }
 
     const note = { id: uid(), text: "" };
     footnotes.push(note);
@@ -1790,6 +1778,7 @@ onClick("btnInsertDivider", () => {
     divider.classList.add("hr-divider");
     divider.contentEditable = "false";
     range.collapse(false); // 선택한 글자는 지우지 않고 그 뒤에 넣는다
+    moveRangeOutOfDialogue(range);
     range.insertNode(divider);
 
     let newLine = document.createElement("div");
@@ -1830,6 +1819,7 @@ onClick("btnInsertHtmlBlock", () => {
     block.innerHTML = html;
 
     range.collapse(false); // 선택한 글자는 지우지 않고 그 뒤에 넣는다
+    moveRangeOutOfDialogue(range);
     range.insertNode(block);
 
     const newLine = document.createElement("div");
@@ -2125,14 +2115,9 @@ function getQuoteChars(style) {
 
 // 대사 탭: 로그/블록 모드에 따라 관련 설정 행을 보이기/숨기기 (프리셋 적용 시에도 재사용)
 function syncDialogueModeUI() {
-    let mode = document.getElementById("dialogueMode")?.value || "log";
-    // 예전에 저장된 프리셋에 말풍선 모드가 남아 있으면 로그 모드로 바꿔준다
-    if (mode !== "log" && mode !== "block" && mode !== "note") {
-        mode = "log";
-        const modeHidden = document.getElementById("dialogueMode");
-        if (modeHidden) modeHidden.value = "log";
-        document.querySelectorAll('.segmented-control[data-target="dialogueMode"] button').forEach((b) => b.classList.toggle("active", b.dataset.value === "log"));
-    }
+    let mode = document.getElementById("dialogueMode")?.value || "note";
+    if (mode !== "log" && mode !== "block" && mode !== "note") mode = "log"; // 예전 프리셋에 남은 말풍선 방식
+    setSegmentedValue("dialogueMode", mode);
     const isLog = mode === "log";
     const isBlock = mode === "block";
     const isNote = mode === "note";
@@ -2146,7 +2131,7 @@ function syncDialogueModeUI() {
     const visible = {
         dlgParagraphLayout: isBlock,
         dlgShowName: !isNote,
-        dlgNameFontSize: hasName,
+        dlgNameFontSize: hasName && isBlock, // 로그의 이름은 LOG_NAME_SIZE로 고정
         dlgNameSuffix: hasName && (isLog || isSplit),
         dlgNoteShowNum: isNote,
         dlgNoteNumSize: hasNum,
@@ -2158,6 +2143,7 @@ function syncDialogueModeUI() {
         dlgAvatarShape: hasAvatar,
         dlgNotePos: hasNum || (isNote && hasAvatar),
         dlgQuoteStyle: !isBlock || isSplit,
+        dlgShowTranslation: !isNote,
         dlgTranslationPos: isSplit && on("dlgShowTranslation"),
         dlgContinuationGap: isLog,
         dlgNameGap: isBlock && !isSplit && hasName,
@@ -2170,6 +2156,7 @@ function syncDialogueModeUI() {
     });
     const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
     setText("dlgNameTitle", isNote ? "번호 · 프로필" : isBlock ? "이름" : "이름 · 프로필");
+    setText("dlgTextTitle", isNote ? "대사" : "대사 · 번역");
     setText("dlgUseCharColorLabel", isNote ? "번호에 캐릭터 색 넣기" : "이름에 캐릭터 색 넣기");
     renderDialogueLineList();
     if (typeof updateCanvas === "function") updateCanvas();
@@ -2421,7 +2408,7 @@ function removeBlankLinesBetweenDialogue(root) {
 }
 function applyDialogueGaps(root) {
     if (!root) return;
-    const mode = document.getElementById("dialogueMode")?.value || "log";
+    const mode = document.getElementById("dialogueMode")?.value || "note";
     const num = (id, d) => { const v = parseFloat(document.getElementById(id)?.value); return isNaN(v) ? d : v; };
     const lineGap = num("dlgLineGap", 10);
     const contGap = num("dlgContinuationGap", 4);
@@ -2508,11 +2495,23 @@ function getAvatarThumb(src) {
     return src;
 }
 
+const LOG_NAME_SIZE = 11;
+
+// 각주에서는 대사와 번역을 한 덩어리 글(대사 ↵ (번역))로 쓰고 고친다.
+// 속으로는 나눠 저장해서, 블록으로 바꿔도 번역이 번역으로 남는다.
+function getNoteText(line) {
+    return [line.text, line.translation].filter(Boolean).join("\n");
+}
+function splitNoteText(value) {
+    const m = /^([\s\S]*?\S[\s\S]*?)\n([(（][\s\S]*[)）])\s*$/.exec(value);
+    return m ? { text: m[1], translation: m[2] } : { text: value, translation: "" };
+}
+
 function buildDialogueBlockHTML(line) {
     const c = characters.find((x) => x.id === line.charId);
     if (!c) return `<div style="font-size:12px;color:#999;">(삭제된 캐릭터)</div>`;
 
-    const mode = document.getElementById("dialogueMode")?.value || "log";
+    const mode = document.getElementById("dialogueMode")?.value || "note";
     const paragraphLayoutOn = mode === "block" && document.getElementById("dlgParagraphLayout")?.checked;
     const showAvatar = mode !== "block" && document.getElementById("dlgShowAvatar")?.checked;
     const showName = document.getElementById("dlgShowName")?.checked !== false && line.showName !== false;
@@ -2530,13 +2529,13 @@ function buildDialogueBlockHTML(line) {
     const avatarRadius = document.getElementById("dlgAvatarShape")?.value === "square" ? "22%" : "50%";
     const DLG_FONT = getDialogueFontStyle();
     const nameColor = (useCharColor && c.color) ? `color:${c.color};` : "";
-    const quotedText = `${quoteChars.open}${escapeHtml(line.text || "")}${quoteChars.close}`;
-    const narrationText = (line.narration || "").trim();
-    // 번역은 대사 문장 바로 뒤에 이어진다. 단락 분리만 "번역 위치"로 아랫줄 / 문장 뒤를 고른다.
+    const quotedText = `${quoteChars.open}${renderDialogueField(line, "text")}${quoteChars.close}`;
+    const narrationText = (line.narration || "").trim() && renderDialogueField(line, "narration", line.narration.length - line.narration.trimStart().length, line.narration.trimEnd().length);
+    // 로그 · 블록의 번역은 대사 문장 바로 뒤에 이어진다. 단락 분리만 "번역 위치"로 아랫줄 / 문장 뒤를 고른다.
     const translationBelow = paragraphLayoutOn && document.getElementById("dlgTranslationPos")?.value !== "inline";
     const translationTag = translationBelow ? "div" : "span";
     const translationHtml = (showTranslation && line.translation)
-        ? `${translationBelow ? "" : " "}<${translationTag} style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</${translationTag}>`
+        ? `${translationBelow ? "" : " "}<${translationTag} style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${renderDialogueField(line, "translation")}</${translationTag}>`
         : "";
 
     if (paragraphLayoutOn) {
@@ -2545,7 +2544,7 @@ function buildDialogueBlockHTML(line) {
         const colWidthRaw = parseFloat(document.getElementById("dlgNameColumnWidth")?.value);
         const colWidthPx = isNaN(colWidthRaw) ? 102 : colWidthRaw;
         const nameCell = showName ? `<div style="${DLG_FONT}${nameSizeStyle}font-weight:700;${nameColor}">${escapeHtml(c.name)}${nameSuffix}</div>` : "";
-        const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-left:${indentPx}px;margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
+        const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-left:${indentPx}px;margin-top:2px;white-space:pre-wrap;">${narrationText}</div>` : "";
         // 단락 분리 모드에서는 "이름 칸 너비" 하나가 곧 대사 시작 위치다.
         // (예전엔 이름 칸 너비 + 이름-대사 간격 두 값이 똑같이 대사를 좌우로 밀기만 해서 하나로 합쳤다.
         //  이름-대사 간격은 단락 분리를 끈 블록 모드에서만 쓰인다.)
@@ -2570,22 +2569,29 @@ function buildDialogueBlockHTML(line) {
             // ⚠️ span에 배경색을 주면 형광펜 처리(배경색 있는 span → inline)에 걸려 동그라미가 찌그러지므로 <i>를 쓴다
             ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;${front ? "" : "margin-left:3px;"}margin-top:-2px;background-color:#f3f3f1;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${getAvatarThumb(c.avatarData)});` : ""}"></i>`
             : "";
-        const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
-        const textHtml = `<span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${quotedText}</span>`;
+        const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${narrationText}</div>` : "";
+        // 번역은 따로 꾸미지 않고 다음 줄에 대사와 똑같은 글씨로 이어진다.
+        // 대사 칸에 직접 "↵ (번역)"을 적어 둔 옛 글은 글 안에서 그 자리를 찾아 나눈다.
+        const text = line.text || "";
+        const inline = line.translation ? null : splitNoteText(text);
+        const textEnd = inline ? inline.text.length : text.length;
+        const noteTranslation = line.translation
+            ? renderDialogueField(line, "translation")
+            : inline.translation ? renderDialogueField(line, "text", textEnd + 1, textEnd + 1 + inline.translation.length) : "";
+        const noteTranslationHtml = noteTranslation ? `<div style="${DLG_FONT}white-space:pre-wrap;">${noteTranslation}</div>` : "";
+        const span = (html, wrap = "pre-wrap") => `<span style="${DLG_FONT}white-space:${wrap};word-break:inherit;">${html}</span>`;
+        const textHtml = span(`${quoteChars.open}${renderDialogueField(line, "text", 0, textEnd)}${quoteChars.close}`);
         // 문장 앞: ○¹ 대사 / 문장 뒤: 대사¹ ○ / 숨김: 대사만
         const numPart = numOn ? numHtml : "";
         const markHtml = !(numPart || avHtml) ? "" : front
             ? `<span style="white-space:nowrap;margin-right:6px;">${avHtml}${numPart}</span>`
             : `<span style="white-space:nowrap;">${numPart}${avHtml}</span>`;
         // 문장 뒤에 붙일 때는 번호만 다음 줄로 떨어지지 않게 마지막 낱말과 한 덩어리로 묶는다
-        const rawText = `${quoteChars.open}${line.text || ""}${quoteChars.close}`;
-        const lastWord = (/\S+$/.exec(rawText) || [""])[0];
-        const tail = lastWord.length > 14 ? Array.from(lastWord).slice(-2).join("") : lastWord;
-        const span = (t) => `<span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${escapeHtml(t)}</span>`;
-        const textWithMark = markHtml && tail
-            ? `${span(rawText.slice(0, rawText.length - tail.length))}<span style="white-space:nowrap;">${span(tail).replace("pre-wrap", "nowrap")}${markHtml}</span>`
-            : textHtml + markHtml;
-        return `<div style="text-align:inherit;white-space:normal;">${front ? markHtml + textHtml : textWithMark}${translationHtml}${narrationHtml}</div>`;
+        const lastWord = (/\S*$/.exec(text.slice(0, textEnd)) || [""])[0];
+        const tailAt = textEnd - (lastWord.length > 14 ? Array.from(lastWord).slice(-2).join("") : lastWord).length;
+        const textWithMark = !markHtml ? textHtml
+            : `${span(quoteChars.open + renderDialogueField(line, "text", 0, tailAt))}<span style="white-space:nowrap;">${span(renderDialogueField(line, "text", tailAt, textEnd) + quoteChars.close, "nowrap")}${markHtml}</span>`;
+        return `<div style="text-align:inherit;white-space:normal;">${front ? markHtml + textHtml : textWithMark}${noteTranslationHtml}${narrationHtml}</div>`;
     }
 
     if (mode === "log") {
@@ -2593,16 +2599,16 @@ function buildDialogueBlockHTML(line) {
         const leftOffset = showAvatar ? avatarSize + avatarGap : 0;
         const avatarStyle = `position:absolute;top:0;left:0;width:${avatarSize}px;height:${avatarSize}px;border-radius:${avatarRadius};background-color:#f3f3f1;border:1px solid #eaeaea;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${getAvatarThumb(c.avatarData)});` : ""}`;
         const avatarHtml = showAvatar ? `<div style="${avatarStyle}"></div>` : "";
-        const nameHtml = showName ? `<div style="${DLG_FONT}${nameSizeStyle}font-weight:700;${nameColor}margin-bottom:3px;">${escapeHtml(c.name)}${nameSuffix}</div>` : "";
-        const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
+        const nameHtml = showName ? `<div style="${DLG_FONT}font-size:${LOG_NAME_SIZE}px;font-weight:700;${nameColor}margin-bottom:3px;">${escapeHtml(c.name)}${nameSuffix}</div>` : "";
+        const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${narrationText}</div>` : "";
         const minHeight = showAvatar ? `min-height:${avatarSize}px;` : "";
         return `<div style="position:relative;${minHeight}text-align:inherit;box-sizing:border-box;white-space:normal;">${avatarHtml}<div style="margin-left:${leftOffset}px;white-space:normal;">${nameHtml}<div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}${translationHtml}</div>${narrationHtml}</div></div>`;
     }
 
     // 기본 블록 모드(단락분리 미사용): 이름 + 대사 한 줄
     const nameHtml = showName ? `<span style="${DLG_FONT}${nameSizeStyle}display:inline-block;font-weight:700;${nameColor}margin-right:${nameGap}px;">${escapeHtml(c.name)}</span>` : "";
-    const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
-    return `<div style="text-align:inherit;">${nameHtml}<span style="${DLG_FONT}white-space:pre-wrap;word-break:break-word;">${escapeHtml(line.text || "")}</span>${translationHtml}</div>${narrationHtml}`;
+    const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${narrationText}</div>` : "";
+    return `<div style="text-align:inherit;">${nameHtml}<span style="${DLG_FONT}white-space:pre-wrap;word-break:break-word;">${renderDialogueField(line, "text")}</span>${translationHtml}</div>${narrationHtml}`;
 }
 
 // 편집창 속 대사 블록 하나의 최종 내부 HTML: 위/아래 이동 버튼 + 드래그 손잡이(캔버스에는 안 찍힘) + 실제 대사 내용.
@@ -2612,7 +2618,7 @@ function buildDialogueMarkerInnerHTML(line) {
         + `<button type="button" onclick="moveDialogueMarker('${line.id}','up')" style="border:1px solid #ddd;background:#fff;border-radius:4px;font-size:11px;line-height:1;padding:3px 7px;color:#888;">▲</button>`
         + `<button type="button" onclick="moveDialogueMarker('${line.id}','down')" style="border:1px solid #ddd;background:#fff;border-radius:4px;font-size:11px;line-height:1;padding:3px 7px;color:#888;">▼</button>`
         + `</div>`;
-    return `${controls}<div class="dlg-marker-content">${buildDialogueBlockHTML(line)}</div>`;
+    return `${controls}<div class="dlg-marker-content">${wrapDialogueBlock(line, buildDialogueBlockHTML(line))}</div>`;
 }
 
 // ==== 대사 블록 드래그로 순서 바꾸기 ====
@@ -2917,7 +2923,7 @@ function renderDialogueLineList() {
     if (!container) return;
     container.innerHTML = "";
 
-    const mode = document.getElementById("dialogueMode")?.value || "log";
+    const noteMode = document.getElementById("dialogueMode")?.value === "note";
 
     if (dialogueLines.length === 0) {
         const empty = document.createElement("div");
@@ -2962,10 +2968,11 @@ function renderDialogueLineList() {
 
         const textArea = document.createElement("textarea");
         textArea.className = "dlc-text";
-        textArea.placeholder = mode === "log" ? "원문 대사를 입력하세요" : "대사를 입력하세요";
-        textArea.value = line.text || "";
+        textArea.placeholder = noteMode ? "대사를 입력하세요\n(번역은 다음 줄에 괄호로)" : "대사를 입력하세요";
+        textArea.value = noteMode ? getNoteText(line) : line.text || "";
         textArea.addEventListener("input", () => {
-            line.text = textArea.value;
+            if (noteMode) editDialogueText(line, (l) => setNoteText(l, textArea.value));
+            else editDialogueText(line, (l) => setDialogueField(l, "text", textArea.value));
             saveDialogueLinesToStorage();
             updateDialogueMarkerInEditor(line);
             updateCanvas();
@@ -2976,7 +2983,6 @@ function renderDialogueLineList() {
         nameToggleRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);margin-top:6px;user-select:none;";
         const nameToggleCheckbox = document.createElement("input");
         nameToggleCheckbox.type = "checkbox";
-        const noteMode = mode === "note";
         nameToggleCheckbox.checked = noteMode ? line.showNote !== false : line.showName !== false;
         nameToggleCheckbox.addEventListener("change", () => {
             if (noteMode) line.showNote = nameToggleCheckbox.checked;
@@ -2990,26 +2996,26 @@ function renderDialogueLineList() {
         // 전체에서 이름(번호)을 껐으면 대사별 스위치는 소용이 없으므로 보이지 않는다
         if (document.getElementById(noteMode ? "dlgNoteShowNum" : "dlgShowName")?.checked) cell.appendChild(nameToggleRow);
 
-        if (document.getElementById("dlgShowTranslation")?.checked !== false) {
+        if (!noteMode && document.getElementById("dlgShowTranslation")?.checked !== false) {
             const transArea = document.createElement("textarea");
             transArea.className = "dlc-translation";
             transArea.placeholder = "번역 (선택)";
             transArea.value = line.translation || "";
             transArea.addEventListener("input", () => {
-                line.translation = transArea.value;
+                editDialogueText(line, (l) => setDialogueField(l, "translation", transArea.value));
                 saveDialogueLinesToStorage();
                 updateCanvas();
             });
             cell.appendChild(transArea);
         }
 
-        if (mode === "block" && document.getElementById("dlgParagraphLayout")?.checked) {
+        if (document.getElementById("dialogueMode")?.value === "block" && document.getElementById("dlgParagraphLayout")?.checked) {
             const narrationArea = document.createElement("textarea");
             narrationArea.className = "dlc-translation";
             narrationArea.placeholder = "줄글 (선택)";
             narrationArea.value = line.narration || "";
             narrationArea.addEventListener("input", () => {
-                line.narration = narrationArea.value;
+                editDialogueText(line, (l) => setDialogueField(l, "narration", narrationArea.value));
                 saveDialogueLinesToStorage();
                 updateCanvas();
             });
@@ -3018,23 +3024,29 @@ function renderDialogueLineList() {
 
         container.appendChild(cell);
     });
+    fitDialogueTextareas();
 }
 
-// 대사 목록을 "같은 인물이 연속으로 말하는 묶음" 단위로 나눈다.
-// (모코 사이트의 로그 continuation 묶음 처리와 동일한 방식)
-function groupDialogueLinesByRun(lines) {
-    const runs = [];
-    let cur = null;
-    lines.forEach((line) => {
-        if (cur && cur.charId === line.charId) {
-            cur.lines.push(line);
-        } else {
-            cur = { charId: line.charId, lines: [line] };
-            runs.push(cur);
-        }
+// 긴 대사가 칸 안에서 잘리지 않게 입력칸 높이를 글 길이에 맞춘다
+function fitDialogueTextareas() {
+    document.querySelectorAll("#dialogueLineList textarea").forEach((area) => {
+        if (!area.clientWidth) return; // 탭이 닫혀 있으면 잴 수 없다 → 열릴 때(ResizeObserver) 다시 맞춘다
+        area.style.height = "auto";
+        area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
     });
-    return runs;
 }
+(function setupDialogueTextareaFit() {
+    const list = document.getElementById("dialogueLineList");
+    if (!list) return;
+    list.addEventListener("input", fitDialogueTextareas);
+    if (typeof ResizeObserver !== "function") return;
+    let width = 0;
+    new ResizeObserver(() => {
+        if (list.clientWidth === width) return;
+        width = list.clientWidth;
+        fitDialogueTextareas();
+    }).observe(list);
+})();
 
 // 화자 · 줄글 단락 분리 레이아웃: 왼쪽엔 화자 이름, 오른쪽엔 그 화자의 대사(들)를 먼저 이어 붙이고
 // 그 아래에 "대사 목록"에서 각 줄마다 직접 입력한 줄글(나레이션)을 이어서 들여쓰기로 붙여서 보여준다.
@@ -3164,7 +3176,7 @@ function pushHistory(immediate) {
     const commit = () => {
         dialogueLines.forEach((l) => knownItems.lines.set(l.id, l));
         footnotes.forEach((n) => knownItems.notes.set(n.id, n));
-        const entry = { html: els.editor.innerHTML, lines: dialogueLines.map((l) => l.id), notes: footnotes.map((n) => n.id) };
+        const entry = { html: els.editor.innerHTML, lines: dialogueLines.map((l) => l.id), notes: footnotes.map((n) => n.id), format: snapshotDialogueFormat() };
         if (editorHistory[historyIndex] && editorHistory[historyIndex].html === entry.html) {
             editorHistory[historyIndex] = entry;
             return;
@@ -3176,8 +3188,9 @@ function pushHistory(immediate) {
         updateHistoryButtons();
     };
     clearTimeout(historyPushTimer);
+    historyPushTimer = null;
     if (immediate) commit();
-    else historyPushTimer = setTimeout(commit, 500);
+    else historyPushTimer = setTimeout(() => { historyPushTimer = null; commit(); }, 500);
 }
 
 function resetHistory() {
@@ -3192,6 +3205,7 @@ function restoreHistoryEntry(entry) {
     els.editor.innerHTML = entry.html;
     dialogueLines = entry.lines.map((id) => knownItems.lines.get(id)).filter(Boolean);
     footnotes = entry.notes.map((id) => knownItems.notes.get(id)).filter(Boolean);
+    restoreDialogueFormat(entry.format);
     saveDialogueLinesToStorage();
     saveFootnotesToStorage();
     renderDialogueLineList();
@@ -3218,6 +3232,7 @@ function dropItemsMissingFromEditor() {
 }
 
 function undoEdit() {
+    if (historyPushTimer) pushHistory(true); // 방금 고친 것이 아직 기록 전이면 먼저 기록한다
     if (historyIndex <= 0) return;
     historyIndex--;
     restoreHistoryEntry(editorHistory[historyIndex]);
@@ -3227,6 +3242,7 @@ function undoEdit() {
 }
 
 function redoEdit() {
+    if (historyPushTimer) pushHistory(true);
     if (historyIndex >= editorHistory.length - 1) return;
     historyIndex++;
     restoreHistoryEntry(editorHistory[historyIndex]);
@@ -4159,7 +4175,8 @@ function insertImageBlock(dataURL, naturalW, naturalH) {
         range.selectNodeContents(editor);
         range.collapse(false);
     }
-    range.deleteContents();
+    if (markerOf(range.endContainer)) moveRangeOutOfDialogue(range);
+    else range.deleteContents();
     range.insertNode(block);
 
     if (!block.nextSibling) {

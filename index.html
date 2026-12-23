@@ -11,7 +11,7 @@
             href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Gothic:wght@400;700&family=Gowun+Dodum&display=swap"
             rel="stylesheet" />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-        <link rel="stylesheet" href="style.css?v=103" />
+        <link rel="stylesheet" href="style.css?v=104" />
         <!-- 다크모드(보라): 화면이 그려지기 전에 먼저 적용해서 화면이 번쩍이지 않게 한다.
              직접 고른 적이 없으면 휴대폰/PC의 다크모드 설정을 따른다. -->
         <script>try { var t = localStorage.getItem("cameliaTheme"); var dark = (t === "dark" || t === "violet" || t === "night") || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); if (dark) document.documentElement.classList.add("theme-violet"); } catch (e) {}</script>
@@ -1045,11 +1045,11 @@
                 <div class="panel-section-title">대사 모양</div>
                 <div class="control-minimal-row" id="dialogueModeArea">
                     <label>표시 방식</label>
-                    <input type="hidden" id="dialogueMode" value="log" />
+                    <input type="hidden" id="dialogueMode" value="note" />
                     <div class="segmented-control segmented-control-minimal" data-target="dialogueMode">
-                        <button type="button" data-value="log" class="active">로그</button>
+                        <button type="button" data-value="note" class="active">각주</button>
+                        <button type="button" data-value="log">로그</button>
                         <button type="button" data-value="block">블록</button>
-                        <button type="button" data-value="note">각주</button>
                     </div>
                 </div>
                 <div class="control-minimal-row" id="dlgParagraphLayoutArea">
@@ -1151,7 +1151,7 @@
                     </div>
                 </div>
 
-                <div class="panel-section-title">대사 · 번역</div>
+                <div class="panel-section-title" id="dlgTextTitle">대사 · 번역</div>
                 <div class="control-minimal-row" id="dlgQuoteStyleArea">
                     <label for="dlgQuoteStyle">대사 감싸는 기호</label>
                     <select id="dlgQuoteStyle">
@@ -1197,7 +1197,12 @@
                 </div>
 
                 <div class="panel-section-title">대사 목록</div>
-                <div class="field-hint">본문에 <b>이름 | “대사”</b>를 붙여넣으면 자동으로 들어가요.</div>
+                <div class="control-minimal-row" id="dlgAutoImportArea">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgAutoImport" checked /> 붙여넣을 때 대사 자동 인식</label>
+                    </div>
+                </div>
+                <div class="field-hint" style="margin-top:14px;"><b>이름 | “대사”</b> 모양의 줄을 대사로 바꿔요. 꺼 두면 붙여넣은 글이 그대로 들어가요.</div>
                 <div id="dialogueLineList" class="dialogue-line-list"></div>
                 <button type="button" class="btn-template" id="btnFindDialogues" style="width: 100%; margin-top: 10px">본문에서 대사 찾기</button>
             </div>
@@ -1331,11 +1336,12 @@
 
         <div class="toast" id="toast"></div>
 
-        <script src="presets.js?v=61"></script>
+        <script src="dialogue-format.js?v=1"></script>
+        <script src="presets.js?v=62"></script>
         <script src="decor-assets.js?v=1"></script>
-        <script src="script.js?v=110"></script>
+        <script src="script.js?v=111"></script>
         <script src="layouts.js?v=15"></script>
         <script src="pages.js?v=1"></script>
-        <script src="dialogue-import.js?v=3"></script>
+        <script src="dialogue-import.js?v=4"></script>
     </body>
 </html>

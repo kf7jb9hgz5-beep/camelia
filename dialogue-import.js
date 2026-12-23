@@ -197,9 +197,19 @@ function convertEditorDialogues() {
 }
 
 // 본문에 붙여넣은 글에 대사가 있으면 바로 바꾼다 (script.js의 붙여넣기 처리에서 부른다)
+const AUTO_DIALOGUE_KEY = "cameliaAutoDialogue"; // "off"면 붙여넣은 글을 그대로 둔다
+const autoDialogueToggle = document.getElementById("dlgAutoImport");
+if (autoDialogueToggle) {
+    try { autoDialogueToggle.checked = localStorage.getItem(AUTO_DIALOGUE_KEY) !== "off"; } catch (e) {}
+    autoDialogueToggle.addEventListener("change", () => {
+        try { localStorage.setItem(AUTO_DIALOGUE_KEY, autoDialogueToggle.checked ? "on" : "off"); } catch (e) {}
+    });
+}
+const isAutoDialogueOn = () => !autoDialogueToggle || autoDialogueToggle.checked;
+
 function pasteWithDialogues(text) {
     const lines = text.split("\n");
-    const found = parseDialogueLines(lines);
+    const found = isAutoDialogueOn() ? parseDialogueLines(lines) : [];
     const range = currentEditorRange();
     if (found.length && range) {
         // 문단 중간에 붙여넣어도 앞뒤 글자가 이름 · 번역에 섞이지 않게 줄을 나눈다
@@ -293,7 +303,10 @@ async function placeSharedText(text) {
         addLine(""); // 앞 글과 한 줄 띄운다
     }
     text.split("\n").forEach(addLine);
-    if (!convertEditorDialogues()) showToast("공유한 글을 넣었어요");
+    if (isAutoDialogueOn() && convertEditorDialogues()) return;
+    updateCanvas();
+    pushHistory(true);
+    showToast("공유한 글을 넣었어요");
 }
 
 // 이미 열려 있는 탭으로 글이 넘어온 경우
