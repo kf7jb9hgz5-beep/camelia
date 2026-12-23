@@ -2,7 +2,7 @@
 // 긴 글을 여러 장으로 나눠 저장
 // - 캔버스 비율이 "자동 조절"일 때, 정한 높이에 맞춰 문단 단위로 나눠 한 장씩 그린다.
 // - 문단은 중간에서 자르지 않는다. 한 장보다 긴 문단만 줄과 줄 사이에서 나눈다.
-// - 배경 · 여백 · 테두리 장식은 장마다 새로 그리고, 제목은 첫 장 · 제작자 표시는 마지막 장에 넣는다.
+// - 배경 · 여백은 장마다 새로 그리고, 제목은 첫 장 · 제작자 표시는 마지막 장에 넣는다.
 // - 다 만들면 미리보기 창을 띄운다. 사파리는 파일 여러 개를 저절로 내려받는 것을 막기 때문에,
 //   사용자가 버튼을 직접 눌러 저장(공유 창)하게 한다.
 // ==========================================================================
@@ -11,7 +11,6 @@ const PAGE_SPLIT_IDS = ["pageSplitToggle", "pageSplitRatio", "pageSplitHeight"];
 
 function isPageSplitAvailable() {
     if (els.ratioSelect.value !== "free") return false;
-    if (typeof isPageLayoutActive === "function" && isPageLayoutActive()) return false;
     return !els.columnToggle?.checked;
 }
 
@@ -244,8 +243,6 @@ async function exportInPages() {
             });
 
             if (typeof renderHalftoneLayer === "function") renderHalftoneLayer();
-            if (typeof renderWatermarkLayer === "function") renderWatermarkLayer();
-            if (typeof renderFrameDecoration === "function") renderFrameDecoration();
             if (typeof flushHtmlBackground === "function") await flushHtmlBackground();
             area.style.transform = "none";
             await new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -362,14 +359,14 @@ function openPageResult(blobs) {
         hint.style.display = toggle.checked ? "" : "none";
         hint.textContent = available
             ? "저장을 누르면 문단이 잘리지 않게 나눠서 보여 줘요. 한 장에 다 들어가면 평소처럼 저장되고, 복사는 항상 한 장이에요."
-            : "지금은 한 장으로 저장돼요. 나눠 저장은 캔버스 비율이 '자동 조절'이고 2단 · 배치를 쓰지 않을 때 돼요.";
+            : "지금은 한 장으로 저장돼요. 나눠 저장은 캔버스 비율이 '자동 조절'이고 2단을 쓰지 않을 때 돼요.";
     };
     const store = () => {
         try { localStorage.setItem(PAGE_SPLIT_KEY, JSON.stringify({ on: toggle.checked, ratio: ratio.value, height: height.value })); } catch (e) {}
         sync();
     };
     [toggle, ratio, height].forEach((el) => ["input", "change"].forEach((evt) => el.addEventListener(evt, store)));
-    // 비율 · 2단 · 배치를 바꾸면 안내 문구도 맞춘다 (탭을 열 때도 한 번)
+    // 비율 · 2단을 바꾸면 안내 문구도 맞춘다 (탭을 열 때도 한 번)
     document.addEventListener("change", sync);
     document.addEventListener("click", sync);
     sync();

@@ -117,29 +117,12 @@ function getPresetSnapshot() {
         headingSubtitleAlign: els.headingSubtitleAlign?.value,
         headingSubtitleSize: els.headingSubtitleSize?.value,
         headingSubtitleBold: els.headingSubtitleBold?.checked,
-        // 하프톤 장식 / 테두리 장식 (장미·음표 하트 등)
+        // 하프톤 장식
         halftoneDir: document.getElementById("halftoneDir")?.value,
         halftoneColor: document.getElementById("halftoneColor")?.value,
         halftoneSize: document.getElementById("halftoneSize")?.value,
         halftoneRange: document.getElementById("halftoneRange")?.value,
-        halftoneOpacity: document.getElementById("halftoneOpacity")?.value,
-        frameStyle: document.getElementById("frameStyle")?.value,
-        frameRoseColor: document.getElementById("frameRoseColor")?.value,
-        frameRosePos: document.getElementById("frameRosePos")?.value,
-        frameRoseSize: document.getElementById("frameRoseSize")?.value,
-        frameRoseOpacity: document.getElementById("frameRoseOpacity")?.value,
-        frameSymbol: document.getElementById("frameSymbol")?.value,
-        frameEdgeText: document.getElementById("frameEdgeText")?.value,
-        frameEdgeFont: document.getElementById("frameEdgeFont")?.value,
-        frameEdgeSize: document.getElementById("frameEdgeSize")?.value,
-        // 워터마크
-        wmType: document.getElementById("wmType")?.value,
-        wmColor: document.getElementById("wmColor")?.value,
-        wmSize: document.getElementById("wmSize")?.value,
-        wmPos: document.getElementById("wmPos")?.value,
-        wmOpacity: document.getElementById("wmOpacity")?.value,
-        // 페이지 레이아웃(layouts.js): 고른 레이아웃 · 칸 설정 · 넣은 사진
-        pageLayout: (typeof getPageLayoutState === "function") ? getPageLayoutState() : undefined
+        halftoneOpacity: document.getElementById("halftoneOpacity")?.value
     };
 }
 
@@ -287,22 +270,13 @@ function applyPresetSnapshot(data) {
     if (customArea) customArea.style.display = isFreeRatio ? "flex" : "none";
     if (customHint) customHint.style.display = isFreeRatio ? "block" : "none";
 
-    // 하프톤 / 테두리 장식 복원 (예전에 저장한 프리셋엔 없는 값이라, 있을 때만 적용)
+    // 하프톤 복원 (예전에 저장한 프리셋엔 없는 값이라, 있을 때만 적용)
     const setValueById = (id, value) => {
         if (value === undefined || value === null) return;
         const el = document.getElementById(id);
         if (el) el.value = value;
     };
-    ["halftoneColor", "halftoneSize", "halftoneRange", "halftoneOpacity", "frameRoseSize", "frameRoseOpacity", "frameSymbol",
-        "frameEdgeText", "frameEdgeFont", "frameEdgeSize", "wmColor", "wmSize", "wmPos", "wmOpacity"]
-        .forEach((id) => setValueById(id, data[id]));
-    if (data.wmType !== undefined) {
-        const wmEl = document.getElementById("wmType");
-        if (wmEl) {
-            wmEl.value = data.wmType;
-            wmEl.dispatchEvent(new Event("change")); // 종류에 따라 보이는 설정칸도 같이 맞춤
-        }
-    }
+    ["halftoneColor", "halftoneSize", "halftoneRange", "halftoneOpacity"].forEach((id) => setValueById(id, data[id]));
     if (data.halftoneDir !== undefined) {
         const dirEl = document.getElementById("halftoneDir");
         if (dirEl) {
@@ -311,13 +285,6 @@ function applyPresetSnapshot(data) {
             dirEl.dispatchEvent(new Event("change"));
         }
     }
-    // 버튼식 선택(segmented)은 해당 버튼을 눌러주면 값/활성 표시/보이는 칸이 한 번에 맞춰진다
-    ["frameStyle", "frameRoseColor", "frameRosePos"].forEach((id) => {
-        if (data[id] === undefined) return;
-        const btn = document.querySelector(`.segmented-control[data-target="${id}"] button[data-value="${data[id]}"]`);
-        if (btn) btn.click();
-    });
-
     if (typeof syncLiveHighlights === "function") {
         syncLiveHighlights({
             hlColorA: els.hlColorA.value,
@@ -326,8 +293,6 @@ function applyPresetSnapshot(data) {
             subTextColor: els.subTextColor.value
         });
     }
-
-    if (data.pageLayout && typeof setPageLayoutState === "function") setPageLayoutState(data.pageLayout);
 
     if (typeof updateCanvas === "function") {
         updateCanvas();

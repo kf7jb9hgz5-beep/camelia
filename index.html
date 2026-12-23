@@ -11,7 +11,7 @@
             href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Gothic:wght@400;700&family=Gowun+Dodum&display=swap"
             rel="stylesheet" />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-        <link rel="stylesheet" href="style.css?v=104" />
+        <link rel="stylesheet" href="style.css?v=105" />
         <!-- 다크모드(보라): 화면이 그려지기 전에 먼저 적용해서 화면이 번쩍이지 않게 한다.
              직접 고른 적이 없으면 휴대폰/PC의 다크모드 설정을 따른다. -->
         <script>try { var t = localStorage.getItem("cameliaTheme"); var dark = (t === "dark" || t === "violet" || t === "night") || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); if (dark) document.documentElement.classList.add("theme-violet"); } catch (e) {}</script>
@@ -25,7 +25,6 @@
                     <div class="bg-image-layer" id="bgImageLayer"></div>
                     <div class="bg-overlay-layer" id="bgOverlayLayer"></div>
                     <div id="halftoneLayer" style="position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;"></div>
-                    <div id="watermarkLayer" style="position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;"></div>
                     <div id="canvasContentContainer">
                         <div class="heading-area" id="canvasHeading"></div>
                         <div id="sideImageRow">
@@ -36,7 +35,6 @@
                         </div>
                         <div class="info-area" id="canvasInfo"></div>
                     </div>
-                    <div id="frameDecorLayer"></div>
                     <div id="stickerLayer"></div>
                 </div>
             </div>
@@ -628,97 +626,6 @@
                     <input type="range" id="halftoneOpacity" min="0.1" max="1" step="0.05" value="0.9" />
                 </div>
 
-                <div class="panel-section-title">워터마크</div>
-                <div class="control-minimal-row">
-                    <label for="wmType">종류</label>
-                    <select id="wmType">
-                        <option value="none" selected>없음</option>
-                        <option value="stripeRose">줄무늬 장미</option>
-                        <option value="stripeClef">줄무늬 음표 하트</option>
-                        <option value="dotRose">점자 장미</option>
-                        <option value="dotClef">점자 음표 하트</option>
-                    </select>
-                </div>
-                <div class="control-minimal-row" id="wmColorArea" style="display: none">
-                    <label for="wmColor">색</label>
-                    <input type="color" id="wmColor" value="#e62c7a" />
-                </div>
-                <div class="control-minimal-row" id="wmSizeArea" style="display: none">
-                    <label for="wmSize">크기</label>
-                    <input type="range" id="wmSize" min="30" max="120" step="1" value="70" />
-                </div>
-                <div class="control-minimal-row" id="wmPosArea" style="display: none">
-                    <label for="wmPos">위치</label>
-                    <select id="wmPos">
-                        <option value="center" selected>가운데</option>
-                        <option value="top">위쪽</option>
-                        <option value="bottom">아래쪽</option>
-                    </select>
-                </div>
-                <div class="control-minimal-row" id="wmOpacityArea" style="display: none">
-                    <label for="wmOpacity">투명도</label>
-                    <input type="range" id="wmOpacity" min="0.05" max="1" step="0.05" value="0.25" />
-                </div>
-
-                <div class="panel-section-title">테두리 장식</div>
-                <div class="control-minimal-row">
-                    <label>스타일</label>
-                    <input type="hidden" id="frameStyle" value="none" />
-                    <div class="segmented-control" data-target="frameStyle">
-                        <button type="button" data-value="none" class="active">없음</button>
-                        <button type="button" data-value="line">기본 테두리</button>
-                        <button type="button" data-value="corner">사방 장식</button>
-                        <button type="button" data-value="rose">장미</button>
-                        <button type="button" data-value="clef">음표</button>
-                        <button type="button" data-value="dotrose">점자 장미</button>
-                        <button type="button" data-value="dotclef">점자 음표</button>
-                        <button type="button" data-value="dotvine">점자 덩굴</button>
-                        <button type="button" data-value="edgetext">글자 테두리</button>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="frameRoseColorArea" style="display: none">
-                    <label>장식 색</label>
-                    <input type="hidden" id="frameRoseColor" value="black" />
-                    <div class="segmented-control" data-target="frameRoseColor">
-                        <button type="button" data-value="original">핑크·원본</button>
-                        <button type="button" data-value="black" class="active">검정</button>
-                        <button type="button" data-value="white">흰색</button>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="frameRosePosArea" style="display: none">
-                    <label>장식 위치</label>
-                    <input type="hidden" id="frameRosePos" value="four" />
-                    <div class="segmented-control" data-target="frameRosePos">
-                        <button type="button" data-value="four" class="active">네 모서리</button>
-                        <button type="button" data-value="diag">대각선</button>
-                        <button type="button" data-value="single">우하단</button>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="frameRoseSizeArea" style="display: none">
-                    <label>장식 크기</label>
-                    <input type="range" id="frameRoseSize" min="8" max="40" step="1" value="20" />
-                </div>
-                <div class="control-minimal-row" id="frameRoseOpacityArea" style="display: none">
-                    <label>장식 투명도</label>
-                    <input type="range" id="frameRoseOpacity" min="0.2" max="1" step="0.05" value="0.9" />
-                </div>
-                <div class="control-minimal-row" id="frameEdgeTextArea" style="display: none">
-                    <label for="frameEdgeText">테두리 문구</label>
-                    <input type="text" id="frameEdgeText" value="Camelia ♡ Rose Route ♡" maxlength="40" style="flex: 1; min-width: 0" />
-                </div>
-                <div class="control-minimal-row" id="frameEdgeFontArea" style="display: none">
-                    <label for="frameEdgeFont">테두리 글꼴</label>
-                    <select id="frameEdgeFont"></select>
-                </div>
-                <div class="control-minimal-row" id="frameEdgeSizeArea" style="display: none">
-                    <label for="frameEdgeSize">테두리 글자 크기</label>
-                    <input type="range" id="frameEdgeSize" min="4" max="16" step="0.5" value="8" />
-                </div>
-                <div class="control-minimal-row" id="frameSymbolArea" style="display: none">
-                    <label>모서리 기호</label>
-                    <input type="text" id="frameSymbol" value="✦" maxlength="4" style="width: 64px; text-align: center" />
-                </div>
-                <div class="field-hint" id="frameHint" style="display: none">원하는 기호나 이모지를 입력하면 네 모서리에 올라가요 (예: ✦, ♡, 🌸).</div>
                 <div class="panel-section-title">색 팔레트</div>
                 <div class="field-hint">누르면 배경·글자·보조색·강조선·구분선·하프톤 색이 한 번에 바뀌어요. (글 내용은 그대로예요)</div>
                 <div class="palette-grid" id="paletteGrid"></div>
@@ -875,7 +782,7 @@
                             <label><input type="checkbox" id="stickerAsciiInvert" /> 밝은 부분에 점 찍기 (반전)</label>
                         </div>
                     </div>
-                    <div class="field-hint">켜 둔 상태로 사진을 추가하면 테두리 장식의 점자 장미처럼 점으로만 된 그림으로 바뀌어요. 스티커 · 본문에 넣는 사진 · 본문 옆 사진에 모두 적용되고, 투명한 부분에는 점이 찍히지 않아요. 이미 추가한 사진은 바뀌지 않아요.</div>
+                    <div class="field-hint">켜 둔 상태로 사진을 추가하면 점으로만 된 그림으로 바뀌어요. 스티커 · 본문에 넣는 사진 · 본문 옆 사진에 모두 적용되고, 투명한 부분에는 점이 찍히지 않아요. 이미 추가한 사진은 바뀌지 않아요.</div>
                 </div>
                 <div class="panel-section-title">캔버스 스티커</div>
                 <div class="control-minimal-row">
@@ -1207,16 +1114,6 @@
                 <button type="button" class="btn-template" id="btnFindDialogues" style="width: 100%; margin-top: 10px">본문에서 대사 찾기</button>
             </div>
 
-            <div class="tab-panel" id="panel-layout">
-                <div class="panel-section-title">페이지 레이아웃</div>
-                <div class="control-minimal-row">
-                    <label for="pageLayoutSelect">레이아웃</label>
-                    <select id="pageLayoutSelect"></select>
-                </div>
-                <p class="backup-hint" id="pageLayoutHint"></p>
-                <div id="pageLayoutFields"></div>
-            </div>
-
             <div class="tab-panel" id="panel-presets">
                 <div class="panel-section-title">디자인 프리셋</div>
                 <div class="preset-save-box-minimal">
@@ -1290,14 +1187,6 @@
                     </svg>
                     <span class="dock-btn-label">대사</span>
                 </button>
-                <button class="dock-btn tab-btn" data-target="panel-layout" title="페이지 레이아웃">
-                    <svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                        <line x1="12" y1="10" x2="12" y2="21"></line>
-                    </svg>
-                    <span class="dock-btn-label">배치</span>
-                </button>
             </div>
         </nav>
         </div>
@@ -1337,11 +1226,9 @@
         <div class="toast" id="toast"></div>
 
         <script src="dialogue-format.js?v=1"></script>
-        <script src="presets.js?v=62"></script>
-        <script src="decor-assets.js?v=1"></script>
-        <script src="script.js?v=111"></script>
-        <script src="layouts.js?v=15"></script>
-        <script src="pages.js?v=1"></script>
+        <script src="presets.js?v=63"></script>
+        <script src="script.js?v=112"></script>
+        <script src="pages.js?v=2"></script>
         <script src="dialogue-import.js?v=4"></script>
     </body>
 </html>
