@@ -689,21 +689,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const clearBtn = document.getElementById("btnClearHighlight");
     if (clearBtn) {
         clearBtn.addEventListener("click", () => {
-            document.execCommand("removeFormat");
-
-            const selection = window.getSelection();
-            if (selection.rangeCount) {
-                let node = selection.anchorNode;
-                node = node && node.nodeType === 3 ? node.parentNode : node;
-                const dialogueLine = node && node.closest ? node.closest(".dialogue-line") : null;
-                if (dialogueLine) {
-                    dialogueLine.classList.remove("dialogue-line");
-                }
-                const boxQuote = node && node.closest ? node.closest(".box-quote") : null;
-                if (boxQuote) {
-                    boxQuote.classList.remove("box-quote");
-                }
-            }
+            const range = requireEditorRange();
+            if (!range) return;
+            const boxes = Array.from(els.editor.querySelectorAll(".dialogue-line, .box-quote")).filter((el) => range.intersectsNode(el));
+            window.__clearingFormat = true;
+            try { document.execCommand("removeFormat"); } finally { window.__clearingFormat = false; }
+            // 직접 고른 폰트 · 크기 표시는, 실제 스타일이 지워진 글자에서만 같이 지운다
+            els.editor.querySelectorAll("[data-user-size], [data-user-font]").forEach((el) => {
+                if (!el.style.fontSize) delete el.dataset.userSize;
+                if (!el.style.fontFamily) delete el.dataset.userFont;
+            });
+            boxes.forEach((el) => el.classList.remove("dialogue-line", "box-quote"));
 
             if (typeof updateCanvas === "function") {
                 updateCanvas();

@@ -1435,18 +1435,76 @@ function restoreBackgroundBlurAfterCapture() {
     ["data-orig-bg-image", "data-orig-bg-filter", "data-orig-bg-size", "data-orig-bg-position", "data-orig-bg-repeat"].forEach((attr) => bgLayer.removeAttribute(attr));
 }
 
-document.getElementById("btnBold").addEventListener("click", () => { document.execCommand("bold", false, null); updateCanvas(); });
-document.getElementById("btnItalic").addEventListener("click", () => { document.execCommand("italic", false, null); updateCanvas(); });
+// ---- 본문창 위 버튼들이 쓰는 선택 영역 ----
+// 아이폰은 고르기 칸(형광펜 · 정렬 · 폰트 · 크기)을 열면 본문 선택이 풀릴 수 있어서, 칸을 누르는 순간의 선택을 기억해 둔다.
+let toolbarSavedRange = null;
+function currentEditorRange() {
+    const selection = window.getSelection();
+    if (!els.editor || !selection || !selection.rangeCount) return null;
+    const range = selection.getRangeAt(0);
+    return els.editor.contains(range.commonAncestorContainer) ? range : null;
+}
+["selHighlight", "selAlign", "selFontFamily", "selFontSize"].forEach((id) => {
+    ["pointerdown", "focus"].forEach((evt) => document.getElementById(id)?.addEventListener(evt, () => {
+        const range = currentEditorRange();
+        if (range) toolbarSavedRange = range.cloneRange();
+        else if (evt === "pointerdown") toolbarSavedRange = null;
+    }));
+});
+// 본문에 선택(또는 커서)이 없으면 안내하고 null을 돌려준다
+function requireEditorRange(message) {
+    let range = currentEditorRange();
+    if ((!range || range.collapsed) && toolbarSavedRange && els.editor.contains(toolbarSavedRange.commonAncestorContainer)) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(toolbarSavedRange);
+        range = currentEditorRange();
+    }
+    toolbarSavedRange = null;
+    if (!range) showToast(message || "먼저 본문에서 글자를 드래그해 선택해 주세요.");
+    return range;
+}
+
+["bold", "italic"].forEach((cmd) => {
+    document.getElementById(cmd === "bold" ? "btnBold" : "btnItalic").addEventListener("click", () => {
+        if (!requireEditorRange()) return;
+        document.execCommand(cmd, false, null);
+        updateCanvas();
+    });
+});
 
 document.getElementById("btnQuoteWrap").addEventListener("click", () => {
+    const range = requireEditorRange();
+    if (!range) return;
     const selection = window.getSelection();
-    if (!selection.rangeCount) return;
-    const range = selection.getRangeAt(0);
-    document.execCommand("insertText", false, `"${range.toString()}"`);
+    if (range.collapsed) {
+        document.execCommand("insertText", false, '""');
+        if (selection.modify) selection.modify("move", "backward", "character"); // 따옴표 사이에서 바로 이어 쓰게
+        updateCanvas();
+        return;
+    }
+    // 선택한 글을 다시 쓰지 않고 양 끝에만 따옴표를 넣는다 (예전엔 여러 문단이 한 줄로 합쳐지고 굵게 등이 풀렸다)
+    const texts = [];
+    const walker = document.createTreeWalker(els.editor, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+        const n = walker.currentNode;
+        if (!range.intersectsNode(n) || n.parentElement.closest('[contenteditable="false"]')) continue;
+        const from = n === range.startContainer ? range.startOffset : 0;
+        const to = n === range.endContainer ? range.endOffset : n.length;
+        if (to > from) texts.push([n, from, to]);
+    }
+    if (!texts.length) return;
+    const [firstNode, from] = texts[0];
+    const [lastNode, , to] = texts[texts.length - 1];
+    selection.collapse(lastNode, to);
+    document.execCommand("insertText", false, '"');
+    selection.collapse(firstNode, from);
+    document.execCommand("insertText", false, '"');
     updateCanvas();
 });
 
 document.getElementById("btnSubText").addEventListener("click", () => {
+    if (!requireEditorRange()) return;
     document.execCommand("foreColor", false, els.subTextColor?.value || "#64748b");
     if (typeof syncLiveHighlights === "function") syncLiveHighlights();
     updateCanvas();
@@ -1524,8 +1582,9 @@ document.getElementById("selHighlight").addEventListener("change", function () {
     if (val === "A") color = els.hlColorA.value;
     if (val === "B") color = els.hlColorB.value;
     if (val === "C") color = els.hlColorC.value;
-    document.execCommand("backColor", false, color);
     this.value = "";
+    if (!requireEditorRange()) return;
+    document.execCommand("backColor", false, color);
     for (let span of els.editor.getElementsByTagName("span")) {
         if (span.style.backgroundColor && span.style.backgroundColor !== "transparent") {
             span.style.display = "inline";
@@ -1542,8 +1601,9 @@ if (selAlignEl) {
         const val = this.value;
         if (!val) return;
         const cmd = val === "left" ? "justifyLeft" : val === "center" ? "justifyCenter" : "justifyRight";
-        document.execCommand(cmd, false, null);
         this.value = "";
+        if (!requireEditorRange("먼저 본문에서 정렬할 문단을 눌러 주세요.")) return;
+        document.execCommand(cmd, false, null);
         updateCanvas();
     });
 }
@@ -1552,20 +1612,45 @@ if (selAlignEl) {
 // execCommand("fontSize", false, "7")로 선택 영역을 <font size="7"> 로 감싼 뒤,
 // 그 마커를 원하는 CSS가 적용된 <span>으로 치환한다. (여러 블록/노드에 걸친
 // 선택에도 안정적으로 동작하도록 브라우저 내장 로직을 활용)
+// 직접 고른 서체 · 크기는 data-user-font / data-user-size에도 적어 둔다.
+// (stripStaleTypography가 브라우저가 멋대로 박은 값과 구별해서, 직접 고른 것만 남기도록)
+const USER_TYPOGRAPHY = { fontFamily: "userFont", fontSize: "userSize" };
 function applyStylesToSelection(styles) {
-    const selection = window.getSelection();
-    if (!selection.rangeCount || selection.isCollapsed) return false;
-    if (!els.editor.contains(selection.anchorNode)) return false;
+    const range = requireEditorRange();
+    if (!range) return null; // 안내는 이미 했다
+    if (range.collapsed) return false;
+    const applied = [];
 
     document.execCommand("fontSize", false, "7");
 
     const markers = els.editor.querySelectorAll('font[size="7"]');
     markers.forEach((marker) => {
         const span = document.createElement("span");
-        Object.keys(styles).forEach((prop) => { span.style[prop] = styles[prop]; });
         while (marker.firstChild) span.appendChild(marker.firstChild);
+        Object.keys(styles).forEach((prop) => {
+            span.style[prop] = styles[prop];
+            const key = USER_TYPOGRAPHY[prop];
+            if (!key) return;
+            span.dataset[key] = styles[prop];
+            // 안쪽에 예전에 고른 값이 남아 있으면 그게 이겨 버리므로 지운다
+            span.querySelectorAll("span").forEach((el) => { el.style[prop] = ""; delete el.dataset[key]; });
+        });
         marker.parentNode.replaceChild(span, marker);
+        applied.push(span);
+        // 바깥 칸이 똑같은 글자만 감싸고 있으면 옛 값은 필요 없다 (큰 → 작은 크기로 바꿔도 줄 높이가 안 줄던 것)
+        for (let up = span.parentElement; up && up !== els.editor && up.tagName === "SPAN" && up.textContent === span.textContent; up = up.parentElement) {
+            Object.keys(styles).forEach((prop) => {
+                up.style[prop] = "";
+                if (prop === "fontSize") up.style.lineHeight = "";
+                if (USER_TYPOGRAPHY[prop]) delete up.dataset[USER_TYPOGRAPHY[prop]];
+            });
+        }
     });
+    // 선택을 그대로 살려 둬서, 크기를 바꿔 보다가 이어서 폰트까지 고를 수 있게 한다
+    if (applied.length) {
+        const last = applied[applied.length - 1];
+        window.getSelection().setBaseAndExtent(applied[0], 0, last, last.childNodes.length);
+    }
     return true;
 }
 
@@ -1582,8 +1667,9 @@ if (selFontFamilyEl) {
         // 나눔명조에코는 포인트용으로 쓸 때 항상 가장 굵은(800) 스타일로 고정
         const styles = { fontFamily: val };
         if (val === "NanumMyeongjoEco") styles.fontWeight = "800";
-        if (applyStylesToSelection(styles)) updateCanvas();
-        else showToast("먼저 본문에서 글자를 드래그해 선택해 주세요.");
+        const applied = applyStylesToSelection(styles);
+        if (applied) updateCanvas();
+        else if (applied === false) showToast("먼저 본문에서 글자를 드래그해 선택해 주세요.");
     });
 }
 
@@ -1593,8 +1679,9 @@ if (selFontSizeEl) {
         const val = this.value;
         this.value = "";
         if (!val) return;
-        if (applyStyleToSelection("fontSize", `${val}px`)) updateCanvas();
-        else showToast("먼저 본문에서 글자를 드래그해 선택해 주세요.");
+        const applied = applyStyleToSelection("fontSize", `${val}px`);
+        if (applied) updateCanvas();
+        else if (applied === false) showToast("먼저 본문에서 글자를 드래그해 선택해 주세요.");
     });
 }
 
@@ -1603,41 +1690,54 @@ function onClick(id, handler) {
     if (el) el.addEventListener("click", handler);
 }
 
-onClick("btnQuoteLine", () => {
-    let selection = window.getSelection();
-    if (!selection.rangeCount) return;
-    let range = selection.getRangeAt(0);
-    let block = range.commonAncestorContainer;
-    while (block && block.nodeType !== Node.ELEMENT_NODE) block = block.parentNode;
-    if (block && block.id !== "textEditor") {
-        block.classList.toggle("dialogue-line");
-    } else {
-        let div = document.createElement("div");
-        div.classList.add("dialogue-line");
-        div.appendChild(range.extractContents());
-        range.insertNode(div);
-    }
-    updateCanvas();
-    pushHistory(true);
-});
+// 강조선 · 박스인용: 선택(커서)이 걸친 문단 전체에 켜고, 이미 켜져 있으면 끈다.
+function toggleParagraphClass(cls) {
+    const range = requireEditorRange("먼저 본문에서 문단을 눌러 주세요.");
+    if (!range) return;
+    const selection = window.getSelection();
+    const keep = [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
+    const isBlock = (n) => n.nodeType === Node.ELEMENT_NODE && /^(DIV|P|H[1-6])$/.test(n.tagName);
+    // 첫 줄은 <div> 없이 글자만 들어 있을 수 있다 → 줄 단위로 <div>를 씌워 문단으로 만든다
+    let line = null;
+    Array.from(els.editor.childNodes).forEach((n) => {
+        if (isBlock(n)) { line = null; return; }
+        if (n.nodeName === "BR") {
+            if (line) n.remove();
+            else { const d = document.createElement("div"); n.replaceWith(d); d.appendChild(n); }
+            line = null;
+            return;
+        }
+        if (!line) { line = document.createElement("div"); n.before(line); }
+        line.appendChild(n);
+    });
+    const fixed = keep[0] !== els.editor && keep[2] !== els.editor;
+    if (fixed) selection.setBaseAndExtent(...keep);
+    const picked = Array.from(els.editor.children).filter((el) => (fixed ? selection.getRangeAt(0) : range).intersectsNode(el));
+    // 대사 블록 · 사진 · 가로선처럼 글이 아닌 것은 건너뛴다
+    const targets = picked.filter((el) => el.contentEditable !== "false" && !el.matches(".hr-divider, .editor-image-block, .template-block"));
+    if (!targets.length) return;
 
-onClick("btnBoxQuote", () => {
-    let selection = window.getSelection();
-    if (!selection.rangeCount) return;
-    let range = selection.getRangeAt(0);
-    let block = range.commonAncestorContainer;
-    while (block && block.nodeType !== Node.ELEMENT_NODE) block = block.parentNode;
-    if (block && block.id !== "textEditor") {
-        block.classList.toggle("box-quote");
+    if (targets.every((el) => el.classList.contains(cls))) {
+        targets.forEach((el) => { el.classList.remove(cls); if (!el.className) el.removeAttribute("class"); });
+    } else if (targets.length === 1) {
+        targets[0].classList.add(cls);
     } else {
-        let div = document.createElement("div");
-        div.classList.add("box-quote");
-        div.appendChild(range.extractContents());
-        range.insertNode(div);
+        // 나란히 붙은 문단끼리 한 상자로 묶는다
+        let box = null;
+        picked.forEach((el) => {
+            if (!targets.includes(el)) { box = null; return; }
+            if (!box) { box = document.createElement("div"); box.className = cls; el.before(box); }
+            el.classList.remove(cls);
+            if (!el.className) el.removeAttribute("class");
+            box.appendChild(el);
+        });
     }
+    if (fixed) selection.setBaseAndExtent(...keep);
     updateCanvas();
     pushHistory(true);
-});
+}
+onClick("btnQuoteLine", () => toggleParagraphClass("dialogue-line"));
+onClick("btnBoxQuote", () => toggleParagraphClass("box-quote"));
 
 onClick("btnInsertFootnote", () => {
     const selection = window.getSelection();
@@ -1657,7 +1757,13 @@ onClick("btnInsertFootnote", () => {
     const footnoteColor = document.getElementById("footnoteColor")?.value || "#2563eb";
     marker.style.cssText = `font-size:0.7em;color:${footnoteColor};font-weight:700;margin:0 1px;user-select:none;`;
     marker.textContent = "•"; // 실제 번호는 renumberFootnoteMarkers()가 바로 매겨준다
-    range.deleteContents();
+    range.collapse(false); // 글자를 선택한 채 눌러도 글자를 지우지 않고 그 뒤에 붙인다
+    // 전체 선택이면 끝이 문단 "바깥"이라 번호가 다음 줄로 밀린다 → 마지막 문단 안쪽 끝으로 옮긴다
+    const before = range.startContainer === els.editor ? els.editor.childNodes[range.startOffset - 1] : null;
+    if (before && before.nodeType === Node.ELEMENT_NODE && before.contentEditable !== "false" && before.nodeName !== "BR") {
+        range.selectNodeContents(before);
+        range.collapse(false);
+    }
     range.insertNode(marker);
 
     // 마커 뒤로 커서를 옮겨서 계속 이어 타이핑할 수 있게 한다.
@@ -1674,13 +1780,13 @@ onClick("btnInsertFootnote", () => {
 });
 
 onClick("btnInsertDivider", () => {
+    let range = requireEditorRange("먼저 본문에서 가로선을 넣을 위치를 눌러 주세요.");
+    if (!range) return;
     let selection = window.getSelection();
-    if (!selection.rangeCount) return;
-    let range = selection.getRangeAt(0);
     let divider = document.createElement("div");
     divider.classList.add("hr-divider");
     divider.contentEditable = "false";
-    range.deleteContents();
+    range.collapse(false); // 선택한 글자는 지우지 않고 그 뒤에 넣는다
     range.insertNode(divider);
 
     let newLine = document.createElement("div");
@@ -1720,7 +1826,7 @@ onClick("btnInsertHtmlBlock", () => {
     block.contentEditable = "false";
     block.innerHTML = html;
 
-    range.deleteContents();
+    range.collapse(false); // 선택한 글자는 지우지 않고 그 뒤에 넣는다
     range.insertNode(block);
 
     const newLine = document.createElement("div");
@@ -6249,18 +6355,25 @@ document.addEventListener("click", (e) => {
 // 크롬/사파리의 편집창(contenteditable)은 글을 지우거나 붙이거나 줄을 합칠 때, 그 순간의
 // 자간·글자 크기·줄 높이·글꼴을 해당 글자 <span>에 "인라인 스타일"로 박아 넣는다.
 // 이후에 자간 같은 설정을 바꿔도 그 글자들만 옛 값을 계속 들고 있어서 문단마다 간격이 달라 보였다.
-// 본문 글자에는 이 값들을 직접 지정하는 기능이 없으므로(대사 블록·사진 블록 제외) 매번 지워서
-// 항상 폰트 탭의 설정 하나만 따르게 한다.
+// 그래서 매번 지워서 폰트 탭의 설정 하나만 따르게 하되, 본문창 위 "폰트 · 크기"로 직접 고른 값
+// (data-user-font / data-user-size)과 직접 넣은 HTML · 각주 번호 · 대사 · 사진 블록은 그대로 둔다.
 // ==========================================================================
 function stripStaleTypography(root) {
-    if (!root) return;
+    if (!root || window.__clearingFormat) return; // "지우기"가 지우는 도중에 되살리지 않게
     const PROPS = ["letter-spacing", "word-spacing", "font-size", "line-height", "font-family"];
-    root.querySelectorAll("[style]").forEach((el) => {
-        if (el.closest(".dlg-editor-marker, .editor-image-block, .dialogue-line")) return;
+    const bodyLineHeight = parseFloat(els.lineHeight?.value) || 18;
+    root.querySelectorAll("[style], [data-user-size], [data-user-font]").forEach((el) => {
+        if (el.closest(".dlg-editor-marker, .editor-image-block, .html-embed-block, .template-block, .footnote-marker")) return;
         let touched = false;
-        PROPS.forEach((p) => {
+        if (!el.closest(".dialogue-line")) PROPS.forEach((p) => {
             if (el.style.getPropertyValue(p)) { el.style.removeProperty(p); touched = true; }
         });
+        if (el.dataset.userFont) el.style.fontFamily = el.dataset.userFont;
+        if (el.dataset.userSize) {
+            el.style.fontSize = el.dataset.userSize;
+            // 줄 간격보다 큰 글자는 윗줄과 겹치지 않게 그 줄만 넓힌다
+            if (parseFloat(el.dataset.userSize) * 1.15 > bodyLineHeight) el.style.lineHeight = "1.3";
+        }
         if (touched && !el.getAttribute("style")) el.removeAttribute("style");
     });
 }
