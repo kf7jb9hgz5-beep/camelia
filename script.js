@@ -1965,10 +1965,63 @@ function loadCharactersFromStorage() {
     }
 }
 
+// ---- 페어: 캐릭터를 커플별로 묶는다 (c.pair = 페어 이름). 고른 페어의 캐릭터만 목록에 보인다 ----
+const PAIR_FILTER_KEY = "cameliaPairFilter";
+const NO_PAIR = "\u0000none"; // 페어를 안 정한 캐릭터만 보기
+let pairFilter = "";          // "" = 전체
+try { pairFilter = localStorage.getItem(PAIR_FILTER_KEY) || ""; } catch (e) {}
+
+const pairOf = (c) => (c.pair || "").trim();
+const getPairNames = () => [...new Set(characters.map(pairOf).filter(Boolean))];
+const currentPairName = () => (pairFilter && pairFilter !== NO_PAIR ? pairFilter : "");
+
+function setPairFilter(value) {
+    pairFilter = value;
+    try { localStorage.setItem(PAIR_FILTER_KEY, value); } catch (e) {}
+    renderCharacterList();
+}
+
+function makePairChip(label, active, onPick) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `pair-chip${active ? " active" : ""}`;
+    chip.textContent = label;
+    chip.addEventListener("click", onPick);
+    return chip;
+}
+
+function renderPairFilter() {
+    const box = document.getElementById("characterPairs");
+    if (!box) return;
+    const names = getPairNames();
+    const hasLoose = characters.some((c) => !pairOf(c));
+    // 고른 페어가 없어졌으면(이름 바꿈 · 삭제) 전체로
+    if (pairFilter && !(pairFilter === NO_PAIR ? hasLoose && names.length : names.includes(pairFilter))) pairFilter = "";
+    box.innerHTML = "";
+    box.style.display = names.length ? "" : "none";
+    if (!names.length) return;
+    box.appendChild(makePairChip("전체", !pairFilter, () => setPairFilter("")));
+    names.forEach((n) => box.appendChild(makePairChip(n, pairFilter === n, () => setPairFilter(n))));
+    if (hasLoose) box.appendChild(makePairChip("페어 없음", pairFilter === NO_PAIR, () => setPairFilter(NO_PAIR)));
+    if (currentPairName()) {
+        const rename = makePairChip("✎ 이름 바꾸기", false, () => {
+            const from = currentPairName();
+            const to = (window.prompt("페어 이름", from) || "").trim();
+            if (!to || to === from) return;
+            characters.forEach((c) => { if (pairOf(c) === from) c.pair = to; });
+            saveCharactersToStorage();
+            setPairFilter(to);
+        });
+        rename.classList.add("pair-chip-edit");
+        box.appendChild(rename);
+    }
+}
+
 function renderCharacterList() {
     const container = document.getElementById("characterList");
     if (!container) return;
     container.innerHTML = "";
+    renderPairFilter();
 
     if (characters.length === 0) {
         const empty = document.createElement("div");
@@ -1978,7 +2031,20 @@ function renderCharacterList() {
         return;
     }
 
-    characters.forEach((c) => {
+    // 전체를 볼 때는 페어끼리 모아서 페어 이름을 머리말로 단다
+    const names = getPairNames();
+    const shown = pairFilter
+        ? characters.filter((c) => (pairFilter === NO_PAIR ? !pairOf(c) : pairOf(c) === pairFilter))
+        : [...names, ""].flatMap((n) => characters.filter((c) => pairOf(c) === n));
+    let heading = null;
+    shown.forEach((c) => {
+        if (!pairFilter && names.length && pairOf(c) !== heading) {
+            heading = pairOf(c);
+            const head = document.createElement("div");
+            head.className = "pair-heading";
+            head.textContent = heading || "페어 없음";
+            container.appendChild(head);
+        }
         const row = document.createElement("div");
         row.className = "char-chip-row";
 
@@ -2016,6 +2082,31 @@ function renderCharacterList() {
     });
 }
 
+// 캐릭터 편집칸의 페어: 직접 쓰거나 아래에서 이미 있는 페어를 누른다
+function setEditorPair(value) {
+    const input = document.getElementById("charEditorPair");
+    const box = document.getElementById("charEditorPairs");
+    if (!input || !box) return;
+    input.value = value;
+    const names = getPairNames();
+    box.innerHTML = "";
+    box.style.display = names.length ? "" : "none";
+    names.forEach((n) => box.appendChild(makePairChip(n, n === value, () => {
+        setEditorPair(input.value.trim() === n ? "" : n);
+        refreshAutoNoteNum();
+    })));
+}
+// 새 캐릭터의 번호를 직접 고치지 않았으면, 고른 페어에 맞는 다음 번호로 바꿔 준다
+function refreshAutoNoteNum() {
+    const num = document.getElementById("charEditorNoteNum");
+    if (editingCharacterId || !num || num.value !== num.dataset.auto) return;
+    num.value = num.dataset.auto = String(nextFreeNoteNum(document.getElementById("charEditorPair").value.trim()));
+}
+document.getElementById("charEditorPair")?.addEventListener("input", function () {
+    document.querySelectorAll("#charEditorPairs .pair-chip").forEach((b) => b.classList.toggle("active", b.textContent === this.value.trim()));
+    refreshAutoNoteNum();
+});
+
 function openCharacterEditor(id) {
     editingCharacterId = id || null;
     pendingCharAvatarData = null;
@@ -2036,6 +2127,7 @@ function openCharacterEditor(id) {
         if (colorInput) colorInput.value = c.color || "#171717";
         const noteInput = document.getElementById("charEditorNoteNum");
         if (noteInput) noteInput.value = getCharacterNoteNum(c);
+        setEditorPair(pairOf(c));
         deleteBtn.style.display = "block";
     } else {
         nameInput.value = "";
@@ -2043,7 +2135,9 @@ function openCharacterEditor(id) {
         avatarBox.dataset.hasImage = "false";
         if (colorInput) colorInput.value = "#171717";
         const noteInput = document.getElementById("charEditorNoteNum");
-        if (noteInput) noteInput.value = String(nextFreeNoteNum());
+        const pair = currentPairName();
+        if (noteInput) noteInput.value = noteInput.dataset.auto = String(nextFreeNoteNum(pair));
+        setEditorPair(pair);
         deleteBtn.style.display = "none";
     }
 
@@ -2059,8 +2153,9 @@ function getCharacterNoteNum(c) {
     return String(characters.findIndex((x) => x.id === c.id) + 1);
 }
 // 새 캐릭터에 줄 번호: 아직 아무도 안 쓰는 가장 작은 숫자
-function nextFreeNoteNum() {
-    const used = new Set(characters.map((c) => getCharacterNoteNum(c)));
+// 같은 페어 안에서 아직 안 쓴 번호 (페어마다 1, 2부터 시작)
+function nextFreeNoteNum(pair = "") {
+    const used = new Set(characters.filter((c) => pairOf(c) === pair).map((c) => getCharacterNoteNum(c)));
     let n = 1;
     while (used.has(String(n))) n++;
     return n;
@@ -3063,15 +3158,19 @@ onClick("btnSaveCharacter", () => {
     const color = document.getElementById("charEditorColor")?.value || "#171717";
     const noteNum = (document.getElementById("charEditorNoteNum")?.value || "").trim();
 
+    const pair = (document.getElementById("charEditorPair")?.value || "").trim();
+
     if (existing) {
         existing.name = name;
+        existing.pair = pair;
         existing.avatarData = avatarData;
         existing.color = color;
         existing.noteNum = noteNum;
         updateExistingDialogueNames(existing.id);
     } else {
-        characters.push({ id: uid(), name, avatarData, color, noteNum: noteNum || String(nextFreeNoteNum()) });
+        characters.push({ id: uid(), name, avatarData, color, pair, noteNum: noteNum || String(nextFreeNoteNum(pair)) });
     }
+    if (pairFilter && pair !== currentPairName()) setPairFilter(pair || NO_PAIR); // 방금 저장한 캐릭터가 목록에서 안 보이지 않게
 
     renderCharacterList();
     closeCharacterEditor();
@@ -3339,6 +3438,18 @@ function wrapPanelSectionsIntoCards() {
     });
 }
 wrapPanelSectionsIntoCards();
+
+// ==== 사진 탭: 넣을 곳(본문 안 · 본문 옆 · 스티커)을 고르면 그 칸만 보인다 ====
+function setPhotoView(view) {
+    setSegmentedValue("photoView", view);
+    document.querySelectorAll("#panel-image .panel-card").forEach((card) => {
+        const own = card.querySelector(".panel-card-head > [data-photo-view]")?.dataset.photoView;
+        card.style.display = !own || own === view ? "" : "none";
+    });
+}
+document.querySelectorAll('.segmented-control[data-target="photoView"] button').forEach((btn) => btn.addEventListener("click", () => setPhotoView(btn.dataset.value)));
+onClick("btnPhotoInsert", () => document.getElementById("btnInsertImage")?.click());
+setPhotoView("inline");
 
 // ==== 바텀시트 열기/닫기 (탭 클릭, 사진 선택, 프리셋 버튼에서 공통으로 사용) ====
 function openSheetPanel(panelId) {
@@ -3975,6 +4086,7 @@ function selectImageBlock(block, scrollToPanel) {
     const emptyHint = document.getElementById("imageBlockEmptyHint");
     if (panel) panel.style.display = "flex";
     if (emptyHint) emptyHint.style.display = "none";
+    setPhotoView("inline");
     openSheetPanel("panel-image");
     if (scrollToPanel) setTimeout(scrollSheetToImageBlockPanel, 60);
 
@@ -5654,6 +5766,7 @@ function renderHalftoneLayer() {
             e.preventDefault();
             e.stopPropagation();
             selectSticker(item);
+            setPhotoView("sticker"); // 순서 바꾸기 칸이 바로 보이게
             dragging = true;
             startX = e.clientX;
             startY = e.clientY;
@@ -5678,6 +5791,7 @@ function renderHalftoneLayer() {
             e.preventDefault();
             e.stopPropagation();
             selectSticker(item);
+            setPhotoView("sticker"); // 순서 바꾸기 칸이 바로 보이게
             resizing = true;
             rStartX = e.clientX;
             rStartW = parseFloat(item.style.width) || item.offsetWidth;
@@ -6380,6 +6494,7 @@ function syncHtmlBackground() {
     const layer = document.getElementById("bgHtmlLayer");
     if (!layer || !els.captureArea) return;
     const html = (document.getElementById("bgHtml")?.value || "").trim();
+    if (typeof syncBgLibraryActive === "function") syncBgLibraryActive();
     if (els.bgType.value !== "html" || !html) {
         layer.style.backgroundImage = "";
         htmlBgState.key = null;

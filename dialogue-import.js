@@ -12,7 +12,8 @@ const DIALOGUE_MAX_JOIN = 20; // 닫는 따옴표 · 괄호를 찾아 이어 붙
 
 function findCharacterByName(name) {
     const key = (v) => String(v || "").trim().toLowerCase();
-    return characters.find((c) => key(c.name) === key(name));
+    const same = characters.filter((c) => key(c.name) === key(name));
+    return same.find((c) => pairOf(c) === currentPairName()) || same[0]; // 이름이 같으면 지금 보는 페어의 캐릭터 먼저
 }
 
 // "이름 | 대사" 줄이면 { name, body }
@@ -147,7 +148,7 @@ function convertEditorDialogues() {
     found.forEach((d) => {
         let c = findCharacterByName(d.name);
         if (!c) {
-            c = { id: uid(), name: d.name, avatarData: null, color: "#171717", noteNum: String(nextFreeNoteNum()) };
+            c = { id: uid(), name: d.name, avatarData: null, color: "#171717", pair: currentPairName(), noteNum: String(nextFreeNoteNum(currentPairName())) };
             characters.push(c);
             newNames.push(d.name);
         }

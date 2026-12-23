@@ -11,7 +11,7 @@
             href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Gothic:wght@400;700&family=Gowun+Dodum&display=swap"
             rel="stylesheet" />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-        <link rel="stylesheet" href="style.css?v=105" />
+        <link rel="stylesheet" href="style.css?v=106" />
         <!-- 다크모드(보라): 화면이 그려지기 전에 먼저 적용해서 화면이 번쩍이지 않게 한다.
              직접 고른 적이 없으면 휴대폰/PC의 다크모드 설정을 따른다. -->
         <script>try { var t = localStorage.getItem("cameliaTheme"); var dark = (t === "dark" || t === "violet" || t === "night") || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); if (dark) document.documentElement.classList.add("theme-violet"); } catch (e) {}</script>
@@ -397,6 +397,11 @@
                     <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="paraSpacing" value="2" /><span class="heart-unit">%</span></div>
                 </div>
                 <div class="control-minimal-row">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="indentToggle" /> 모든 문단 첫 줄 들여쓰기</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row">
                     <label for="indentSize">「들여쓰기 폭」</label>
                     <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="indentSize" value="1" step="0.5" /><span class="heart-unit">%</span></div>
                 </div>
@@ -412,6 +417,26 @@
                     <button type="button" class="btn-minimal-save" id="btnResetSpacing" style="width: 100%">기본값으로 되돌리기</button>
                 </div>
                 <div class="field-hint">기본값: 크기 14 · 자간 0 · 행간 18 · 문단 2 · 폭 1 · 장평 100 · 출처 크기 11</div>
+
+                <div class="panel-section-title">본문 배치</div>
+                <div class="control-minimal-row">
+                    <label for="textBlockWidth">「텍스트 블록 너비」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="textBlockWidth" value="100" min="30" max="100" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row">
+                    <label for="columnToggle">2단으로 나누기</label>
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="columnToggle" /> 사용</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="columnSplitArea">
+                    <label for="columnSplitIndex">「분할 위치」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="columnSplitIndex" value="1" min="1" /><span class="heart-unit">%</span></div>
+                </div>
+                <div class="control-minimal-row" id="columnGapArea">
+                    <label for="columnGap">「단 간격」</label>
+                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="columnGap" value="32" /><span class="heart-unit">%</span></div>
+                </div>
             </div>
             <div class="tab-panel" id="panel-bg">
                 <div class="panel-section-title">캔버스 설정</div>
@@ -480,26 +505,6 @@
                     <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="paddingRight" value="50" /><span class="heart-unit">%</span></div>
                 </div>
                 <input type="range" id="paddingRightSlider" class="range-slider" min="0" max="500" value="50" oninput="syncRangeToNumber('paddingRightSlider','paddingRight')" />
-
-                <div class="panel-section-title">레이아웃</div>
-                <div class="control-minimal-row">
-                    <label for="textBlockWidth">「텍스트 블록 너비」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="textBlockWidth" value="100" min="30" max="100" /><span class="heart-unit">%</span></div>
-                </div>
-                <div class="control-minimal-row">
-                    <label for="columnToggle">2단으로 나누기</label>
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="columnToggle" /> 사용</label>
-                    </div>
-                </div>
-                <div class="control-minimal-row" id="columnSplitArea">
-                    <label for="columnSplitIndex">「분할 위치」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="columnSplitIndex" value="1" min="1" /><span class="heart-unit">%</span></div>
-                </div>
-                <div class="control-minimal-row" id="columnGapArea">
-                    <label for="columnGap">「단 간격」</label>
-                    <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="columnGap" value="32" /><span class="heart-unit">%</span></div>
-                </div>
 
                 <div class="panel-section-title">배경 커스텀</div>
                 <div class="control-minimal-row">
@@ -592,6 +597,17 @@
                         <input type="range" id="bgOverlayOpacity" min="0" max="1" step="0.05" value="0" />
                     </div>
                 </div>
+
+                <div class="panel-section-title">HTML 배경 보관함</div>
+                <div class="preset-save-box-minimal">
+                    <input type="text" id="bgLibraryName" placeholder="지금 HTML 배경 이름" />
+                    <button type="button" class="btn-minimal-save" id="btnBgLibrarySave">저장</button>
+                </div>
+                <button type="button" class="btn-minimal-save" id="btnBgLibraryUpdate" style="display: none; width: 100%; margin-bottom: 10px"></button>
+                <div class="bg-library" id="bgLibraryList"></div>
+                <label class="btn-template backup-restore-label" for="bgLibraryFiles">HTML 파일 불러오기 (여러 개 가능)</label>
+                <input type="file" id="bgLibraryFiles" accept=".html,.htm,text/html" multiple style="display: none" />
+                <div class="field-hint" style="margin-top: 10px">저장할 때 여백과 캔버스 너비도 같이 기억해서, 배경을 누르면 함께 맞춰져요. 이름을 누르면 바꿀 수 있어요.</div>
 
                 <div class="panel-section-title">하프톤 장식</div>
                 <div class="control-minimal-row">
@@ -697,11 +713,6 @@
                     <label for="fadeCount">「흐려지는 문단 수」</label>
                     <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="fadeCount" value="3" min="1" max="10" /><span class="heart-unit">%</span></div>
                 </div>
-                <div class="control-minimal-row">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="indentToggle" /> 모든 문단 첫 줄 들여쓰기</label>
-                    </div>
-                </div>
 
                 <div class="panel-section-title">스마트 하이라이트</div>
                 <div class="control-minimal-row">
@@ -758,50 +769,54 @@
                 <button type="button" class="btn-minimal-save" style="width:100%;margin-top:8px;" onclick="addReplacementRule()">+ 치환 규칙 추가</button>
             </div>
             <div class="tab-panel" id="panel-image">
-                <div class="panel-section-title">점자 아스키아트 변환</div>
+                <!-- 고른 곳의 칸만 보인다: script.js setPhotoView(). data-photo-view가 없는 묶음은 항상 보인다 -->
+                <div class="panel-section-title">사진 넣을 곳</div>
                 <div class="control-minimal-row">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="stickerAsciiToggle" /> 사진을 추가할 때 점자 아스키아트로 변환</label>
-                    </div>
-                </div>
-                <div id="stickerAsciiOptions" style="display: none">
-                    <div class="control-minimal-row">
-                        <label for="stickerAsciiColor">점 색상</label>
-                        <input type="color" id="stickerAsciiColor" value="#e62c7a" />
-                    </div>
-                    <div class="control-minimal-row">
-                        <label for="stickerAsciiDetail">섬세함</label>
-                        <select id="stickerAsciiDetail">
-                            <option value="40">굵게</option>
-                            <option value="60" selected>보통</option>
-                            <option value="90">섬세하게</option>
-                        </select>
-                    </div>
-                    <div class="control-minimal-row">
-                        <div class="checkbox-minimal-group">
-                            <label><input type="checkbox" id="stickerAsciiInvert" /> 밝은 부분에 점 찍기 (반전)</label>
-                        </div>
-                    </div>
-                    <div class="field-hint">켜 둔 상태로 사진을 추가하면 점으로만 된 그림으로 바뀌어요. 스티커 · 본문에 넣는 사진 · 본문 옆 사진에 모두 적용되고, 투명한 부분에는 점이 찍히지 않아요. 이미 추가한 사진은 바뀌지 않아요.</div>
-                </div>
-                <div class="panel-section-title">캔버스 스티커</div>
-                <div class="control-minimal-row">
-                    <label>사진 추가</label>
-                    <input type="file" id="stickerInput" accept="image/*" multiple />
-                </div>
-                <div class="field-hint">갖고 계신 사진(투명 배경 PNG 포함)을 캔버스 위에 스티커처럼 붙일 수 있어요. 여러 장을 한 번에 고를 수 있고, 올라온 스티커는 직접 눌러서 드래그로 옮기고, 오른쪽 아래 분홍 동그라미를 끌어 크기를 바꾸고, 왼쪽 위 ✕로 지워요.</div>
-                <div class="panel-section-title">내 스티커 보관함</div>
-                <div class="field-hint">사진을 추가하면 자동으로 여기에 저장돼요. 다음에 들어와도 그대로 남아 있고, 누르면 바로 캔버스에 붙어요. 보관함에서 지우려면 오른쪽 위 ✕를 눌러요.</div>
-                <div class="sticker-library" id="stickerLibrary"></div>
-                <div class="control-minimal-row" id="stickerLayerArea" style="display: none">
-                    <label>스티커 순서</label>
-                    <div class="stepper-minimal" style="width: auto">
-                        <button type="button" id="btnStickerBack" title="맨 뒤로 보내기" style="width: auto; padding: 0 14px; white-space: nowrap">맨 뒤로</button>
-                        <button type="button" id="btnStickerFront" title="맨 앞으로 보내기" style="width: auto; padding: 0 14px; white-space: nowrap">맨 앞으로</button>
+                    <input type="hidden" id="photoView" value="inline" />
+                    <div class="segmented-control segmented-control-minimal" data-target="photoView" style="flex: 1">
+                        <button type="button" data-value="inline" class="active">본문 안</button>
+                        <button type="button" data-value="side">본문 옆</button>
+                        <button type="button" data-value="sticker">스티커</button>
                     </div>
                 </div>
 
-                <div class="panel-section-title">본문 옆 사진 (한쪽 칸 채우기)</div>
+                <div class="panel-section-title" data-photo-view="inline">본문 안 사진</div>
+                <button type="button" class="btn-template" id="btnPhotoInsert" style="width: 100%; margin-bottom: 10px">+ 본문에 사진 넣기</button>
+                <div id="imageBlockEmptyHint" class="field-hint">본문 안에 넣은 사진을 탭해서 선택하면 여기서 조절할 수 있어요. 아직 선택된 사진이 없어요.</div>
+                <div id="imageBlockPanel" class="image-block-panel" style="display: none">
+                    <div class="image-block-panel-header">
+                        <span>선택한 사진 설정</span>
+                        <button type="button" id="btnRemoveImageBlock" class="text-danger">삭제</button>
+                    </div>
+                    <div class="control-minimal-row" id="imgBlockSizeArea">
+                        <label for="imgBlockSize">「크기」</label>
+                        <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="imgBlockSize" value="240" /><span class="heart-unit">%</span></div>
+                    </div>
+                    <div class="field-hint" id="imgBlockSizeHint">사진 비율은 자른 모양 그대로 고정돼요. 숫자로 전체 크기만 키우거나 줄일 수 있어요.</div>
+                    <div class="panel-section-title" style="margin-top: 10px; padding-top: 0; border-top: none">사진 자르기</div>
+                    <div class="field-hint">사진 전체를 보면서 모서리를 끌어 자를 영역을 조절하고, 안쪽을 끌어 위치를 옮기세요.</div>
+                    <div class="control-minimal-row">
+                        <button type="button" id="btnOpenCrop" class="btn-minimal-save" style="width: 100%">사진 자르기</button>
+                    </div>
+                    <div class="control-minimal-row">
+                        <button type="button" id="btnResetCrop" class="text-danger" style="width: 100%">원본으로 되돌리기</button>
+                    </div>
+                    <div class="control-minimal-row">
+                        <label>정렬</label>
+                        <div class="segmented-control" id="imgBlockAlignGroup">
+                            <button type="button" data-value="left">좌</button>
+                            <button type="button" data-value="center" class="active">중</button>
+                            <button type="button" data-value="right">우</button>
+                        </div>
+                    </div>
+                    <div class="field-hint" id="imgBlockAlignHint">좌/우를 선택하면 글자가 사진 옆으로 자연스럽게 흐르고, 중앙을 선택하면 사진이 혼자 한 줄을 차지해요.</div>
+                    <div class="control-minimal-row">
+                        <label for="imgBlockRadius">「모서리 둥글기」</label>
+                        <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="imgBlockRadius" value="0" /><span class="heart-unit">%</span></div>
+                    </div>
+                </div>
+
+                <div class="panel-section-title" data-photo-view="side">본문 옆 사진 (한쪽 칸 채우기)</div>
                 <div class="control-minimal-row">
                     <label>사진</label>
                     <input type="file" id="sideImageInput" accept="image/*" />
@@ -840,7 +855,7 @@
                     <div class="field-hint">미리보기 화면에서 사진을 드래그하면 보이는 위치를 옮길 수 있어요. 방향이 왼쪽/오른쪽이면 "너비", 위/아래면 "높이"를 조절해요.</div>
                     <button type="button" id="btnRemoveSideImage" class="text-danger">옆 사진 삭제</button>
                 </div>
-                <div class="panel-section-title">본문 옆 글자 (위 · 아래 · 왼쪽 · 오른쪽)</div>
+                <div class="panel-section-title" data-photo-view="side">본문 옆 글자 (위 · 아래 · 왼쪽 · 오른쪽)</div>
                 <div class="field-hint">방향을 고르고 글자를 쓰면 그쪽에 글자 칸이 붙어요. 방향마다 따로 쓸 수 있고, 비워 두면 그 방향은 사라져요. 옆 사진과 같이 써도 돼요.</div>
                 <div class="control-minimal-row">
                     <label>방향</label>
@@ -912,39 +927,49 @@
                     </div>
                     <button type="button" id="btnClearSideText" class="text-danger">이 방향 글자 지우기</button>
                 </div>
-                <div class="panel-section-title">본문 안 사진</div>
-                <div id="imageBlockEmptyHint" class="field-hint">본문 안에 넣은 사진을 탭해서 선택하면 여기서 조절할 수 있어요. 아직 선택된 사진이 없어요.</div>
-                <div id="imageBlockPanel" class="image-block-panel" style="display: none">
-                    <div class="image-block-panel-header">
-                        <span>선택한 사진 설정</span>
-                        <button type="button" id="btnRemoveImageBlock" class="text-danger">삭제</button>
+
+                <div class="panel-section-title" data-photo-view="sticker">캔버스 스티커</div>
+                <div class="control-minimal-row">
+                    <label>사진 추가</label>
+                    <input type="file" id="stickerInput" accept="image/*" multiple />
+                </div>
+                <div class="field-hint">갖고 계신 사진(투명 배경 PNG 포함)을 캔버스 위에 스티커처럼 붙일 수 있어요. 여러 장을 한 번에 고를 수 있고, 올라온 스티커는 직접 눌러서 드래그로 옮기고, 오른쪽 아래 분홍 동그라미를 끌어 크기를 바꾸고, 왼쪽 위 ✕로 지워요.</div>
+                <div class="panel-section-title" data-photo-view="sticker">내 스티커 보관함</div>
+                <div class="field-hint">사진을 추가하면 자동으로 여기에 저장돼요. 다음에 들어와도 그대로 남아 있고, 누르면 바로 캔버스에 붙어요. 보관함에서 지우려면 오른쪽 위 ✕를 눌러요.</div>
+                <div class="sticker-library" id="stickerLibrary"></div>
+                <div class="control-minimal-row" id="stickerLayerArea" style="display: none">
+                    <label>스티커 순서</label>
+                    <div class="stepper-minimal" style="width: auto">
+                        <button type="button" id="btnStickerBack" title="맨 뒤로 보내기" style="width: auto; padding: 0 14px; white-space: nowrap">맨 뒤로</button>
+                        <button type="button" id="btnStickerFront" title="맨 앞으로 보내기" style="width: auto; padding: 0 14px; white-space: nowrap">맨 앞으로</button>
                     </div>
-                    <div class="control-minimal-row" id="imgBlockSizeArea">
-                        <label for="imgBlockSize">「크기」</label>
-                        <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="imgBlockSize" value="240" /><span class="heart-unit">%</span></div>
+                </div>
+
+                <div class="panel-section-title">점자 아스키아트 변환</div>
+                <div class="control-minimal-row">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="stickerAsciiToggle" /> 사진을 추가할 때 점자 아스키아트로 변환</label>
                     </div>
-                    <div class="field-hint" id="imgBlockSizeHint">사진 비율은 자른 모양 그대로 고정돼요. 숫자로 전체 크기만 키우거나 줄일 수 있어요.</div>
-                    <div class="panel-section-title" style="margin-top: 10px; padding-top: 0; border-top: none">사진 자르기</div>
-                    <div class="field-hint">사진 전체를 보면서 모서리를 끌어 자를 영역을 조절하고, 안쪽을 끌어 위치를 옮기세요.</div>
+                </div>
+                <div id="stickerAsciiOptions" style="display: none">
                     <div class="control-minimal-row">
-                        <button type="button" id="btnOpenCrop" class="btn-minimal-save" style="width: 100%">사진 자르기</button>
+                        <label for="stickerAsciiColor">점 색상</label>
+                        <input type="color" id="stickerAsciiColor" value="#e62c7a" />
                     </div>
                     <div class="control-minimal-row">
-                        <button type="button" id="btnResetCrop" class="text-danger" style="width: 100%">원본으로 되돌리기</button>
+                        <label for="stickerAsciiDetail">섬세함</label>
+                        <select id="stickerAsciiDetail">
+                            <option value="40">굵게</option>
+                            <option value="60" selected>보통</option>
+                            <option value="90">섬세하게</option>
+                        </select>
                     </div>
                     <div class="control-minimal-row">
-                        <label>정렬</label>
-                        <div class="segmented-control" id="imgBlockAlignGroup">
-                            <button type="button" data-value="left">좌</button>
-                            <button type="button" data-value="center" class="active">중</button>
-                            <button type="button" data-value="right">우</button>
+                        <div class="checkbox-minimal-group">
+                            <label><input type="checkbox" id="stickerAsciiInvert" /> 밝은 부분에 점 찍기 (반전)</label>
                         </div>
                     </div>
-                    <div class="field-hint" id="imgBlockAlignHint">좌/우를 선택하면 글자가 사진 옆으로 자연스럽게 흐르고, 중앙을 선택하면 사진이 혼자 한 줄을 차지해요.</div>
-                    <div class="control-minimal-row">
-                        <label for="imgBlockRadius">「모서리 둥글기」</label>
-                        <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="imgBlockRadius" value="0" /><span class="heart-unit">%</span></div>
-                    </div>
+                    <div class="field-hint">켜 둔 상태로 사진을 추가하면 점으로만 된 그림으로 바뀌어요. 스티커 · 본문에 넣는 사진 · 본문 옆 사진에 모두 적용되고, 투명한 부분에는 점이 찍히지 않아요. 이미 추가한 사진은 바뀌지 않아요.</div>
                 </div>
             </div>
             <div class="tab-panel" id="panel-dialogue">
@@ -966,6 +991,7 @@
                 </div>
 
                 <div class="panel-section-title">캐릭터</div>
+                <div id="characterPairs" class="pair-chips" style="display: none"></div>
                 <div id="characterList" class="character-list"></div>
                 <button type="button" class="btn-template" id="btnAddCharacter" style="width: 100%; margin-top: 10px">+ 캐릭터 추가</button>
 
@@ -979,6 +1005,11 @@
                         <label for="charEditorColor">포인트 색상</label>
                         <input type="color" id="charEditorColor" value="#171717" />
                     </div>
+                    <div class="control-minimal-row char-editor-color-row">
+                        <label for="charEditorPair">페어</label>
+                        <input type="text" id="charEditorPair" placeholder="예: chanheeji (비워도 돼요)" class="input-minimal-plain" style="flex: 1; min-width: 0; text-align: center" />
+                    </div>
+                    <div id="charEditorPairs" class="pair-chips" style="display: none"></div>
                     <div class="control-minimal-row char-editor-color-row">
                         <label for="charEditorNoteNum">각주 번호</label>
                         <input type="text" id="charEditorNoteNum" placeholder="예: 1, 찬희, ♥" class="input-minimal-plain" style="flex: 1; min-width: 0; text-align: center" />
@@ -1129,7 +1160,7 @@
                     <label class="btn-template backup-restore-label" for="restoreAllFile">전체 불러오기</label>
                     <input type="file" id="restoreAllFile" accept=".json,application/json" style="display: none" />
                 </div>
-                <p class="backup-hint">프리셋 · 캐릭터 · 자동 치환 규칙 · 스티커 보관함을 파일 하나로 저장해요. 다른 기기로 옮기거나 브라우저 데이터가 지워질 때를 대비해 두세요. 불러올 때 기존 것은 그대로 두고 없는 것만 추가돼요.</p>
+                <p class="backup-hint">프리셋 · 캐릭터 · 자동 치환 규칙 · 스티커 · HTML 배경 보관함을 파일 하나로 저장해요. 다른 기기로 옮기거나 브라우저 데이터가 지워질 때를 대비해 두세요. 불러올 때 기존 것은 그대로 두고 없는 것만 추가돼요.</p>
             </div>
         </section>
 
@@ -1226,9 +1257,10 @@
         <div class="toast" id="toast"></div>
 
         <script src="dialogue-format.js?v=1"></script>
-        <script src="presets.js?v=63"></script>
-        <script src="script.js?v=112"></script>
+        <script src="presets.js?v=64"></script>
+        <script src="script.js?v=113"></script>
+        <script src="bg-library.js?v=1"></script>
         <script src="pages.js?v=2"></script>
-        <script src="dialogue-import.js?v=4"></script>
+        <script src="dialogue-import.js?v=5"></script>
     </body>
 </html>

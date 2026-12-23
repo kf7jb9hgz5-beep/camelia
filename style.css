@@ -3993,3 +3993,18 @@ html.theme-violet .canvas-header {
     font-weight: 700;
     cursor: pointer;
 }
+
+/* ==== HTML 배경 보관함 (bg-library.js) ==== */
+.bg-library { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; margin-bottom: 14px; }
+.bg-lib-item { position: relative; min-width: 0; }
+.bg-lib-use { display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 1.5px solid var(--accent-tint-strong); border-radius: var(--radius-sm); background: #ffffff center top / cover no-repeat; cursor: pointer; }
+.bg-lib-item.active .bg-lib-use { border-color: var(--accent-color); box-shadow: 0 0 0 2px var(--accent-color); }
+.bg-lib-name { display: block; width: 100%; height: auto; margin-top: 4px; padding: 4px 2px; border: none; background: none; box-shadow: none; font-size: 11.5px; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+
+/* ==== 캐릭터 페어 ==== */
+.pair-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.character-editor-box .pair-chips { margin-bottom: 0; }
+.pair-chip { width: auto; max-width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--accent-tint-strong); border-radius: var(--radius-pill); background: #ffffff; color: var(--text-main); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.pair-chip.active { background: var(--accent-color); border-color: var(--accent-color); color: #ffffff; }
+.pair-chip-edit { border-style: dashed; color: var(--text-muted); }
+.pair-heading { margin: 4px 2px 0; font-size: 12px; font-weight: 700; color: var(--accent-hover); }
