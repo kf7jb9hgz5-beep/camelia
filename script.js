@@ -1690,17 +1690,11 @@ function onClick(id, handler) {
     if (el) el.addEventListener("click", handler);
 }
 
-// 강조선 · 박스인용: 선택(커서)이 걸친 문단 전체에 켜고, 이미 켜져 있으면 끈다.
-function toggleParagraphClass(cls) {
-    const range = requireEditorRange("먼저 본문에서 문단을 눌러 주세요.");
-    if (!range) return;
-    const selection = window.getSelection();
-    const keep = [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
-    const isBlock = (n) => n.nodeType === Node.ELEMENT_NODE && /^(DIV|P|H[1-6])$/.test(n.tagName);
-    // 첫 줄은 <div> 없이 글자만 들어 있을 수 있다 → 줄 단위로 <div>를 씌워 문단으로 만든다
+// 첫 줄은 <div> 없이 글자만 들어 있을 수 있다 → 줄 단위로 <div>를 씌워 문단으로 만든다
+function wrapLooseEditorLines(root = els.editor) {
     let line = null;
-    Array.from(els.editor.childNodes).forEach((n) => {
-        if (isBlock(n)) { line = null; return; }
+    Array.from(root.childNodes).forEach((n) => {
+        if (n.nodeType === Node.ELEMENT_NODE && /^(DIV|P|H[1-6])$/.test(n.tagName)) { line = null; return; }
         if (n.nodeName === "BR") {
             if (line) n.remove();
             else { const d = document.createElement("div"); n.replaceWith(d); d.appendChild(n); }
@@ -1710,6 +1704,15 @@ function toggleParagraphClass(cls) {
         if (!line) { line = document.createElement("div"); n.before(line); }
         line.appendChild(n);
     });
+}
+
+// 강조선 · 박스인용: 선택(커서)이 걸친 문단 전체에 켜고, 이미 켜져 있으면 끈다.
+function toggleParagraphClass(cls) {
+    const range = requireEditorRange("먼저 본문에서 문단을 눌러 주세요.");
+    if (!range) return;
+    const selection = window.getSelection();
+    const keep = [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
+    wrapLooseEditorLines();
     const fixed = keep[0] !== els.editor && keep[2] !== els.editor;
     if (fixed) selection.setBaseAndExtent(...keep);
     const picked = Array.from(els.editor.children).filter((el) => (fixed ? selection.getRangeAt(0) : range).intersectsNode(el));
@@ -2143,7 +2146,6 @@ function syncDialogueModeUI() {
         dlgNoteNumSizeArea: isNote,
         dlgNoteShowAvatarArea: isNote,
         dlgNoteAvatarSizeArea: isNote && document.getElementById("dlgNoteShowAvatar")?.checked !== false,
-        dlgTranslationArea: isLog,
         dlgContinuationGapArea: isLog,
         dlgLogOnlyTitle: isLog,
         dlgNameGapArea: isBlock,
@@ -2166,7 +2168,7 @@ function syncParagraphLayoutUI() {
     const mode = document.getElementById("dialogueMode")?.value || "log";
     const checkbox = document.getElementById("dlgParagraphLayout");
     const on = mode === "block" && !!(checkbox && checkbox.checked);
-    ["dlgParagraphIndentArea", "dlgNameColumnWidthArea"].forEach((id) => {
+    ["dlgParagraphIndentArea", "dlgNameColumnWidthArea", "dlgTranslationPosArea"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.style.display = on ? "" : "none";
     });
@@ -2547,6 +2549,12 @@ function buildDialogueBlockHTML(line) {
     const nameColor = (useCharColor && c.color) ? `color:${c.color};` : "";
     const quotedText = `${quoteChars.open}${escapeHtml(line.text || "")}${quoteChars.close}`;
     const narrationText = (line.narration || "").trim();
+    // 번역은 대사 문장 바로 뒤에 이어진다. 단락 분리만 "번역 위치"로 아랫줄 / 문장 뒤를 고른다.
+    const translationBelow = paragraphLayoutOn && document.getElementById("dlgTranslationPos")?.value !== "inline";
+    const translationTag = translationBelow ? "div" : "span";
+    const translationHtml = (showTranslation && line.translation)
+        ? `${translationBelow ? "" : " "}<${translationTag} style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</${translationTag}>`
+        : "";
 
     if (paragraphLayoutOn) {
         const indentRaw = parseFloat(document.getElementById("dlgParagraphIndent")?.value);
@@ -2558,7 +2566,7 @@ function buildDialogueBlockHTML(line) {
         // 단락 분리 모드에서는 "이름 칸 너비" 하나가 곧 대사 시작 위치다.
         // (예전엔 이름 칸 너비 + 이름-대사 간격 두 값이 똑같이 대사를 좌우로 밀기만 해서 하나로 합쳤다.
         //  이름-대사 간격은 단락 분리를 끈 블록 모드에서만 쓰인다.)
-        return `<div style="display:grid;grid-template-columns:${colWidthPx}px 1fr;gap:0;align-items:start;text-align:inherit;"><div>${nameCell}</div><div><div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}</div>${narrationHtml}</div></div>`;
+        return `<div style="display:grid;grid-template-columns:${colWidthPx}px 1fr;gap:0;align-items:start;text-align:inherit;"><div>${nameCell}</div><div><div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}${translationHtml}</div>${narrationHtml}</div></div>`;
     }
 
     if (mode === "note") {
@@ -2579,7 +2587,6 @@ function buildDialogueBlockHTML(line) {
             // ⚠️ span에 배경색을 주면 형광펜 처리(배경색 있는 span → inline)에 걸려 동그라미가 찌그러지므로 <i>를 쓴다
             ? `<i class="dlg-note-av" style="display:inline-block;font-style:normal;width:${noteAv}px;height:${noteAv}px;border-radius:${avatarRadius};vertical-align:middle;${front ? "" : "margin-left:3px;"}margin-top:-2px;background-color:#f3f3f1;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${getAvatarThumb(c.avatarData)});` : ""}"></i>`
             : "";
-        const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
         const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
         const textHtml = `<span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${quotedText}</span>`;
         // 문장 앞: ○¹ 대사 / 문장 뒤: 대사¹ ○ / 숨김: 대사만
@@ -2587,7 +2594,15 @@ function buildDialogueBlockHTML(line) {
         const markHtml = !(numPart || avHtml) ? "" : front
             ? `<span style="white-space:nowrap;margin-right:6px;">${avHtml}${numPart}</span>`
             : `<span style="white-space:nowrap;">${numPart}${avHtml}</span>`;
-        return `<div style="text-align:inherit;white-space:normal;">${front ? markHtml + textHtml : textHtml + markHtml}${translationHtml}${narrationHtml}</div>`;
+        // 문장 뒤에 붙일 때는 번호만 다음 줄로 떨어지지 않게 마지막 낱말과 한 덩어리로 묶는다
+        const rawText = `${quoteChars.open}${line.text || ""}${quoteChars.close}`;
+        const lastWord = (/\S+$/.exec(rawText) || [""])[0];
+        const tail = lastWord.length > 14 ? Array.from(lastWord).slice(-2).join("") : lastWord;
+        const span = (t) => `<span style="${DLG_FONT}white-space:pre-wrap;word-break:inherit;">${escapeHtml(t)}</span>`;
+        const textWithMark = markHtml && tail
+            ? `${span(rawText.slice(0, rawText.length - tail.length))}<span style="white-space:nowrap;">${span(tail).replace("pre-wrap", "nowrap")}${markHtml}</span>`
+            : textHtml + markHtml;
+        return `<div style="text-align:inherit;white-space:normal;">${front ? markHtml + textHtml : textWithMark}${translationHtml}${narrationHtml}</div>`;
     }
 
     if (mode === "log") {
@@ -2596,16 +2611,15 @@ function buildDialogueBlockHTML(line) {
         const avatarStyle = `position:absolute;top:0;left:0;width:${avatarSize}px;height:${avatarSize}px;border-radius:${avatarRadius};background-color:#f3f3f1;border:1px solid #eaeaea;background-size:cover;background-position:center;box-sizing:border-box;${c.avatarData ? `background-image:url(${getAvatarThumb(c.avatarData)});` : ""}`;
         const avatarHtml = showAvatar ? `<div style="${avatarStyle}"></div>` : "";
         const nameHtml = showName ? `<div style="${DLG_FONT}${nameSizeStyle}font-weight:700;${nameColor}margin-bottom:3px;">${escapeHtml(c.name)}${nameSuffix}</div>` : "";
-        const translationHtml = (showTranslation && line.translation) ? `<div style="${DLG_FONT}font-size:14px;white-space:pre-wrap;opacity:0.65;">${escapeHtml(line.translation)}</div>` : "";
         const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
         const minHeight = showAvatar ? `min-height:${avatarSize}px;` : "";
-        return `<div style="position:relative;${minHeight}text-align:inherit;box-sizing:border-box;white-space:normal;">${avatarHtml}<div style="margin-left:${leftOffset}px;white-space:normal;">${nameHtml}<div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}</div>${translationHtml}${narrationHtml}</div></div>`;
+        return `<div style="position:relative;${minHeight}text-align:inherit;box-sizing:border-box;white-space:normal;">${avatarHtml}<div style="margin-left:${leftOffset}px;white-space:normal;">${nameHtml}<div style="${DLG_FONT}white-space:pre-wrap;">${quotedText}${translationHtml}</div>${narrationHtml}</div></div>`;
     }
 
     // 기본 블록 모드(단락분리 미사용): 이름 + 대사 한 줄
     const nameHtml = showName ? `<span style="${DLG_FONT}${nameSizeStyle}display:inline-block;font-weight:700;${nameColor}margin-right:${nameGap}px;">${escapeHtml(c.name)}</span>` : "";
     const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:2px;white-space:pre-wrap;">${escapeHtml(narrationText)}</div>` : "";
-    return `<div style="text-align:inherit;">${nameHtml}<span style="${DLG_FONT}white-space:pre-wrap;word-break:break-word;">${escapeHtml(line.text || "")}</span></div>${narrationHtml}`;
+    return `<div style="text-align:inherit;">${nameHtml}<span style="${DLG_FONT}white-space:pre-wrap;word-break:break-word;">${escapeHtml(line.text || "")}</span>${translationHtml}</div>${narrationHtml}`;
 }
 
 // 편집창 속 대사 블록 하나의 최종 내부 HTML: 위/아래 이동 버튼 + 드래그 손잡이(캔버스에는 안 찍힘) + 실제 대사 내용.
@@ -2797,14 +2811,18 @@ window.__infoBadgeInteracting = false;
 // 이 블록은 contenteditable=false라서 본문 글자로는 타이핑이 안 되고(실수로 안에 글자가 섞이는 걸 방지),
 // 사용자는 이 블록 위/아래에 자유롭게 줄글을 이어서 쓸 수 있다. 캔버스는 이제 이 본문 내용을 그대로
 // 옮겨서 그리기 때문에, 이 블록이 곧 실제로 저장되는 대사 모양이다(더 이상 미리보기 전용이 아님).
-function insertDialogueMarkerIntoEditor(line) {
-    if (!els.editor) return;
+function createDialogueMarker(line) {
     const marker = document.createElement("div");
     marker.className = "dlg-editor-marker";
     marker.dataset.lineId = line.id;
     marker.contentEditable = "false";
-    marker.style.cssText = "";
     marker.innerHTML = buildDialogueMarkerInnerHTML(line);
+    return marker;
+}
+
+function insertDialogueMarkerIntoEditor(line) {
+    if (!els.editor) return;
+    const marker = createDialogueMarker(line);
     els.editor.appendChild(marker);
     // 마커는 contenteditable=false라서 탭으로 바로 뒤에 커서를 놓기 어렵다. 그래서 빈 줄을 하나 더
     // 붙여서 바로 이어서 지문(나레이션)을 입력할 수 있게 하고, 커서도 거기로 옮겨준다.
@@ -2988,7 +3006,7 @@ function renderDialogueLineList() {
         nameToggleRow.appendChild(document.createTextNode(noteMode ? "이 대사에 번호 표시" : "이 대사에 이름 표시"));
         cell.appendChild(nameToggleRow);
 
-        if (mode === "log" && document.getElementById("dlgShowTranslation")?.checked !== false) {
+        if (document.getElementById("dlgShowTranslation")?.checked !== false) {
             const transArea = document.createElement("textarea");
             transArea.className = "dlc-translation";
             transArea.placeholder = "번역 (선택)";
@@ -3748,8 +3766,9 @@ function updateBgImageStyles() {
 
 document.getElementById("textEditor").addEventListener("paste", function (e) {
     e.preventDefault();
-    const text = (e.originalEvent || e).clipboardData.getData("text/plain");
-    document.execCommand("insertText", false, text);
+    const text = (e.originalEvent || e).clipboardData.getData("text/plain").replace(/\r\n?|[\u2028\u2029]/g, "\n");
+    if (typeof pasteWithDialogues === "function") pasteWithDialogues(text); // 이름 | “대사” 줄은 대사 블록으로 (dialogue-import.js)
+    else document.execCommand("insertText", false, text);
 });
 
 function normalizeParagraphs(container) {

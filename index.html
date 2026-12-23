@@ -1051,6 +1051,13 @@
                         <button type="button" data-value="note">각주</button>
                     </div>
                 </div>
+                <div class="field-hint">본문에 <b>이름 | “대사”</b> 모양의 글을 붙여넣으면 자동으로 대사가 돼요. 바로 아랫줄의 (괄호)는 번역으로 문장 뒤에 붙어요. 이미 써 둔 글은 아래 버튼으로 바꿀 수 있어요.</div>
+                <button type="button" class="btn-template" id="btnFindDialogues" style="width: 100%; margin-top: 10px">본문에서 대사 찾기</button>
+                <div class="control-minimal-row" id="dlgTranslationArea">
+                    <div class="checkbox-minimal-group">
+                        <label><input type="checkbox" id="dlgShowTranslation" checked /> 번역 대사 표시</label>
+                    </div>
+                </div>
 
                 <div class="panel-section-title">프로필 · 이름</div>
                 <div class="control-minimal-row" id="dlgShowAvatarArea">
@@ -1103,11 +1110,6 @@
                         <option value="corner">「 」</option>
                     </select>
                 </div>
-                <div class="control-minimal-row" id="dlgTranslationArea">
-                    <div class="checkbox-minimal-group">
-                        <label><input type="checkbox" id="dlgShowTranslation" checked /> 번역 대사 표시</label>
-                    </div>
-                </div>
                 <div class="control-minimal-row" id="dlgContinuationGapArea">
                     <label for="dlgContinuationGap">「같은 인물 연속 대사 간격」</label>
                     <div class="stepper-minimal heart-num"><span class="heart-ico" aria-hidden="true"></span><input type="number" id="dlgContinuationGap" value="4" /><span class="heart-unit">%</span></div>
@@ -1150,6 +1152,14 @@
                 <div class="control-minimal-row" id="dlgParagraphLayoutArea" style="display: none">
                     <div class="checkbox-minimal-group">
                         <label><input type="checkbox" id="dlgParagraphLayout" /> 화자 · 줄글 단락 분리</label>
+                    </div>
+                </div>
+                <div class="control-minimal-row" id="dlgTranslationPosArea" style="display: none">
+                    <label>번역 위치</label>
+                    <input type="hidden" id="dlgTranslationPos" value="below" />
+                    <div class="segmented-control segmented-control-minimal" data-target="dlgTranslationPos">
+                        <button type="button" data-value="below" class="active">아랫줄</button>
+                        <button type="button" data-value="inline">문장 뒤</button>
                     </div>
                 </div>
                 <div class="control-minimal-row" id="dlgParagraphIndentArea" style="display: none">
@@ -1325,10 +1335,11 @@
 
         <div class="toast" id="toast"></div>
 
-        <script src="presets.js?v=59"></script>
+        <script src="presets.js?v=60"></script>
         <script src="decor-assets.js?v=1"></script>
-        <script src="script.js?v=106"></script>
+        <script src="script.js?v=108"></script>
         <script src="layouts.js?v=15"></script>
         <script src="pages.js?v=1"></script>
+        <script src="dialogue-import.js?v=1"></script>
     </body>
 </html>
