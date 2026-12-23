@@ -728,11 +728,12 @@ async function backupAllData() {
     const chars = (typeof characters !== "undefined" && Array.isArray(characters)) ? characters : [];
     const rules = (typeof replacementRules !== "undefined" && Array.isArray(replacementRules)) ? replacementRules : [];
     const stickers = await backupReadStickers();
-    if (!presets.length && !chars.length && !stickers.length) {
-        alert("백업할 프리셋 · 캐릭터 · 스티커가 아직 없어요.");
+    await bgLibraryReady;
+    if (!presets.length && !chars.length && !stickers.length && !bgLibraryItems.length) {
+        alert("백업할 프리셋 · 캐릭터 · 스티커 · 배경이 아직 없어요.");
         return;
     }
-    const backup = { type: CAMELIA_BACKUP_TYPE, version: 1, exportedAt: new Date().toISOString(), presets, characters: chars, replacementRules: rules, stickers };
+    const backup = { type: CAMELIA_BACKUP_TYPE, version: 1, exportedAt: new Date().toISOString(), presets, characters: chars, replacementRules: rules, stickers, htmlBackgrounds: bgLibraryItems };
     const now = new Date();
     const ymd = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
     const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
@@ -744,7 +745,7 @@ async function backupAllData() {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    if (typeof showToast === "function") showToast(`백업 파일을 저장했어요 (프리셋 ${presets.length} · 캐릭터 ${chars.length} · 스티커 ${stickers.length})`);
+    if (typeof showToast === "function") showToast(`백업 파일을 저장했어요 (프리셋 ${presets.length} · 캐릭터 ${chars.length} · 스티커 ${stickers.length} · 배경 ${bgLibraryItems.length})`);
 }
 
 async function restoreAllData(file) {
@@ -758,7 +759,8 @@ async function restoreAllData(file) {
     const inChars = (Array.isArray(data.characters) ? data.characters : []).filter((c) => c && c.id && typeof c.name === "string");
     const inRules = (Array.isArray(data.replacementRules) ? data.replacementRules : []).filter((r) => r && typeof r.find === "string" && typeof r.replace === "string");
     const inStickers = Array.isArray(data.stickers) ? data.stickers : [];
-    if (!confirm(`프리셋 ${inPresets.length}개 · 캐릭터 ${inChars.length}명 · 치환 규칙 ${inRules.length}개 · 스티커 ${inStickers.length}개가 들어 있는 백업이에요.\n기존 것은 그대로 두고, 없는 것만 추가할까요?`)) return;
+    const inBgs = Array.isArray(data.htmlBackgrounds) ? data.htmlBackgrounds : []; // 예전 백업 파일에는 없다
+    if (!confirm(`프리셋 ${inPresets.length}개 · 캐릭터 ${inChars.length}명 · 치환 규칙 ${inRules.length}개 · 스티커 ${inStickers.length}개 · HTML 배경 ${inBgs.length}개가 들어 있는 백업이에요.\n기존 것은 그대로 두고, 없는 것만 추가할까요?`)) return;
 
     // 프리셋: 이름과 설정이 완전히 같은 것은 이미 있는 것으로 보고 건너뜀
     await window.__presetsReady;
@@ -783,7 +785,7 @@ async function restoreAllData(file) {
     if (typeof characters !== "undefined") {
         inChars.forEach((c) => {
             if (characters.some((x) => x.id === c.id)) return;
-            characters.push({ id: c.id, name: c.name, avatarData: typeof c.avatarData === "string" ? c.avatarData : null, color: c.color || "#171717", noteNum: typeof c.noteNum === "string" ? c.noteNum : "" });
+            characters.push({ id: c.id, name: c.name, avatarData: typeof c.avatarData === "string" ? c.avatarData : null, color: c.color || "#171717", noteNum: typeof c.noteNum === "string" ? c.noteNum : "", pair: typeof c.pair === "string" ? c.pair : "" });
             addedChars++;
         });
         if (addedChars) {
@@ -810,8 +812,11 @@ async function restoreAllData(file) {
         console.warn("스티커 복원 실패:", e);
     }
 
+    await bgLibraryReady;
+    const addedBgs = await restoreBgLibrary(inBgs);
+
     if (typeof updateCanvas === "function") updateCanvas();
-    const msg = `불러왔어요: 프리셋 ${addedPresets} · 캐릭터 ${addedChars} · 치환 규칙 ${addedRules} · 스티커 ${addedStickers} 추가`;
+    const msg = `불러왔어요: 프리셋 ${addedPresets} · 캐릭터 ${addedChars} · 치환 규칙 ${addedRules} · 스티커 ${addedStickers} · 배경 ${addedBgs} 추가`;
     if (presetsFull) alert(`${msg}\n\n저장 공간이 부족해서 일부 프리셋은 불러오지 못했어요.`);
     else if (typeof showToast === "function") showToast(msg);
 }
