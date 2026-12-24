@@ -903,6 +903,8 @@ function syncLiveHighlights(overrideColors = null) {
         if (!container) return;
         const spans = container.getElementsByTagName("span");
         for (let span of spans) {
+            // 본문창의 대사 블록은 색 이름(@A …)으로 매번 새로 그려진다. 여기서 건드리면 그때마다 다시 그려져 선택이 풀린다
+            if (container === els.editor && markerOf(span)) continue;
             const bg = span.style.backgroundColor;
             if (bg && bg !== "transparent" && bg !== "initial") {
                 const normalizedBg = bg.replace(/\s+/g, "");
@@ -1256,6 +1258,8 @@ function captureOptions(el, extra) {
         ignoreElements: makeCaptureIgnore(el),
         scale: getExportScale(el),
         onclone: (clonedDoc) => {
+            // html2canvas는 글자를 화면보다 1px 낮게 그린다. 이름과 윗변을 맞춘 알림 상자 사진도 같이 내린다 (scene-box.js)
+            clonedDoc.querySelectorAll(".scene-icon").forEach((el) => { el.style.top = "1px"; });
             try {
                 const target = el.id ? clonedDoc.getElementById(el.id) : clonedDoc.body;
                 drawStrikesForCapture(target);
@@ -1467,6 +1471,7 @@ document.querySelector(".editor-toolbar")?.addEventListener("pointerdown", () =>
 }, true);
 
 function setTappedDialogue(lineId) {
+    if (tappedDialogueId !== (lineId || null)) window.clearDialoguePick?.();
     tappedDialogueId = lineId || null;
     let style = document.getElementById("tappedDialogueStyle");
     if (!style) {
@@ -1475,13 +1480,10 @@ function setTappedDialogue(lineId) {
         document.head.appendChild(style);
     }
     // 블록에 클래스를 붙이면 되돌리기 기록 · 캔버스에 섞이므로 규칙만 바꾼다
-    style.textContent = tappedDialogueId ? `#textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content{outline:1.5px dashed var(--accent-color);outline-offset:3px;border-radius:4px;}` : "";
+    style.textContent = tappedDialogueId ? `#textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content{outline:1.5px dashed var(--accent-color);outline-offset:3px;border-radius:4px;}
+@media (pointer: coarse) { #textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content, #textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content * { touch-action:pan-y; } }` : "";
 }
-els.editor.addEventListener("click", (e) => {
-    const range = currentEditorRange();
-    const content = e.target.closest?.(".dlg-marker-content");
-    setTappedDialogue(content && (!range || range.collapsed) ? content.closest(".dlg-editor-marker").dataset.lineId : null);
-});
+// 누르기 · 쓸기로 고르는 부분은 dialogue-pick.js
 els.editor.addEventListener("input", () => setTappedDialogue(null));
 
 // 본문에 선택(또는 커서)이 없으면 안내하고 null을 돌려준다
@@ -1495,13 +1497,11 @@ function requireEditorRange(message) {
     };
     if ((!range || range.collapsed) && toolbarSavedRange && els.editor.contains(toolbarSavedRange.commonAncestorContainer)) use(toolbarSavedRange);
     toolbarSavedRange = null;
-    if (tappedDialogueId && (!range || range.collapsed)) {
-        const content = els.editor.querySelector(`.dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content`);
-        if (content) {
-            const all = document.createRange();
-            all.selectNodeContents(content);
-            use(all);
-        }
+    // 드래그한 글자가 없으면 눌러서 고른 대사 (dialogue-pick.js). 화면 선택이 안 잡혀도 고른 범위를 그대로 돌려준다
+    const picked = tappedDialogueId && (!range || range.collapsed) && window.getPickedDialogueRange?.();
+    if (picked) {
+        use(picked);
+        return picked;
     }
     if (!range) showToast(message || "먼저 본문에서 글자를 드래그해 선택해 주세요.");
     return range;
@@ -1659,7 +1659,7 @@ document.getElementById("selHighlight").addEventListener("change", function () {
     if (!range || !formatDialogueText(range, (st) => Object.assign(st, { bg: `@${val}` }))) return;
     document.execCommand("backColor", false, color);
     for (let span of els.editor.getElementsByTagName("span")) {
-        if (span.style.backgroundColor && span.style.backgroundColor !== "transparent") {
+        if (!markerOf(span) && span.style.backgroundColor && span.style.backgroundColor !== "transparent") {
             span.style.display = "inline";
             span.style.boxDecorationBreak = "clone";
             span.style.webkitBoxDecorationBreak = "clone";
@@ -1944,7 +1944,8 @@ function insertInlineBlock(html) {
     const selection = window.getSelection();
     if (selection && selection.rangeCount && els.editor.contains(selection.anchorNode)) {
         const range = selection.getRangeAt(0);
-        range.deleteContents();
+        if (markerOf(range.endContainer)) moveRangeOutOfDialogue(range);
+        else range.deleteContents();
         range.insertNode(node);
     } else {
         els.editor.appendChild(node);
@@ -2822,7 +2823,9 @@ function buildDialogueMarkerInnerHTML(line) {
         + `<button type="button" onclick="moveDialogueMarker('${line.id}','up')" style="border:1px solid #ddd;background:#fff;border-radius:4px;font-size:11px;line-height:1;padding:3px 7px;color:#888;">▲</button>`
         + `<button type="button" onclick="moveDialogueMarker('${line.id}','down')" style="border:1px solid #ddd;background:#fff;border-radius:4px;font-size:11px;line-height:1;padding:3px 7px;color:#888;">▼</button>`
         + `</div>`;
-    return `${controls}<div class="dlg-marker-content">${wrapDialogueBlock(line, buildDialogueBlockHTML(line))}</div>`;
+    // 글자 칸만 편집 가능으로 두면 휴대폰에서도 본문처럼 톡톡 · 꾹 눌러 선택된다.
+    // 실제로 고쳐지는 것은 dialogue-pick.js가 막는다. inputmode="none": 눌러도 키보드가 올라오지 않는다.
+    return `${controls}<div class="dlg-marker-content" contenteditable="true" inputmode="none" spellcheck="false">${wrapDialogueBlock(line, buildDialogueBlockHTML(line))}</div>`;
 }
 
 // ==== 대사 블록 드래그로 순서 바꾸기 ====
@@ -3078,6 +3081,7 @@ function updateDialogueMarkerInEditor(line) {
         const html = buildDialogueMarkerInnerHTML(line);
         marker.innerHTML = html;
         marker.__lastMarkerHTML = html;
+        marker.__drawnHTML = marker.innerHTML;
     }
 }
 
@@ -3093,9 +3097,11 @@ function refreshAllDialogueMarkers() {
             // 선택하는 중에도 선택 영역/터치가 끊겨서 "드래그가 안 된다"고 느껴졌다.
             // 그려질 HTML이 이전과 같으면 건드리지 않는다.
             const html = buildDialogueMarkerInnerHTML(line);
-            if (marker.__lastMarkerHTML !== html) {
+            // (전체 선택 후 굵게처럼 브라우저가 블록 속을 직접 바꿔 놓았을 때도 원래대로 다시 그린다)
+            if (marker.__lastMarkerHTML !== html || marker.__drawnHTML !== marker.innerHTML) {
                 marker.innerHTML = html;
                 marker.__lastMarkerHTML = html;
+                marker.__drawnHTML = marker.innerHTML;
             }
         } else marker.remove(); // 삭제된 대사인데 편집창에 블록이 남아있으면 정리
     });
@@ -3476,6 +3482,93 @@ function redoEdit() {
 
 onClick("btnUndo", undoEdit);
 onClick("btnRedo", redoEdit);
+
+// ==== 본문을 지울 때 옆에 있는 대사 블록은 지키기 ====
+// 대사 블록은 통째로 하나라서, 본문만 지우려 해도 선택이 블록에 살짝 걸리거나 블록 바로 옆에서 ⌫를 한 번 더 누르면
+// 브라우저가 대사를 통째로 지운다. 대사는 (1) 대사만 골랐을 때 (2) 앞뒤 글까지 같이 골랐을 때 (3) 전체 선택일 때만 지운다.
+const isDialogueMarker = (node) => !!(node && node.nodeType === 1 && node.classList.contains("dlg-editor-marker"));
+const hasBodyContent = (fragment) => !!fragment.textContent.replace(/[\u200b\n]/g, "") || !!fragment.querySelector("img, hr, [contenteditable='false']");
+
+// 선택 양 끝에 걸린 대사를 뺀 범위. 뺄 것이 없으면 null
+function rangeWithoutEdgeDialogues(range) {
+    const parts = [];
+    let wholeBody = true;
+    Array.from(els.editor.childNodes).forEach((node) => {
+        const whole = document.createRange();
+        whole.selectNode(node);
+        const touches = range.intersectsNode(node);
+        if (isDialogueMarker(node)) {
+            if (touches && range.compareBoundaryPoints(Range.END_TO_START, whole) < 0 && range.compareBoundaryPoints(Range.START_TO_END, whole) > 0) parts.push({ marker: true });
+            else wholeBody = false;
+            return;
+        }
+        const inner = document.createRange();
+        inner.selectNodeContents(node);
+        if (!hasBodyContent(inner.cloneContents())) return;
+        if (!touches) { wholeBody = false; return; }
+        const cut = inner.cloneRange();
+        if (range.compareBoundaryPoints(Range.START_TO_START, inner) > 0) cut.setStart(range.startContainer, range.startOffset);
+        if (range.compareBoundaryPoints(Range.END_TO_END, inner) < 0) cut.setEnd(range.endContainer, range.endOffset);
+        if (!hasBodyContent(cut.cloneContents())) { wholeBody = false; return; }
+        if (cut.toString() !== inner.toString()) wholeBody = false;
+        parts.push({ cut });
+    });
+    const texts = parts.filter((x) => x.cut);
+    if (wholeBody || !texts.length || (!parts[0].marker && !parts[parts.length - 1].marker)) return null;
+    const next = range.cloneRange();
+    if (parts[0].marker) next.setStart(texts[0].cut.startContainer, texts[0].cut.startOffset);
+    if (parts[parts.length - 1].marker) { const last = texts[texts.length - 1].cut; next.setEnd(last.endContainer, last.endOffset); }
+    return next;
+}
+
+let deletingBesideDialogue = false;
+els.editor.addEventListener("beforeinput", (e) => {
+    if (deletingBesideDialogue || !e.cancelable || !/^delete/.test(e.inputType) || e.inputType === "deleteByDrag") return;
+    const selection = window.getSelection();
+    if (!selection.rangeCount || !els.editor.querySelector(".dlg-editor-marker")) return;
+    const range = selection.getRangeAt(0);
+    if (!els.editor.contains(range.commonAncestorContainer)) return;
+
+    if (!range.collapsed) {
+        const next = rangeWithoutEdgeDialogues(range);
+        if (!next) return;
+        e.preventDefault();
+        selection.setBaseAndExtent(next.startContainer, next.startOffset, next.endContainer, next.endOffset);
+        deletingBesideDialogue = true;
+        try { document.execCommand("delete"); } finally { deletingBesideDialogue = false; }
+        return;
+    }
+
+    // 커서만 있을 때: 지우는 쪽 바로 옆이 대사면 대사는 두고, 비어 있는 줄만 정리한다
+    const forward = /Forward$/.test(e.inputType);
+    const near = (node) => forward ? node.nextSibling : node.previousSibling;
+    let block = range.startContainer;
+    if (block === els.editor) {
+        if (isDialogueMarker(els.editor.childNodes[forward ? range.startOffset : range.startOffset - 1])) e.preventDefault();
+        return;
+    }
+    while (block.parentNode !== els.editor) block = block.parentNode;
+    if (isDialogueMarker(block) || !isDialogueMarker(near(block))) return;
+    const side = document.createRange();
+    side.selectNodeContents(block);
+    const empty = !hasBodyContent(side.cloneContents()) && (block.nodeType === 3 || block.querySelectorAll("br").length <= 1);
+    if (!empty) {
+        if (forward) side.setStart(range.startContainer, range.startOffset); else side.setEnd(range.startContainer, range.startOffset);
+        const rest = side.cloneContents();
+        // 뒤쪽 끝에는 화면에 안 보이는 줄바꿈 태그가 하나 붙어 있을 수 있다
+        if (hasBodyContent(rest) || rest.querySelectorAll("br").length > (forward ? 1 : 0)) return;
+    }
+    e.preventDefault();
+    const other = forward ? block.previousSibling : block.nextSibling;
+    if (!empty || !other || other.nodeType !== 1 || other.contentEditable === "false") return;
+    block.remove();
+    const caret = document.createRange();
+    caret.selectNodeContents(other);
+    caret.collapse(!forward);
+    selection.removeAllRanges();
+    selection.addRange(caret);
+    els.editor.dispatchEvent(new Event("input", { bubbles: true }));
+});
 
 els.editor.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {
@@ -4047,6 +4140,8 @@ function normalizeParagraphs(container) {
                 flushParagraph();
                 const markerClone = node.cloneNode(true);
                 markerClone.removeAttribute("contenteditable");
+                const content = markerClone.querySelector(".dlg-marker-content");
+                if (content) ["contenteditable", "inputmode", "spellcheck"].forEach((name) => content.removeAttribute(name));
                 paragraphs.push(markerClone);
                 paragraphAligns.push(null);
                 paragraphIndents.push(false);
