@@ -1061,6 +1061,48 @@ function prepareCanvasForCapture(container) {
     });
 }
 
+// ==== 저장 이미지의 취소선 ====
+// html2canvas는 취소선을 글자 크기와 상관없이 1px로 긋고, 형광펜처럼 안쪽이 한 번 더 감싸인 글자에는 아예 긋지 않는다.
+// 그래서 저장할 때(복제본에서만) 글자 위치를 재서 줄을 직접 놓는다.
+function drawStrikesForCapture(root) {
+    const wrapper = root && (root.id === "canvasTextWrapper" ? root : root.querySelector("#canvasTextWrapper"));
+    if (!wrapper) return;
+    const win = root.ownerDocument.defaultView || window;
+    const struck = Array.from(wrapper.querySelectorAll("s, strike, del, [style*='line-through']")).filter((el) => win.getComputedStyle(el).textDecorationLine.includes("line-through"));
+    if (!struck.length) return;
+    const box = wrapper.getBoundingClientRect();
+    const scaleX = box.width / wrapper.offsetWidth || 1;
+    const scaleY = box.height / wrapper.offsetHeight || 1;
+    const lines = [];
+    const range = root.ownerDocument.createRange();
+    const walker = root.ownerDocument.createTreeWalker(wrapper, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.nodeValue || !struck.some((el) => el.contains(node))) continue;
+        const cs = win.getComputedStyle(node.parentElement);
+        const height = Math.max(1, Math.round(parseFloat(cs.fontSize) / 14 * 2) / 2);
+        let opacity = 1;
+        for (let el = node.parentElement; el && el !== wrapper; el = el.parentElement) opacity *= parseFloat(win.getComputedStyle(el).opacity);
+        range.selectNodeContents(node);
+        // +1: html2canvas가 글자를 화면보다 1px쯤 아래에 그린다
+        Array.from(range.getClientRects()).forEach((r) => {
+            if (r.width < 0.5) return;
+            const line = { left: (r.left - box.left) / scaleX, right: (r.right - box.left) / scaleX, y: ((r.top + r.bottom) / 2 - box.top) / scaleY + 1, height, color: cs.color, opacity };
+            const prev = lines[lines.length - 1];
+            // 이어지는 조각은 하나로 합친다 (따로 그으면 이음매가 보인다)
+            if (prev && prev.color === line.color && prev.height === height && prev.opacity === opacity && Math.abs(prev.y - line.y) < 1 && Math.abs(prev.right - line.left) < 1.5) prev.right = line.right;
+            else lines.push(line);
+        });
+    }
+    struck.forEach((el) => { el.style.textDecoration = "none"; });
+    if (win.getComputedStyle(wrapper).position === "static") wrapper.style.position = "relative";
+    lines.forEach((l) => {
+        const div = root.ownerDocument.createElement("div");
+        div.style.cssText = `position:absolute;margin:0;padding:0;left:${l.left}px;top:${l.y - l.height / 2}px;width:${l.right - l.left}px;height:${l.height}px;min-height:0;background-color:${l.color};opacity:${l.opacity};`;
+        wrapper.appendChild(div);
+    });
+}
+
 // ==== 저장 이미지에서 기울임(이탤릭)이 사라지는 문제 대응 ====
 // 화면에서는 브라우저가 "기울임 전용 글꼴 파일이 없는 서체"도 알아서 비스듬히 눕혀 보여 주지만,
 // html2canvas는 글자를 <canvas>에 다시 그리는데, 아이폰/맥 사파리 등 일부 브라우저의 캔버스는
@@ -1215,6 +1257,7 @@ function captureOptions(el, extra) {
         onclone: (clonedDoc) => {
             try {
                 const target = el.id ? clonedDoc.getElementById(el.id) : clonedDoc.body;
+                drawStrikesForCapture(target);
                 applyItalicFallbackForCapture(target);
             } catch (e) {
                 console.warn("기울임 보정 실패:", e);
@@ -1463,10 +1506,10 @@ function requireEditorRange(message) {
     return range;
 }
 
-["bold", "italic"].forEach((cmd) => {
-    document.getElementById(cmd === "bold" ? "btnBold" : "btnItalic").addEventListener("click", () => {
+[["btnBold", "bold", "bold"], ["btnItalic", "italic", "italic"], ["btnStrike", "strikeThrough", "strike"]].forEach(([id, cmd, key]) => {
+    document.getElementById(id).addEventListener("click", () => {
         const range = requireEditorRange();
-        if (!range || !toggleDialogueStyle(range, cmd)) return; // 대사 블록 안의 글자는 dialogue-format.js가 맡는다
+        if (!range || !toggleDialogueStyle(range, key)) return; // 대사 블록 안의 글자는 dialogue-format.js가 맡는다
         document.execCommand(cmd, false, null);
         updateCanvas();
     });

@@ -86,10 +86,10 @@
     // ⚠️ svg에는 style을 주지 않는다 (저장할 때 그림으로 바뀌면서 크기가 어긋난다). 크기는 style.css의 .scene-box svg가 정한다.
     const num = (value, fallback, min, max) => Math.min(max, Math.max(min, parseFloat(value) || fallback));
 
-    // ||글자|| → 검은 막대. 여러 줄에 걸쳐도 저장본에서 네모 하나로 뭉치지 않게 글자마다 칠한다.
+    // ~~글자~~ → 취소선, ||글자|| → 검은 막대. 여러 줄에 걸쳐도 저장본에서 네모 하나로 뭉치지 않게 글자마다 칠한다.
     function richText(value, ink) {
         return String(value || "").split(/\|\|([\s\S]+?)\|\|/).map((part, i) => {
-            if (i % 2 === 0) return escapeHtml(part);
+            if (i % 2 === 0) return escapeHtml(part).replace(/~~([\s\S]+?)~~/g, "<s>$1</s>");
             return Array.from(part).map((ch) => ch === "\n" ? "\n"
                 : `<i style="display:inline-block;font-style:normal;height:1.2em;line-height:1.2em;vertical-align:-0.09em;margin-right:-0.6px;padding-right:0.6px;background-color:${ink};color:${ink};">${ch === " " ? "&nbsp;" : escapeHtml(ch)}</i>`).join("");
         }).join("");
@@ -400,17 +400,24 @@
             input.addEventListener("input", () => commit((d) => { d[key] = input.value; }));
             form.appendChild(field(label, input, multi));
             if (!multi) return;
-            const hide = smallButton("고른 글자 검게 가리기", () => {
-                const { selectionStart: s, selectionEnd: e, value } = input;
-                if (s === e) { showToast("내용 칸에서 가릴 글자를 먼저 선택해 주세요."); return; }
-                const part = value.slice(s, e);
-                input.value = value.slice(0, s) + (/^\|\|[\s\S]+\|\|$/.test(part) ? part.slice(2, -2) : `||${part.replace(/\|\|/g, "")}||`) + value.slice(e);
-                commit((d) => { d[key] = input.value; }, true);
-            });
-            hide.addEventListener("pointerdown", (e) => e.preventDefault()); // 누르는 동안 글자 선택이 풀리지 않게
+            // 고른 글자를 기호로 감싼다. 이미 감싼 것을 기호까지 골라 누르면 푼다.
+            const wrapButton = (text, mark) => {
+                const b = smallButton(text, () => {
+                    const { selectionStart: s, selectionEnd: e, value } = input;
+                    if (s === e) { showToast("내용 칸에서 글자를 먼저 선택해 주세요."); return; }
+                    const part = value.slice(s, e);
+                    const wrapped = part.length > 4 && part.startsWith(mark) && part.endsWith(mark);
+                    const next = wrapped ? part.slice(2, -2) : mark + part.split(mark).join("") + mark;
+                    input.value = value.slice(0, s) + next + value.slice(e);
+                    input.setSelectionRange(s, s + next.length);
+                    commit((d) => { d[key] = input.value; }, true);
+                });
+                b.addEventListener("pointerdown", (e) => e.preventDefault()); // 누르는 동안 글자 선택이 풀리지 않게
+                return b;
+            };
             const row = document.createElement("div");
             row.className = "scene-row wide";
-            row.appendChild(hide);
+            row.append(wrapButton("고른 글자 검게 가리기", "||"), wrapButton("고른 글자 취소선", "~~"));
             form.appendChild(row);
         });
 
