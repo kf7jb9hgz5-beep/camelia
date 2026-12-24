@@ -1622,9 +1622,10 @@ document.getElementById("btnInvertHighlight").addEventListener("click", () => {
 
 // 굵게 · 기울임을 먼저 한 글자에 형광펜을 칠하면 브라우저가 <span>을 새로 만들지 않고 <b> · <i> 태그에 배경색을 붙인다.
 // 저장할 때 줄별로 나누기 · 색 바꾸기 · 투명도는 모두 span만 찾으므로, 배경색을 안쪽 span으로 옮겨 둔다.
-// (안 그러면 여러 줄에 걸친 형광펜이 저장본에서 네모 하나로 나온다. 예전에 칠해 둔 글도 여기서 고쳐진다)
+// (안 그러면 여러 줄에 걸친 형광펜이 저장본에서 네모 하나로 나오고, 같은 줄에 있던 다른 글자를 덮어서 글자가 사라진다.
+//  예전에 칠해 둔 글도 여기서 고쳐진다)
 function moveHighlightsToSpans() {
-    const tags = ["b", "strong", "i", "em", "s", "strike", "del", "u", "font"].map((t) => `${t}[style*="background"]`).join();
+    const tags = ["b", "strong", "i", "em", "s", "strike", "del", "u", "font", "a", "code", "mark", "small", "sub", "sup"].map((t) => `${t}[style*="background"]`).join();
     const found = Array.from(els.editor.querySelectorAll(tags)).filter((el) => el.style.backgroundColor && !el.closest('[contenteditable="false"]'));
     if (!found.length) return;
     // 글자 노드는 그대로 옮기므로 선택했던 자리를 다시 잡아 줄 수 있다
