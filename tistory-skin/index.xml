@@ -142,6 +142,266 @@
       <default><![CDATA[]]></default>
     </variable>
   </variablegroup>
+  <variablegroup name="링크 모음 1">
+    <variable>
+      <name>l1-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l1-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l1-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 2">
+    <variable>
+      <name>l2-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l2-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l2-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 3">
+    <variable>
+      <name>l3-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l3-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l3-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 4">
+    <variable>
+      <name>l4-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l4-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l4-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 5">
+    <variable>
+      <name>l5-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l5-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l5-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 6">
+    <variable>
+      <name>l6-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l6-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l6-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 7">
+    <variable>
+      <name>l7-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l7-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l7-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 8">
+    <variable>
+      <name>l8-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l8-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l8-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 9">
+    <variable>
+      <name>l9-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l9-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l9-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 모음 10">
+    <variable>
+      <name>l10-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 표시되지 않습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l10-url</name>
+      <label><![CDATA[주소]]></label>
+      <description><![CDATA[예: https://www.instagram.com/아이디]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>l10-note</name>
+      <label><![CDATA[설명]]></label>
+      <description><![CDATA[이름 아래 작은 글자. 비우면 사이트 주소가 나옵니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
   <variablegroup name="버튼 1">
     <variable>
       <name>b1-label</name>
@@ -154,7 +414,7 @@
     <variable>
       <name>b1-link</name>
       <label><![CDATA[연결 주소]]></label>
-      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #link  #search]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[#profile]]></default>
@@ -180,7 +440,7 @@
     <variable>
       <name>b2-link</name>
       <label><![CDATA[연결 주소]]></label>
-      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #link  #search]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[/category]]></default>
@@ -206,7 +466,7 @@
     <variable>
       <name>b3-link</name>
       <label><![CDATA[연결 주소]]></label>
-      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #link  #search]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[/category#photo]]></default>
@@ -232,7 +492,7 @@
     <variable>
       <name>b4-link</name>
       <label><![CDATA[연결 주소]]></label>
-      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #link  #search]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[#category]]></default>
@@ -253,15 +513,15 @@
       <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[Tag]]></default>
+      <default><![CDATA[Link]]></default>
     </variable>
     <variable>
       <name>b5-link</name>
       <label><![CDATA[연결 주소]]></label>
-      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #link  #search]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[/tag]]></default>
+      <default><![CDATA[#link]]></default>
     </variable>
     <variable>
       <name>b5-pos</name>
@@ -284,7 +544,7 @@
     <variable>
       <name>b6-link</name>
       <label><![CDATA[연결 주소]]></label>
-      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #link  #search]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[/guestbook]]></default>
@@ -310,7 +570,7 @@
     <variable>
       <name>b7-link</name>
       <label><![CDATA[연결 주소]]></label>
-      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #link  #search]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[#search]]></default>

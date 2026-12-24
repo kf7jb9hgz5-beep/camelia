@@ -229,6 +229,14 @@ if (source) {
   source.remove(); cross.append(clues, board);
 }
 
+/* ── 링크 모음: 주소 앞의 https:// 를 빠뜨려도 열리게, 설명이 없으면 사이트 이름을 보여준다 ── */
+$$('.scatter a').forEach(a => {
+  const raw = a.getAttribute('href').trim(), note = $('small', a);
+  if (raw && !/^([a-z][a-z\d+.-]*:|[/#])/i.test(raw)) a.href = 'https://' + raw;
+  if (/^[/#]/.test(raw)) a.removeAttribute('target');
+  if (!note.textContent.trim() && /^https?:$/.test(a.protocol)) note.textContent = a.hostname.replace(/^www\./, '');
+});
+
 /* ── 필기체로 쓸 수 없는 글자(한글 등)는 큰 글씨에서 뺀다 ── */
 $$('.script').forEach(e => { if (/[^\x00-\u024f]/.test(e.textContent)) e.remove(); });
 

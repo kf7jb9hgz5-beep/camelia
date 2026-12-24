@@ -10,6 +10,7 @@ fs.copyFileSync(dir + '/style.css', out + '/style.css'); fs.copyFileSync(dir + '
 const vars = {};
 for (const m of xml.matchAll(/<name>([\w-]+)<\/name>\s*<label>[\s\S]*?<default><!\[CDATA\[(.*?)\]\]><\/default>/g)) vars[m[1]] = m[2];
 Object.assign(vars, { 'profile-text': '종이와 화면 사이에서 글자를 놓습니다.<br>편집, 아이덴티티, 전시 그래픽을 하고 남는 시간에는 활자를 모읍니다.<br><br>여기는 끝난 작업보다 끝나지 않은 작업이 더 많은 곳입니다.', email: 'hello@example.com', 'link1-label': 'Instagram', 'link1-url': '#profile' });
+[['Instagram', 'www.instagram.com'], ['Behance', 'https://www.behance.net'], ['Are.na', 'https://www.are.na', '모아둔 이미지'], ['작업 의뢰', '#profile', '메일로 받습니다'], ['Playlist', 'https://open.spotify.com'], ['친구의 블로그', 'https://www.tistory.com'], ['Shop', 'https://example.com', '엽서와 포스터']].forEach(([a, b, c = ''], i) => Object.assign(vars, { [`l${i + 1}-label`]: a, [`l${i + 1}-url`]: b, [`l${i + 1}-note`]: c }));
 const T = ['Coffee, black', '종이 샘플 열두 장', '여백은 비어 있지 않다', 'Launch sequence', '벽돌의 간격', '글자 사이의 거리', '전시 도면 다시 그리기', 'Full moon', '고양이는 정면을 본다', '접힌 포스터'];
 const C = ['Work', 'Photo', 'Note', 'Work', 'Photo', 'Note', 'Work', 'Photo', 'Photo', 'Note'];
 const posts = T.map((t, i) => ({ t, c: C[i], d: `2026.${String(12 - i).padStart(2, '0')}.${String(27 - i * 2).padStart(2, '0')}`, im: i === 5 ? '' : `images/${imgs[i % imgs.length]}` }));
