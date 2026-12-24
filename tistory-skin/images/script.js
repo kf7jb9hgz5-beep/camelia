@@ -106,7 +106,7 @@
   function hide() {
     if (peek) peek.hidden = true;
     current = null;
-    if (!isHome) strips.forEach(function (s) { s.classList.remove('on'); });
+    strips.forEach(function (s) { s.classList.remove('on'); });
   }
   function open(s) {
     if (current === s || !peek) return;
@@ -119,19 +119,13 @@
     $('.peek-go', peek).href = d.href;
     $('.peek-sum', peek).textContent = d.sum;
     $('.peek-rp', peek).textContent = '댓글 ' + (d.rp || 0) + '개';
-    if (isHome) showPic(d);
     peek.hidden = false;
     var w = peek.offsetWidth, h = peek.offsetHeight, x, y;
     var vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    if (isHome) { // 홈: 큰 그림 오른쪽에 걸치게
-      var p = $('#stagePic').getBoundingClientRect(), half = p.height * .375;
-      x = p.left + p.width / 2 + half * .55; y = p.top + p.height * .16;
-      if (vw < 821) y = p.bottom - h;
-    } else {      // 목록: 썸네일 옆에 걸치게, 자리가 없으면 왼쪽으로
-      var r = $('.strip-pic', s).getBoundingClientRect();
-      x = r.left + r.width * .62; y = r.top + 28;
-      if (x + w > vw - 16) x = r.right - r.width * .62 - w;
-    }
+    // 썸네일 옆에 걸치게, 자리가 없으면 왼쪽으로
+    var r = $('.strip-pic', s).getBoundingClientRect();
+    x = r.left + r.width * .62; y = r.top + 28;
+    if (x + w > vw - 16) x = r.right - r.width * .62 - w;
     x = Math.max(16, Math.min(x, vw - w - 16));
     y = Math.max(16, Math.min(y, vh - h - 16));
     peek.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
@@ -150,33 +144,58 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
   window.addEventListener('scroll', function () { if (current) hide(); }, { passive: true });
 
-  /* ---------- 홈 ---------- */
-  function showPic(d) {
-    var pic = $('#stagePic');
-    pic.textContent = '';
-    if (d.img) {
-      var im = document.createElement('img'); im.src = d.img; im.alt = d.title; pic.appendChild(im);
-    } else {
-      var w = document.createElement('span'); w.className = 'stage-word'; w.textContent = d.title; pic.appendChild(w);
-    }
-    if (d.href) pic.href = d.href; else pic.removeAttribute('href');
-  }
-  if (isHome && $('#stage')) {
-    document.body.classList.add('has-stage');
-    $('#stage').hidden = false;
-    var own = $('#homeImage'), drawer = $('#drawer');
-    if (own) showPic({ img: own.src, title: '', href: '' });
-    else if (strips.length) showPic(info(strips[0]));
-    // 왼쪽 칸에 있던 카테고리와 메뉴를 홈 화면 안으로 옮김
-    ['.tape', '.menu'].forEach(function (c) { var n = $('.side ' + c); if (n) drawer.appendChild(n); });
-
-    var cat = $('#openCat'), lst = $('#openList'), small = window.matchMedia('(max-width: 820px)');
-    var setCat = function (on) { drawer.hidden = !on; cat.setAttribute('aria-expanded', on); };
-    var setList = function (on) { hide(); document.body.classList.toggle('show-list', on); lst.setAttribute('aria-expanded', on); };
-    cat.addEventListener('click', function () { var on = drawer.hidden; if (on && small.matches) setList(false); setCat(on); });
-    lst.addEventListener('click', function () { var on = !document.body.classList.contains('show-list'); if (on && small.matches) setCat(false); setList(on); });
-    // 2쪽부터는 글을 보던 중이니 펼친 채로 시작
-    if (/[?&]page=([2-9]|\d\d)/.test(location.search)) setList(true);
+  /* ---------- 홈: 그림 속 물건을 누르면 창이 뜨고, 다시 누르면 사라짐 ---------- */
+  var scene = $('#scene');
+  if (isHome && scene) {
+    document.body.classList.add('has-scene');
+    scene.hidden = false;
+    // 사이드바와 글 목록을 각자의 창 안으로 옮김
+    [['.tape', 'category'], ['.search', 'search'], ['.notices', 'notice'], ['.menu', 'menu'], ['.count', 'menu'], ['#list', 'list'], ['.paging', 'list']].forEach(function (p) {
+      var n = $('.wrap ' + p[0]); if (n) $('#win-' + p[1] + ' .win-in').appendChild(n);
+    });
+    var top = 10, small = window.matchMedia('(max-width: 820px)'), tip = $('#tip');
+    var button = function (k) { return $('.hot[data-win="' + k + '"]'); };
+    var set = function (k, on) {
+      var w = $('#win-' + k), b = button(k);
+      if (on && small.matches) $$('.win').forEach(function (o) { if (o !== w && !o.hidden) set(o.id.slice(4), false); });
+      hide(); tip.hidden = true;
+      w.hidden = !on; b.setAttribute('aria-expanded', on);
+      if (on) { w.style.left = w.style.top = ''; w.style.zIndex = ++top; }
+    };
+    $$('.hot').forEach(function (b) {
+      var k = b.dataset.win;
+      b.addEventListener('click', function () { set(k, $('#win-' + k).hidden); });
+      b.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        tip.textContent = b.dataset.name; tip.hidden = false;
+        tip.style.transform = 'translate(' + (e.clientX + 16) + 'px,' + (e.clientY + 18) + 'px)';
+      });
+      b.addEventListener('pointerleave', function () { tip.hidden = true; });
+    });
+    $$('.win').forEach(function (w) {
+      var k = w.id.slice(4), bar = $('.bar', w);
+      $('.win-x', w).addEventListener('click', function () { set(k, false); button(k).focus({ preventScroll: true }); });
+      w.addEventListener('pointerdown', function () { w.style.zIndex = ++top; });
+      // 제목 줄을 잡고 창 옮기기
+      bar.addEventListener('pointerdown', function (e) {
+        if (e.target.closest('button')) return;
+        var r = w.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+        hide(); bar.setPointerCapture(e.pointerId);
+        var move = function (m) {
+          w.style.left = Math.max(60 - r.width, Math.min(m.clientX - dx, innerWidth - 60)) + 'px';
+          w.style.top = Math.max(0, Math.min(m.clientY - dy, innerHeight - 40)) + 'px';
+        };
+        var stop = function () { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', stop); bar.removeEventListener('pointercancel', stop); };
+        bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', stop); bar.addEventListener('pointercancel', stop);
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var o = $$('.win').filter(function (w) { return !w.hidden; }).sort(function (a, b) { return b.style.zIndex - a.style.zIndex; })[0];
+      if (o) { set(o.id.slice(4), false); button(o.id.slice(4)).focus({ preventScroll: true }); }
+    });
+    // 2쪽부터는 글을 보던 중이니 글 목록 창을 연 채로 시작
+    if (/[?&]page=([2-9]|\d\d)/.test(location.search)) set('list', true);
   }
 
   /* ---------- 글: 목차 ---------- */

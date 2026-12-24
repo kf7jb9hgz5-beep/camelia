@@ -16,6 +16,50 @@
 <s_t3>
 <div class="backdrop" aria-hidden="true"></div>
 
+<!-- ============ 홈: 그림 한 장. 물건이 버튼이고, 누르면 창이 떴다가 다시 누르면 사라짐 ============
+     물건의 위치는 style.css 맨 아래 "그림 속 버튼 위치" 참고 -->
+<div class="scene" id="scene" hidden>
+  <div class="pic">
+    <button type="button" class="hot hot-list" data-win="list" data-name="글 목록" aria-label="글 목록" aria-expanded="false" aria-controls="win-list"></button>
+    <button type="button" class="hot hot-menu" data-win="menu" data-name="소개" aria-label="소개" aria-expanded="false" aria-controls="win-menu"></button>
+    <button type="button" class="hot hot-category" data-win="category" data-name="카테고리" aria-label="카테고리" aria-expanded="false" aria-controls="win-category"></button>
+    <button type="button" class="hot hot-notice" data-win="notice" data-name="공지" aria-label="공지" aria-expanded="false" aria-controls="win-notice"></button>
+    <button type="button" class="hot hot-search" data-win="search" data-name="검색" aria-label="검색" aria-expanded="false" aria-controls="win-search"></button>
+    <button type="button" class="hot hot-guest" data-win="guest" data-name="방명록" aria-label="방명록" aria-expanded="false" aria-controls="win-guest"></button>
+  </div>
+  <div class="tip" id="tip" aria-hidden="true" hidden></div>
+  <section class="win win-list" id="win-list" role="dialog" aria-label="글 목록" hidden>
+    <div class="bar"><button type="button" class="win-x" aria-label="글 목록 닫기"></button><i></i><i></i><span>글 목록</span></div>
+    <div class="win-in"></div>
+  </section>
+  <section class="win win-menu" id="win-menu" role="dialog" aria-label="소개" hidden>
+    <div class="bar"><button type="button" class="win-x" aria-label="소개 닫기"></button><i></i><i></i><span>소개</span></div>
+    <div class="win-in">
+      <h2>[##_title_##]</h2>
+      <p class="about">[##_desc_##]</p>
+    </div>
+  </section>
+  <section class="win win-category" id="win-category" role="dialog" aria-label="카테고리" hidden>
+    <div class="bar"><button type="button" class="win-x" aria-label="카테고리 닫기"></button><i></i><i></i><span>카테고리</span></div>
+    <div class="win-in"></div>
+  </section>
+  <section class="win win-notice" id="win-notice" role="dialog" aria-label="공지" hidden>
+    <div class="bar"><button type="button" class="win-x" aria-label="공지 닫기"></button><i></i><i></i><span>공지</span></div>
+    <div class="win-in"><p class="none">아직 공지가 없어요.</p></div>
+  </section>
+  <section class="win win-search" id="win-search" role="dialog" aria-label="검색" hidden>
+    <div class="bar"><button type="button" class="win-x" aria-label="검색 닫기"></button><i></i><i></i><span>검색</span></div>
+    <div class="win-in"></div>
+  </section>
+  <section class="win win-guest" id="win-guest" role="dialog" aria-label="방명록" hidden>
+    <div class="bar"><button type="button" class="win-x" aria-label="방명록 닫기"></button><i></i><i></i><span>방명록</span></div>
+    <div class="win-in">
+      <p>하고 싶은 말을 남겨 주세요.</p>
+      <a class="go" href="[##_guestbook_link_##]">방명록 쓰기</a>
+    </div>
+  </section>
+</div>
+
 <div class="wrap">
 
   <!-- ============ 왼쪽: 로고 + 카테고리 ============ -->
@@ -34,6 +78,7 @@
               <s_if_var_tape-image><img src="[##_var_tape-image_##]" alt=""></s_if_var_tape-image>
               <s_not_var_tape-image><img src="[##_image_##]" alt=""></s_not_var_tape-image>
             </div>
+            <div class="tape-ghost" aria-hidden="true">[##_title_##]<br>[##_desc_##]</div>
             <p class="tape-desc">[##_desc_##]</p>
             <div class="tracks" id="tracks">[##_category_list_##]</div>
           </nav>
@@ -74,18 +119,7 @@
   <!-- ============ 오른쪽: 본문 ============ -->
   <main class="main">
     <div class="panel">
-      <div class="panel-name" aria-hidden="true">[##_title_##]</div>
-
-      <!-- 홈: 처음엔 이 화면만 보이고, 버튼을 눌러야 카테고리와 글이 나옴 -->
-      <section class="stage" id="stage" hidden>
-        <a class="stage-pic" id="stagePic" href="#"></a>
-        <s_if_var_home-image><img id="homeImage" src="[##_var_home-image_##]" alt="" hidden></s_if_var_home-image>
-        <div class="drawer" id="drawer" hidden></div>
-        <nav class="stage-nav" aria-label="홈 메뉴">
-          <button type="button" id="openCat" aria-expanded="false" aria-controls="drawer">카테고리</button>
-          <button type="button" id="openList" aria-expanded="false" aria-controls="list">글</button>
-        </nav>
-      </section>
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>[##_page_title_##]</span></div>
 
       <div class="list" id="list">
 
@@ -137,6 +171,7 @@
           <s_permalink_article_rep>
             <article class="post">
               <div class="paper">
+                <span class="tapepiece" aria-hidden="true"></span>
                 <header class="post-head">
                   <p><a href="[##_article_rep_category_link_##]">[##_article_rep_category_##]</a></p>
                   <h1>[##_article_rep_title_##]</h1>
@@ -256,6 +291,9 @@
   <div class="peek-sum"></div>
   <div class="peek-rp"></div>
 </div>
+
+<!-- 복사기로 뽑은 듯한 글자 가장자리 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" x="-2%" y="-5%" width="104%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.7"/></filter></svg>
 
 <script src="./images/script.js"></script>
 </s_t3>
