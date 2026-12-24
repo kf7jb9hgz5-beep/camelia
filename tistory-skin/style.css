@@ -1,5 +1,5 @@
 /* Filigree: Tistory skin */
-:root{--sans:"Inter Tight","Pretendard Variable",Pretendard,sans-serif;--mono:"Cutive Mono","Pretendard Variable",Pretendard,monospace;--script:"Monsieur La Doulaise","Pretendard Variable",cursive;--pad:24px}
+:root{--dot:#cbccd1;--sans:"Inter Tight","Pretendard Variable",Pretendard,sans-serif;--mono:"Cutive Mono","Pretendard Variable",Pretendard,monospace;--script:"Monsieur La Doulaise","Pretendard Variable",cursive;--pad:24px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
@@ -38,14 +38,18 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .editing .pin i,.editing .pin b{cursor:grab;touch-action:none}
 .readout{position:absolute;right:var(--pad);bottom:var(--pad);z-index:9;margin:0;padding:16px;background:var(--ink);color:var(--paper);font:12px/1.7 var(--sans);white-space:pre-wrap;max-width:340px;user-select:text}
 
+/* 배경 하프톤: 색은 맨 위 --dot */
+.tone{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.home>.ghost{visibility:hidden}
+
 /* 첫 화면: 그림 하나만 */
 .enter{position:absolute;left:50%;top:50%;width:min(56vw,30svh);height:32svh;translate:-50% -50%;z-index:4}
 .mark{position:absolute;z-index:3;left:calc(50% + 9svh);top:calc(50% - 20svh);font-size:12px;line-height:1.2;white-space:nowrap}
 .figure{transition:scale 1.3s cubic-bezier(.7,0,.15,1)}
-.home>.ghost,.home>.corner,.wires,.pins,.legend{transition:opacity .7s .7s,visibility 0s .7s}
+.home>.word,.home>.corner,.wires,.pins,.legend{transition:opacity .7s .7s,visibility 0s .7s}
 .home:not(.open) .figure{scale:.3}
 .home{touch-action:pan-y}.panel{touch-action:auto}
-.home:not(.open)>.ghost,.home:not(.open)>.corner,.home:not(.open) .wires,.home:not(.open) .pins,.home:not(.open) .legend{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.home:not(.open)>.word,.home:not(.open)>.corner,.home:not(.open) .wires,.home:not(.open) .pins,.home:not(.open) .legend{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .open .enter,.open .mark{display:none}
 
 /* ── 공통 부속 ── */

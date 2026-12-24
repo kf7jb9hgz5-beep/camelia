@@ -82,6 +82,34 @@ if (home) {
     p.addEventListener('pointerenter', on(true)); p.addEventListener('pointerleave', on(false));
   });
 
+  /* 배경: 밝은 회색 하프톤. 아래층은 가장자리로 갈수록 굵어지는 망점, 위층은 필기체를 찍은 망점 */
+  const tones = ['shade', 'word'].map(n => { const c = document.createElement('canvas'); c.className = 'tone ' + n; c.setAttribute('aria-hidden', 'true'); return c; });
+  root.prepend(...tones);
+  const word = $('.home > .ghost'), smooth = v => (v = Math.max(0, Math.min(1, v)), v * v * (3 - 2 * v));
+  const print = () => {
+    const w = root.clientWidth, h = root.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), cell = w > 760 ? 9 : 6.5, css = getComputedStyle(word), q = .5;
+    // 필기체를 작게 그려 두고 농도를 읽는다
+    const src = document.createElement('canvas'); src.width = Math.ceil(w * q); src.height = Math.ceil(h * q);
+    const g = src.getContext('2d', { willReadFrequently: true });
+    g.scale(q, q); g.translate(w / 2, h / 2); g.rotate(parseFloat(css.rotate) * Math.PI / 180 || 0);
+    g.font = `${css.fontSize} ${css.fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word.textContent.trim(), 0, 0);
+    const px = g.getImageData(0, 0, src.width, src.height).data;
+    const ink = (x, y) => { let sum = 0; for (const [a, b] of [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]]) { const X = Math.round(x * q + a * .7), Y = Math.round(y * q + b * .7); if (X >= 0 && Y >= 0 && X < src.width && Y < src.height) sum += px[(Y * src.width + X) * 4 + 3]; } return sum / 1275; };
+    const tone = [
+      (x, y) => { const u = x / w - .5, v = y / h - .5; return .22 * smooth(Math.hypot(u * 1.5, v * 1.35) * 1.5 - .42 + .16 * Math.sin(u * 5 - v * 6)); },
+      (x, y) => ink(x, y) * .5,
+    ];
+    tones.forEach((c, i) => {
+      c.width = w * dpr; c.height = h * dpr; const k = c.getContext('2d'); k.scale(dpr, dpr); k.fillStyle = getComputedStyle(root).getPropertyValue('--dot'); k.beginPath();
+      for (let r = 0, y = 0; y < h + cell; r++, y = r * cell / 2) for (let x = r % 2 ? cell / 2 : 0; x < w + cell; x += cell) {
+        const R = cell * .5 * Math.sqrt(tone[i](x, y)); if (R > .15) { k.moveTo(x + R, y); k.arc(x, y, R, 0, 7); }
+      }
+      k.fill();
+    });
+  };
+  let later = 0; print(); addEventListener('resize', () => { clearTimeout(later); later = setTimeout(print, 120); });
+  document.fonts?.load(`40px "Monsieur La Doulaise"`, word.textContent).then(print, () => {});
+
   // 첫 화면(그림만) ↔ 메뉴(핀이 펼쳐진 상태), 커서를 따라 도안이 돈다
   const opened = () => !['', '#', '#home'].includes(location.hash), touch = matchMedia('(hover:none)').matches;
   let was = opened(), t0 = performance.now(), gy = 0, gp = 0, raf = 0, held = 0;
