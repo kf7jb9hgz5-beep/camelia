@@ -213,9 +213,9 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 @media(max-width:760px){
   :root{--pad:16px}
   .home{min-height:600px}
-  .home>.ghost{font-size:78vw;rotate:-58deg;translate:-50% -56%}
-  .stage{width:min(92vw,56svh);top:41%}
-  .home:not(.open) .figure{scale:.42;translate:0 9svh}
+  .home>.ghost{font-size:78vw;rotate:-16deg}
+  .stage{width:min(92vw,56svh,100svh - 300px);top:min(41%,50% - 90px)}
+  .home:not(.open) .figure{scale:.42;translate:0 max(9svh,90px)}
   .mark{left:calc(50% + 17vw)}
   .corner{font-size:10px}.corner h1{font-size:11.5px}.tr{max-width:46vw}.owner{font-size:11.5px}.bl,.br,.wires,.pin b{display:none}
   .pins{position:absolute;left:0;top:0;z-index:2}
