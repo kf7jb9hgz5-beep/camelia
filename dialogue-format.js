@@ -74,6 +74,7 @@ function dialogueStyleToCss(st) {
     let css = "";
     if (st.bold) css += "font-weight:700;";
     if (st.italic) css += "font-style:italic;";
+    if (st.strike) css += "text-decoration:line-through;";
     if (st.font) css += `font-family:${st.font.replace(/"/g, "'")};`;
     if (st.weight) css += `font-weight:${st.weight};`;
     if (st.size) {
@@ -220,7 +221,7 @@ const invertDialogueText = (range) => formatDialogueText(range, (st) => {
     return Object.assign(st, { bg: color, color: getContrastColor(color.startsWith("#") ? hexToRgb(color) : color) });
 });
 
-// 굵게 · 기울임: 선택한 글자가 전부 켜져 있을 때만 끈다
+// 굵게 · 기울임 · 취소선: 선택한 글자가 전부 켜져 있을 때만 끈다
 const toggleDialogueStyle = (range, key) => formatDialogueText(range, (st, all) => Object.assign(st, { [key]: !all.every((x) => x && x[key]) }));
 
 // 선택이 대사 안에만 있을 때 양 끝에 따옴표를 넣는다
