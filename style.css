@@ -4008,3 +4008,181 @@ html.theme-violet .canvas-header {
 .pair-chip.active { background: var(--accent-color); border-color: var(--accent-color); color: #ffffff; }
 .pair-chip-edit { border-style: dashed; color: var(--text-muted); }
 .pair-heading { margin: 4px 2px 0; font-size: 12px; font-weight: 700; color: var(--accent-hover); }
+
+/* ==========================================================================
+   본문 상자 (scene-box.js)
+   ========================================================================== */
+@font-face {
+    font-family: "JetBrains Mono";
+    src: url("https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.20/files/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+}
+.scene-box svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+#textEditor .scene-box {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+#btnSceneBox.active {
+    color: var(--accent-color);
+    font-weight: 700;
+}
+.scene-panel[hidden],
+.scene-panel [hidden] {
+    display: none !important;
+}
+.scene-panel {
+    margin: 10px 0;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    background: var(--bg-card);
+}
+.scene-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+.scene-panel-head button {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: none;
+    font-size: 14px;
+    color: var(--accent-color);
+    cursor: pointer;
+}
+.scene-types {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px 2px 8px;
+    -webkit-overflow-scrolling: touch;
+}
+.scene-type {
+    flex: none;
+    width: 104px;
+    padding: 6px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--bg-card);
+    cursor: pointer;
+}
+.scene-type.active {
+    border-color: var(--accent-color);
+}
+.scene-type-thumb {
+    display: flex;
+    align-items: center;
+    height: 66px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #fff;
+}
+.scene-type-thumb .scene-box {
+    display: block;
+    flex: none;
+    width: 250px;
+    margin-right: -160px;
+    transform: scale(0.36);
+    transform-origin: left center;
+    pointer-events: none;
+}
+.scene-type-name {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+.scene-hint {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    word-break: keep-all;
+}
+.scene-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+}
+.scene-form .wide {
+    grid-column: 1 / -1;
+}
+.scene-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+.scene-field input:not([type="color"]),
+.scene-field select,
+.scene-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 16px; /* 아이폰 자동 확대 방지 */
+    line-height: 1.4;
+    outline: none;
+}
+.scene-field textarea {
+    resize: vertical;
+}
+.scene-field input:focus,
+.scene-field select:focus,
+.scene-field textarea:focus {
+    border-color: var(--accent-color);
+}
+.scene-colors {
+    display: flex;
+    gap: 10px;
+}
+.scene-colors .scene-field {
+    flex: 1;
+    align-items: center;
+}
+.scene-colors input[type="color"] {
+    width: 100%;
+    height: 34px;
+    padding: 3px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-card);
+    cursor: pointer;
+}
+.scene-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.scene-btn {
+    padding: 8px 13px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 12px;
+    cursor: pointer;
+}
+.scene-btn.danger {
+    color: var(--danger-color);
+}
