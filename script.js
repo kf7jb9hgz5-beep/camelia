@@ -307,6 +307,7 @@ function updateCanvasCore() {
         rebindImageBlocks();
         ensureAllDialogueMarkersExist();
         refreshAllDialogueMarkers();
+        if (typeof refreshSceneBoxes === "function") refreshSceneBoxes(); // 문자 · 쪽지 · 편지 상자 (scene-box.js)
         // 대사 블록 위에 있는 위/아래 이동 버튼(.dlg-marker-controls)은 편집 편의용이라 실제
         // 저장/캔버스 결과물에는 나오면 안 되므로, 캔버스용 rawHTML을 만들 때는 항상 제외한다.
         stripStaleTypography(els.editor);
@@ -1395,31 +1396,69 @@ function restoreBackgroundBlurAfterCapture() {
 }
 
 // ---- 본문창 위 버튼들이 쓰는 선택 영역 ----
-// 아이폰은 고르기 칸(형광펜 · 정렬 · 폰트 · 크기)을 열면 본문 선택이 풀릴 수 있어서, 칸을 누르는 순간의 선택을 기억해 둔다.
+// 아이폰은 버튼이나 고르기 칸을 누르는 순간 본문 선택이 풀릴 수 있다 (대사 블록 속 글자는 특히 잘 풀린다).
+// 그래서 마지막으로 드래그한 선택을 기억해 두고, 버튼을 누른 순간 막 풀렸으면 그걸 되살린다.
+const SELECTION_GRACE_MS = 700;
 let toolbarSavedRange = null;
+let lastEditorSelection = null; // { range, lostAt }
+let tappedDialogueId = null;    // 드래그 없이 톡 누른 대사 → 버튼을 누르면 그 대사 전체에 적용한다
+
 function currentEditorRange() {
     const selection = window.getSelection();
     if (!els.editor || !selection || !selection.rangeCount) return null;
     const range = selection.getRangeAt(0);
     return els.editor.contains(range.commonAncestorContainer) ? range : null;
 }
-["selHighlight", "selAlign", "selFontFamily", "selFontSize"].forEach((id) => {
-    ["pointerdown", "focus"].forEach((evt) => document.getElementById(id)?.addEventListener(evt, () => {
-        const range = currentEditorRange();
-        if (range) toolbarSavedRange = range.cloneRange();
-        else if (evt === "pointerdown") toolbarSavedRange = null;
-    }));
+document.addEventListener("selectionchange", () => {
+    const range = currentEditorRange();
+    if (range && !range.collapsed) lastEditorSelection = { range: range.cloneRange(), lostAt: 0 };
+    else if (lastEditorSelection && !lastEditorSelection.lostAt) lastEditorSelection.lostAt = performance.now();
 });
+document.querySelector(".editor-toolbar")?.addEventListener("pointerdown", () => {
+    const range = currentEditorRange();
+    const last = lastEditorSelection;
+    if (range && !range.collapsed) toolbarSavedRange = range.cloneRange();
+    else if (last && !last.range.collapsed && (!last.lostAt || performance.now() - last.lostAt < SELECTION_GRACE_MS)) toolbarSavedRange = last.range.cloneRange();
+    else toolbarSavedRange = range ? range.cloneRange() : null;
+}, true);
+
+function setTappedDialogue(lineId) {
+    tappedDialogueId = lineId || null;
+    let style = document.getElementById("tappedDialogueStyle");
+    if (!style) {
+        style = document.createElement("style");
+        style.id = "tappedDialogueStyle";
+        document.head.appendChild(style);
+    }
+    // 블록에 클래스를 붙이면 되돌리기 기록 · 캔버스에 섞이므로 규칙만 바꾼다
+    style.textContent = tappedDialogueId ? `#textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content{outline:1.5px dashed var(--accent-color);outline-offset:3px;border-radius:4px;}` : "";
+}
+els.editor.addEventListener("click", (e) => {
+    const range = currentEditorRange();
+    const content = e.target.closest?.(".dlg-marker-content");
+    setTappedDialogue(content && (!range || range.collapsed) ? content.closest(".dlg-editor-marker").dataset.lineId : null);
+});
+els.editor.addEventListener("input", () => setTappedDialogue(null));
+
 // 본문에 선택(또는 커서)이 없으면 안내하고 null을 돌려준다
 function requireEditorRange(message) {
     let range = currentEditorRange();
-    if ((!range || range.collapsed) && toolbarSavedRange && els.editor.contains(toolbarSavedRange.commonAncestorContainer)) {
+    const use = (next) => {
         const selection = window.getSelection();
         selection.removeAllRanges();
-        selection.addRange(toolbarSavedRange);
+        selection.addRange(next);
         range = currentEditorRange();
-    }
+    };
+    if ((!range || range.collapsed) && toolbarSavedRange && els.editor.contains(toolbarSavedRange.commonAncestorContainer)) use(toolbarSavedRange);
     toolbarSavedRange = null;
+    if (tappedDialogueId && (!range || range.collapsed)) {
+        const content = els.editor.querySelector(`.dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content`);
+        if (content) {
+            const all = document.createRange();
+            all.selectNodeContents(content);
+            use(all);
+        }
+    }
     if (!range) showToast(message || "먼저 본문에서 글자를 드래그해 선택해 주세요.");
     return range;
 }
@@ -1531,8 +1570,8 @@ function applyInvertToSelection() {
 }
 
 document.getElementById("btnInvertHighlight").addEventListener("click", () => {
-    const range = currentEditorRange();
-    if (range && !range.collapsed && !invertDialogueText(range)) return;
+    const range = requireEditorRange();
+    if (!range || (!range.collapsed && !invertDialogueText(range))) return;
     if (applyInvertToSelection()) updateCanvas();
     else showToast("먼저 본문에서 글자를 드래그해 선택해 주세요.");
 });

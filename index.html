@@ -11,7 +11,7 @@
             href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Gothic:wght@400;700&family=Gowun+Dodum&display=swap"
             rel="stylesheet" />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-        <link rel="stylesheet" href="style.css?v=106" />
+        <link rel="stylesheet" href="style.css?v=107" />
         <!-- 다크모드(보라): 화면이 그려지기 전에 먼저 적용해서 화면이 번쩍이지 않게 한다.
              직접 고른 적이 없으면 휴대폰/PC의 다크모드 설정을 따른다. -->
         <script>try { var t = localStorage.getItem("cameliaTheme"); var dark = (t === "dark" || t === "violet" || t === "night") || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); if (dark) document.documentElement.classList.add("theme-violet"); } catch (e) {}</script>
@@ -61,6 +61,7 @@
                         <button id="btnBoxQuote" class="btn-box-quote" title="박스로 감싸 인용 강조">박스인용</button>
                         <button id="btnInsertDivider" title="구분용 가로선 삽입">가로선</button>
                         <button id="btnInsertFootnote" title="각주 삽입 (본문에 작게 번호가 붙고, 캔버스 맨 아래에 내용이 나와요)">각주</button>
+                        <button id="btnSceneBox" title="알림 · 문자 · 메모 · 편지 · 봉투 · 통신문 · 이메일 상자 넣기">상자</button>
                         <button id="btnInsertHtmlBlock" title="직접 작성한 HTML 코드를 본문에 블록으로 삽입">HTML</button>
                         <select id="selAlign" class="toolbar-select" title="선택한 문단만 정렬 변경 (전체 정렬과 별개)">
                             <option value="" disabled selected>정렬</option>
@@ -120,6 +121,15 @@
                         <input type="file" id="imageInsertInput" accept="image/*" style="display: none" />
                         <button id="btnClearAll" title="본문 내용 전체 삭제" class="text-danger">전체 지우기</button>
                     </div>
+                </div>
+                <div class="scene-panel" id="sceneBoxPanel" hidden>
+                    <div class="scene-panel-head">
+                        <span>본문 상자</span>
+                        <button type="button" id="btnSceneBoxClose" aria-label="닫기">✕</button>
+                    </div>
+                    <div class="scene-types" id="sceneBoxTypes"></div>
+                    <div class="scene-hint" id="sceneBoxHint">모양을 누르면 본문의 커서 자리에 들어가요. 글을 선택하고 누르면 그 글이 상자 안으로 들어가요.</div>
+                    <div class="scene-form" id="sceneBoxForm" hidden></div>
                 </div>
                 <div class="editor-scroll-x" id="editorScrollX">
                     <div id="textEditor" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-gramm="false"></div>
@@ -1256,11 +1266,12 @@
 
         <div class="toast" id="toast"></div>
 
-        <script src="dialogue-format.js?v=1"></script>
+        <script src="dialogue-format.js?v=2"></script>
         <script src="presets.js?v=64"></script>
-        <script src="script.js?v=113"></script>
+        <script src="script.js?v=114"></script>
+        <script src="scene-box.js?v=1"></script>
         <script src="bg-library.js?v=1"></script>
-        <script src="pages.js?v=2"></script>
+        <script src="pages.js?v=3"></script>
         <script src="dialogue-import.js?v=5"></script>
     </body>
 </html>

@@ -28,7 +28,7 @@ function isBlankPageBlock(el) {
 
 // 줄 단위로 나눠도 모양이 깨지지 않는 것만 (사진 · 템플릿 · 대사 블록은 통째로 둔다)
 function isSplittablePageBlock(el) {
-    return !el.matches(".hr-divider, .template-block, .editor-image-block, .dlg-editor-marker") && !el.querySelector("img, .template-block, .editor-image-block");
+    return !el.matches(".hr-divider, .template-block, .editor-image-block, .dlg-editor-marker, .scene-box") && !el.querySelector("img, .template-block, .editor-image-block");
 }
 
 // el의 앞부분을 room(px) 안에 들어가는 줄까지 떼어 내 el 바로 앞에 넣고 돌려준다. 한 줄도 안 들어가면 null.
