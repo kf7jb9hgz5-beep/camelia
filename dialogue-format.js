@@ -174,6 +174,7 @@ function selectDialogueText(first, last) {
     };
     const a = locate(first, first.s, false);
     const b = locate(last, last.e, true);
+    window.dialogueSelectedByCodeAt = performance.now();
     if (a && b) window.getSelection().setBaseAndExtent(a[0], a[1], b[0], b[1]);
 }
 
@@ -191,7 +192,7 @@ function commitDialogueFormat(picks) {
 function noDialogueText(range) {
     const marker = markerOf(range.startContainer);
     if (!marker || marker !== markerOf(range.endContainer)) return false;
-    showToast("대사를 톡 누른 뒤, 일부만 바꾸려면 그 글자 위를 쓸어 주세요.");
+    showToast("대사를 톡 누르거나, 바꿀 글자만 선택해 주세요.");
     return true;
 }
 

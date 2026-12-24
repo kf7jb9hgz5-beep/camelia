@@ -1,18 +1,29 @@
 // ==========================================================================
-// 휴대폰에서 대사 글자 일부만 고르기
+// 대사 글자 고르기
 //
-// 대사 블록은 본문창 안의 "편집 불가" 칸이라, 아이폰에서는 길게 눌러도 글자 일부가 선택되지 않는다.
-// 그래서 브라우저 선택을 쓰지 않고 직접 고른다. (마우스는 원래대로 드래그하면 된다)
-//   톡 누르기 → 대사 전체   ·   그 위를 손가락으로 쓸기 → 쓴 만큼만
-//   전체가 골라진 상태에서 낱말 톡 → 그 낱말만, 이어서 다른 낱말 톡 → 거기까지
-// 고른 구간은 script.js의 requireEditorRange가 getPickedDialogueRange로 읽어 간다.
+// 대사 블록은 "편집 불가" 칸이라 아이폰에서 글자 일부가 선택되지 않았다. 그래서 글자 칸(.dlg-marker-content)만 편집 가능으로 두어
+// 본문처럼 톡톡 · 꾹 눌러 드래그로 선택하게 하고, 여기서 실제로 고쳐지는 것을 막는다. (글은 대사 탭에서 고친다)
+// 브라우저 선택 없이도 고를 수 있다:
+//   톡 → 대사 전체   ·   전체가 골라진 상태에서 낱말 톡 → 그 낱말, 다른 낱말 톡 → 거기까지   ·   옆으로 쓸기 → 쓴 만큼
+// 고른 구간은 script.js의 requireEditorRange가 getPickedDialogueRange로 읽어 간다. 브라우저 선택과 겹치면 나중 것이 이긴다.
 // ==========================================================================
 (function setupDialoguePick() {
     const editor = els.editor;
     let pick = null;      // { s, e, word }  블록 안 대사 글자를 이어 붙였을 때 s~e번째. word: 낱말 하나만 고른 상태
     let drag = null;      // { id, chars, from, moved }
     let lastTouchAt = 0;  // 손가락으로 누른 클릭인지 구별
+    let nativeAt = -Infinity; // 브라우저 선택으로 대사 글자를 고른 때
     let hints = 0;
+
+    // ---- 대사 글자 칸은 선택만 되고 고쳐지지 않게 ----
+    const insideOne = (range) => range && markerOf(range.startContainer) && markerOf(range.startContainer) === markerOf(range.endContainer);
+    ["beforeinput", "paste", "cut", "drop", "keydown"].forEach((type) => editor.addEventListener(type, (e) => {
+        if (type === "keydown" && e.key !== "Enter") return;
+        if (type === "drop" ? !markerOf(e.target) : !insideOne(currentEditorRange())) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (type !== "keydown") showToast("대사 글은 [대사] 탭의 목록에서 고칠 수 있어요.");
+    }, true));
 
     const contentOf = (id) => id && editor.querySelector(`.dlg-editor-marker[data-line-id="${id}"] .dlg-marker-content`);
 
@@ -89,6 +100,9 @@
 
     function setPick(next) {
         pick = next;
+        const range = next && currentEditorRange();
+        if (range && !range.collapsed) window.getSelection().removeAllRanges();
+        if (next) lastEditorSelection = null;
         paint();
     }
 
@@ -108,13 +122,14 @@
     editor.addEventListener("pointerdown", (e) => {
         lastTouchAt = e.pointerType === "mouse" ? 0 : performance.now();
         const content = lastTouchAt && e.isPrimary && tappedDialogueId && e.target.closest?.(".dlg-marker-content");
-        drag = content && content === contentOf(tappedDialogueId) ? { id: e.pointerId, chars: charsOf(content), x: e.clientX, y: e.clientY, moved: false } : null;
+        drag = content && content === contentOf(tappedDialogueId) ? { id: e.pointerId, chars: charsOf(content), x: e.clientX, y: e.clientY, at: performance.now(), moved: false } : null;
     });
     // 세로로 밀면 본문이 스크롤되고(touch-action: pan-y), 가로로 밀기 시작하면 글자를 고른다
     editor.addEventListener("pointermove", (e) => {
         if (!drag || e.pointerId !== drag.id || !drag.chars.length) return;
         if (!drag.moved) {
             if (Math.abs(e.clientX - drag.x) < 6 && Math.abs(e.clientY - drag.y) < 6) return;
+            if (performance.now() - drag.at > 350) { drag = null; return; } // 꾹 누른 뒤 끄는 것은 브라우저 선택이다
             drag.moved = true;
             drag.from = charAt(drag.chars, drag.x, drag.y).index;
         }
@@ -134,10 +149,14 @@
             return;
         }
         if (drag && drag.moved) return;
+        if (performance.now() - nativeAt < 600) return; // 톡톡 · 꾹 눌러 방금 선택했다
         const id = content ? content.closest(".dlg-editor-marker").dataset.lineId : null;
         if (!id || id !== tappedDialogueId) {
+            const range = currentEditorRange();
+            if (id && range && !range.collapsed) window.getSelection().removeAllRanges();
+            if (id) lastEditorSelection = null;
             setTappedDialogue(id);
-            if (id && hints++ < 2) showToast("대사 전체를 골랐어요. 일부만 고르려면 그 글자 위를 손가락으로 쓸어 주세요.");
+            if (id && hints++ < 2) showToast("대사 전체를 골랐어요. 일부만 고르려면 본문처럼 톡톡 누르거나 꾹 눌러 드래그하세요.");
             return;
         }
         const chars = charsOf(content);
@@ -148,9 +167,11 @@
         else setPick({ s: word.s, e: word.e, word: true });
     });
 
-    // 대사 밖까지 새로 선택하면(전체 선택 등) 골라 둔 대사는 푼다
+    // 브라우저 선택으로 새로 고르면 눌러서 골라 둔 것은 푼다
     document.addEventListener("selectionchange", () => {
-        const range = tappedDialogueId && currentEditorRange();
-        if (range && !range.collapsed && !contentOf(tappedDialogueId)?.contains(range.commonAncestorContainer)) setTappedDialogue(null);
+        const range = currentEditorRange();
+        if (!range || range.collapsed || performance.now() - (window.dialogueSelectedByCodeAt || -1000) < 80) return;
+        if (insideOne(range)) nativeAt = performance.now();
+        if (tappedDialogueId && !(drag && drag.moved)) setTappedDialogue(null);
     });
 })();
