@@ -150,16 +150,6 @@
       <default><![CDATA[]]></default>
     </variable>
   </variablegroup>
-  <variablegroup name="링크 화면">
-    <variable>
-      <name>link-look</name>
-      <label><![CDATA[모양]]></label>
-      <description><![CDATA[Link 버튼을 눌렀을 때 나오는 화면]]></description>
-      <type>SELECT</type>
-      <option><![CDATA[[{"name":"wire","label":"1. 회로도","value":"wire"},{"name":"plan","label":"2. 전시 도면","value":"plan"},{"name":"paper","label":"3. 문구류","value":"paper"}]]]></option>
-      <default><![CDATA[wire]]></default>
-    </variable>
-  </variablegroup>
   <variablegroup name="링크 모음 1">
     <variable>
       <name>l1-label</name>
