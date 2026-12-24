@@ -57,6 +57,7 @@ function getPresetSnapshot() {
         fontSelect: els.fontSelect.value,
         dialogueMode: document.getElementById("dialogueMode")?.value,
         dlgScene: document.getElementById("dlgScene")?.value,
+        dlgSceneColors: document.getElementById("dlgSceneColors")?.value,
         dlgNameSuffix: els.dlgNameSuffix?.value,
         dlgQuoteStyle: els.dlgQuoteStyle?.value,
         dlgShowAvatar: els.dlgShowAvatar?.checked,
@@ -172,7 +173,7 @@ function applyPresetSnapshot(data) {
             modeGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.value === data.dialogueMode));
         }
     }
-    { const el = document.getElementById("dlgScene"); if (el && data.dlgScene != null) el.value = data.dlgScene; }
+    ["dlgScene", "dlgSceneColors"].forEach((id) => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
     if (els.dlgNameSuffix) els.dlgNameSuffix.value = data.dlgNameSuffix ?? els.dlgNameSuffix.value;
     if (els.dlgQuoteStyle) els.dlgQuoteStyle.value = data.dlgQuoteStyle ?? els.dlgQuoteStyle.value;
     if (els.dlgShowAvatar) els.dlgShowAvatar.checked = data.dlgShowAvatar ?? els.dlgShowAvatar.checked;
