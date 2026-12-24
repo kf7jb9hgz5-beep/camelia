@@ -1,217 +1,186 @@
-/* 스킨 스크립트 */
 (function () {
-  var NEW_DAYS = 7; // 이 날짜 안에 쓴 글에 new 표시가 붙어요
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var text = function (el) { return el ? el.textContent.trim() : ''; };
-  var isHome = document.body.id === 'tt-body-index';
+  var narrow = window.matchMedia('(max-width: 760px)');
+  var list = $('#list'), items;
 
-  /* ---------- 모바일 목록 열기 ---------- */
-  var toggle = $('#sideToggle');
-  if (toggle) toggle.addEventListener('click', function () {
-    var open = document.body.classList.toggle('side-open');
-    toggle.setAttribute('aria-expanded', open);
-    toggle.textContent = open ? '닫기' : '목록';
+  // 목록이 두 벌로 나오는 설정이면 한 벌만 남김
+  if (list && $('.from-article', list)) $$('.from-list', list).forEach(function (n) { n.remove(); });
+  items = list ? $$('.item', list) : [];
+  // 사진이 없는 글은 제목이 곧 그림
+  items.forEach(function (it) {
+    var ph = $('.ph', it);
+    if (!$('img', ph)) { ph.classList.add('word'); ph.textContent = text($('b', it)); }
   });
 
-  /* ---------- 카테고리를 카세트 트랙리스트로 (A1, A2 … B1, B2) ----------
-     하위 카테고리가 있으면 그 카테고리가 한 면, 없는 것끼리는 모아서 한 면 */
-  (function () {
-    var box = $('#tracks');
-    var top = box && $('ul.category_list', box);
-    if (!top) return;
-    var side = -1, out = document.createDocumentFragment(), loose = null;
-    var here = decodeURIComponent(location.pathname).replace(/\/$/, '');
-
-    function newSide() {
-      side++;
-      var ol = document.createElement('ol');
-      ol.className = 'side-list';
-      out.appendChild(ol);
-      return ol;
-    }
-    function row(ol, a, label) {
-      var li = document.createElement('li');
-      var cnt = $('.c_cnt', a), link = document.createElement('a');
-      var count = text(cnt).replace(/[()]/g, '');
-      var name = a.cloneNode(true);
-      $$('.c_cnt, img', name).forEach(function (n) { n.remove(); });
-      link.href = a.getAttribute('href');
-      [['b', label], ['span', text(name)], ['i', count]].forEach(function (p) {
-        var e = document.createElement(p[0]); e.textContent = p[1]; link.appendChild(e);
-      });
-      if (here !== '' && decodeURIComponent(link.pathname).replace(/\/$/, '') === here) link.setAttribute('aria-current', 'page');
-      li.appendChild(link); ol.appendChild(li);
-    }
-    var letter = function () { return String.fromCharCode(65 + side % 26); };
-
-    var all = $('a.link_tit', box);
-    $$(':scope > li', top).forEach(function (li) {
-      var a = $(':scope > a', li), subs = $$(':scope ul a', li);
-      if (!a) return;
-      if (subs.length) {
-        loose = null;
-        var ol = newSide();
-        row(ol, a, letter());
-        subs.forEach(function (s, i) { row(ol, s, letter() + (i + 1)); });
-      } else {
-        if (!loose || loose.children.length >= 6) loose = newSide();
-        row(loose, a, letter() + (loose.children.length + 1));
-      }
+  /* ---------- 글자를 세로로 길게 늘이기 ---------- */
+  function fit() {
+    // 홈 이름: 화면 폭에 꽉 차게
+    $$('.fit > span').forEach(function (s) {
+      s.style.transform = 'none';
+      var box = s.parentNode.getBoundingClientRect().width, w = s.offsetWidth;
+      s.style.transform = 'scaleX(' + Math.min(box / w, 2) + ')';
     });
-    box.textContent = '';
-    if (all) {
-      var ol = document.createElement('ol'); ol.className = 'side-all';
-      row(ol, all, ''); box.appendChild(ol);
-    }
-    box.appendChild(out);
+    // 제목: 세로로만 늘리고, 늘어난 만큼 아래를 비움
+    $$('.title > span, .head > span, .next > span').forEach(function (s) {
+      var k = 1.75;
+      s.style.transform = 'scaleY(' + k + ')';
+      s.style.marginBottom = s.offsetHeight * (k - 1) + 'px';
+    });
+  }
+
+  /* ---------- 카테고리: 이름만 남겨 줄 세우기 ---------- */
+  (function () {
+    var box = $('.cats');
+    if (!box || !$('a', box)) return;
+    var ul = document.createElement('ul');
+    $$('a', box).forEach(function (a) {
+      var c = text($('.c_cnt', a)).replace(/[()]/g, ''), n = a.cloneNode(true), li = document.createElement('li'), l = document.createElement('a');
+      $$('.c_cnt, img', n).forEach(function (x) { x.remove(); });
+      l.href = a.getAttribute('href'); l.textContent = text(n);
+      if (c) { var s = document.createElement('sup'); s.textContent = c; l.appendChild(s); }
+      if (a.closest('ul ul ul')) li.className = 'sub';
+      li.appendChild(l); ul.appendChild(li);
+    });
+    box.textContent = ''; box.appendChild(ul);
   })();
 
-  /* ---------- 목록 제목을 한 글자씩 넓게 펼치기 ---------- */
-  $$('.spread').forEach(function (h) {
-    var t = text(h);
-    if (t.length < 4 || t.length > 14) return;
-    h.setAttribute('aria-label', t);
-    h.textContent = '';
-    Array.from(t).forEach(function (c) {
-      var s = document.createElement('span'); s.textContent = c; s.setAttribute('aria-hidden', 'true'); h.appendChild(s);
+  /* ---------- 홈 ---------- */
+  var home = $('#home');
+  if (document.body.id === 'tt-body-index' && home) {
+    document.body.classList.add('is-home');
+    home.hidden = false;
+
+    // [가로%, 세로%, 폭vw] 사진이 내려앉을 자리
+    var wide = [[59, 17, 14], [70.5, 36, 8.5], [77, 47.5, 9.5], [84.5, 39, 6.5], [7, 40, 10], [15.5, 55.5, 6.5], [4.5, 63, 7.5], [47.5, 63, 9], [55, 75, 6.5], [80, 68, 11.5], [31, 30, 5.5], [27, 76, 8], [88, 22, 6], [72, 80, 5]];
+    var tall = [[52, 20, 34], [70, 33, 22], [5, 27, 24], [22, 36, 18], [60, 49, 20], [74, 57, 24], [8, 54, 28], [28, 66, 20], [48, 72, 30], [4, 75, 20], [78, 78, 18], [40, 44, 14], [80, 24, 15], [24, 84, 18]];
+    var tilt = [0, 0, -4, 0, 3, 0, 0, -2, 0, 5, 0, 0, 0, -6];
+    var layer = { cat: $('#cat'), post: $('#post'), me: $('#me') };
+    var spot = {};
+
+    items.forEach(function (it, i) {
+      it.classList.add('bit', 'w' + i % 5);
+      it.style.setProperty('--d', i * 38 + 'ms');
+      layer.post.appendChild(it);
     });
-    h.classList.add('is-spread');
-  });
+    var paging = $('.paging'); if (paging) layer.post.appendChild(paging);
+    var cats = $('.cats'); if (cats) layer.cat.appendChild(cats);
+    $$('.cats li').forEach(function (li, i) { li.classList.add('bit'); li.style.setProperty('--d', i * 28 + 'ms'); });
+    ['.about', '.search', '.notices', '.count'].forEach(function (c, i) {
+      var n = $('.parts ' + c); if (!n) return;
+      n.classList.add('bit'); n.style.setProperty('--d', i * 60 + 'ms'); layer.me.appendChild(n);
+    });
 
-  /* ---------- 썸네일 ---------- */
-  var list = $('#list');
-  if (list && $('.from-article', list)) $$('.from-list', list).forEach(function (n) { n.remove(); });
-  var strips = list ? $$(':scope > .strip', list) : [];
-
-  function info(strip) {
-    var g = function (c) { return text($('.strip-info .' + c, strip)); };
-    var img = $('img', strip);
-    return {
-      href: $('.strip-link', strip).getAttribute('href'), title: text($('.strip-title', strip)),
-      cat: g('i-cat'), date: g('i-date'), rp: g('i-rp').replace(/\D/g, ''), sum: g('i-sum'), img: img ? img.currentSrc || img.src : ''
+    var place = function () {
+      var slots = narrow.matches ? tall : wide;
+      items.forEach(function (it, i) {
+        if (it.dataset.moved) return;
+        var p = slots[i % slots.length], lap = Math.floor(i / slots.length) * 5;
+        it.style.left = p[0] + lap + '%'; it.style.top = p[1] - lap + '%'; it.style.width = p[2] + 'vw';
+        it.style.setProperty('--r', tilt[i % tilt.length] + 'deg');
+      });
+      // 닫혀 있을 때 숨어드는 곳은 눌렀던 눈
+      Object.keys(layer).forEach(function (k) {
+        var r = spot[k].getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        $$('.bit', layer[k]).forEach(function (b) {
+          var l = b.offsetLeft, t = b.offsetTop, o = b.offsetParent;
+          while (o && o !== home) { l += o.offsetLeft; t += o.offsetTop; o = o.offsetParent; }
+          b.style.setProperty('--x', x - l - b.offsetWidth / 2 + 'px'); b.style.setProperty('--y', y - t - b.offsetHeight / 2 + 'px');
+        });
+      });
     };
-  }
 
-  strips.forEach(function (s) {
-    var m = info(s).date.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-    var age = m ? (Date.now() - new Date(+m[1], m[2] - 1, +m[3])) / 864e5 : /^\d{1,2}:\d{2}/.test(info(s).date) ? 0 : 99;
-    if (age > NEW_DAYS) return;
-    var b = document.createElement('span'); b.className = 'strip-new'; b.textContent = 'new';
-    $('.strip-link', s).appendChild(b);
-  });
-
-  /* ---------- 미리보기 창 ---------- */
-  var peek = $('#peek'), current = null;
-  function hide() {
-    if (peek) peek.hidden = true;
-    current = null;
-    strips.forEach(function (s) { s.classList.remove('on'); });
-  }
-  function open(s) {
-    if (current === s || !peek) return;
-    hide(); current = s;
-    strips.forEach(function (o) { o.classList.toggle('on', o === s); });
-    var d = info(s);
-    $('.peek-cat', peek).textContent = d.cat || '분류 없음';
-    $('.peek-title', peek).textContent = d.title;
-    $('.peek-date', peek).textContent = d.date;
-    $('.peek-go', peek).href = d.href;
-    $('.peek-sum', peek).textContent = d.sum;
-    $('.peek-rp', peek).textContent = '댓글 ' + (d.rp || 0) + '개';
-    peek.hidden = false;
-    var w = peek.offsetWidth, h = peek.offsetHeight, x, y;
-    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    // 썸네일 옆에 걸치게, 자리가 없으면 왼쪽으로
-    var r = $('.strip-pic', s).getBoundingClientRect();
-    x = r.left + r.width * .62; y = r.top + 28;
-    if (x + w > vw - 16) x = r.right - r.width * .62 - w;
-    x = Math.max(16, Math.min(x, vw - w - 16));
-    y = Math.max(16, Math.min(y, vh - h - 16));
-    peek.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
-  }
-  strips.forEach(function (s) {
-    var a = $('.strip-link', s), touch = false;
-    s.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(s); });
-    s.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
-    a.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
-    a.addEventListener('focus', function () { if (!touch) open(s); });
-    a.addEventListener('blur', function () { if (!touch) hide(); });
-    // 터치: 첫 탭은 미리보기, 한 번 더 누르면 글로 이동
-    a.addEventListener('click', function (e) { if (touch && current !== s) { e.preventDefault(); open(s); } });
-  });
-  document.addEventListener('click', function (e) { if (current && !e.target.closest('.strip, .peek')) hide(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
-  window.addEventListener('scroll', function () { if (current) hide(); }, { passive: true });
-
-  /* ---------- 홈: 그림 속 물건을 누르면 창이 뜨고, 다시 누르면 사라짐 ---------- */
-  var scene = $('#scene');
-  if (isHome && scene) {
-    document.body.classList.add('has-scene');
-    scene.hidden = false;
-    // 사이드바와 글 목록을 각자의 창 안으로 옮김
-    [['.tape', 'category'], ['.search', 'search'], ['.notices', 'notice'], ['.menu', 'menu'], ['.count', 'menu'], ['#list', 'list'], ['.paging', 'list']].forEach(function (p) {
-      var n = $('.wrap ' + p[0]); if (n) $('#win-' + p[1] + ' .win-in').appendChild(n);
-    });
-    var top = 10, small = window.matchMedia('(max-width: 820px)'), tip = $('#tip');
-    var button = function (k) { return $('.hot[data-win="' + k + '"]'); };
     var set = function (k, on) {
-      var w = $('#win-' + k), b = button(k);
-      if (on && small.matches) $$('.win').forEach(function (o) { if (o !== w && !o.hidden) set(o.id.slice(4), false); });
-      hide(); tip.hidden = true;
-      w.hidden = !on; b.setAttribute('aria-expanded', on);
-      if (on) { w.style.left = w.style.top = ''; w.style.zIndex = ++top; }
+      if (on && narrow.matches) Object.keys(layer).forEach(function (o) { if (o !== k) set(o, false); });
+      layer[k].classList.toggle('open', on);
+      layer[k].inert = !on;
+      spot[k].setAttribute('aria-expanded', on);
+      if (!on) quiet();
     };
-    $$('.hot').forEach(function (b) {
-      var k = b.dataset.win;
-      b.addEventListener('click', function () { set(k, $('#win-' + k).hidden); });
-      b.addEventListener('pointermove', function (e) {
-        if (e.pointerType !== 'mouse') return;
-        tip.textContent = b.dataset.name; tip.hidden = false;
-        tip.style.transform = 'translate(' + (e.clientX + 16) + 'px,' + (e.clientY + 18) + 'px)';
+
+    $$('.spot').forEach(function (b) {
+      var at = (b.dataset.at || '50,50').split(','), k = b.dataset.open;
+      b.style.left = parseFloat(at[0]) + '%'; b.style.top = parseFloat(at[1]) + '%';
+      spot[k] = b; layer[k].inert = true;
+      b.addEventListener('click', function () { set(k, !layer[k].classList.contains('open')); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') Object.keys(layer).forEach(function (k) { set(k, false); }); });
+
+    // 사진에 닿으면 나머지는 흐려지고, 아래 괄호 안에 글 정보가 뜸
+    var say = $('#say');
+    var tell = function (it) {
+      items.forEach(function (o) { o.classList.toggle('on', o === it); });
+      home.classList.add('looking');
+      say.textContent = '';
+      [['b', text($('b', it))], ['span', text($('.sum', it))], ['i', text($('.row span', it)) + '  ' + text($('time', it))]].forEach(function (p) {
+        var e = document.createElement(p[0]); e.textContent = p[1]; say.appendChild(e);
       });
-      b.addEventListener('pointerleave', function () { tip.hidden = true; });
-    });
-    $$('.win').forEach(function (w) {
-      var k = w.id.slice(4), bar = $('.bar', w);
-      $('.win-x', w).addEventListener('click', function () { set(k, false); button(k).focus({ preventScroll: true }); });
-      w.addEventListener('pointerdown', function () { w.style.zIndex = ++top; });
-      // 제목 줄을 잡고 창 옮기기
-      bar.addEventListener('pointerdown', function (e) {
-        if (e.target.closest('button')) return;
-        var r = w.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-        hide(); bar.setPointerCapture(e.pointerId);
-        var move = function (m) {
-          w.style.left = Math.max(60 - r.width, Math.min(m.clientX - dx, innerWidth - 60)) + 'px';
-          w.style.top = Math.max(0, Math.min(m.clientY - dy, innerHeight - 40)) + 'px';
-        };
-        var stop = function () { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', stop); bar.removeEventListener('pointercancel', stop); };
-        bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', stop); bar.addEventListener('pointercancel', stop);
+    };
+    var quiet = function () { home.classList.remove('looking'); items.forEach(function (o) { o.classList.remove('on'); }); };
+
+    var top = 5;
+    items.forEach(function (it) {
+      var touch = false, drag = null, moved = false;
+      it.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && !drag) tell(it); });
+      it.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !drag) quiet(); });
+      it.addEventListener('focusin', function () { if (!touch) tell(it); });
+      it.addEventListener('focusout', quiet);
+      it.addEventListener('dragstart', function (e) { e.preventDefault(); });
+      // 끌어서 마음대로 다시 놓기
+      it.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        touch = e.pointerType !== 'mouse'; moved = false; it.style.zIndex = ++top;
+        drag = { x: e.clientX, y: e.clientY, l: it.offsetLeft, t: it.offsetTop, id: e.pointerId };
+      });
+      it.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!moved && Math.hypot(dx, dy) < 6) return;
+        if (!moved) { moved = true; it.setPointerCapture(drag.id); it.classList.add('drag'); it.dataset.moved = 1; }
+        it.style.left = drag.l + dx + 'px'; it.style.top = drag.t + dy + 'px';
+      });
+      var drop = function () { if (drag && moved) place(); drag = null; it.classList.remove('drag'); };
+      it.addEventListener('pointerup', drop); it.addEventListener('pointercancel', drop);
+      it.addEventListener('click', function (e) {
+        if (moved) { e.preventDefault(); moved = false; return; }
+        if (touch && !it.classList.contains('on')) { e.preventDefault(); tell(it); } // 터치: 첫 탭은 보기, 다음 탭은 들어가기
       });
     });
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape') return;
-      var o = $$('.win').filter(function (w) { return !w.hidden; }).sort(function (a, b) { return b.style.zIndex - a.style.zIndex; })[0];
-      if (o) { set(o.id.slice(4), false); button(o.id.slice(4)).focus({ preventScroll: true }); }
+    // 빈 곳을 누르면 미리보기부터, 그다음 열린 것들이 닫힘
+    home.addEventListener('click', function (e) {
+      if (e.target.closest('.spot, .bit, .paging, .name')) return;
+      if (home.classList.contains('looking')) quiet();
+      else Object.keys(layer).forEach(function (k) { set(k, false); });
     });
-    // 2쪽부터는 글을 보던 중이니 글 목록 창을 연 채로 시작
-    if (/[?&]page=([2-9]|\d\d)/.test(location.search)) set('list', true);
+
+    var ready = function () { fit(); place(); };
+    ready(); window.addEventListener('load', ready); window.addEventListener('resize', ready);
+    if (document.fonts) document.fonts.ready.then(ready);
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      home.classList.add('live');
+      if (/[?&]page=([2-9]|\d\d)/.test(location.search)) set('post', true);
+    }); });
+    return;
   }
 
-  /* ---------- 글: 목차 ---------- */
-  var body = $('#postBody'), toc = $('#toc');
-  if (body && toc) {
-    var heads = $$('h1, h2, h3', body).filter(function (h) { return text(h); });
-    if (heads.length > 1) {
-      var ol2 = document.createElement('ol');
-      heads.forEach(function (h, i) {
-        if (!h.id) h.id = 'h-' + (i + 1);
-        var li = document.createElement('li'), a = document.createElement('a');
-        a.href = '#' + h.id; a.textContent = text(h);
-        if (h.tagName === 'H3') li.className = 'sub';
-        li.appendChild(a); ol2.appendChild(li);
-      });
-      toc.appendChild(ol2); toc.hidden = false;
-    }
+  /* ---------- 목록: 왼쪽은 색인, 오른쪽은 쌓인 사진 더미 ---------- */
+  if (items.length) {
+    document.body.classList.add('is-index');
+    var R = [-7, 5, -3, 9, -11, 4, -5, 12, 2, -8], z = items.length;
+    items.forEach(function (it, i) {
+      var ph = $('.ph', it);
+      ph.style.setProperty('--r', R[i % R.length] + 'deg');
+      ph.style.setProperty('--px', (i * 37 % 60) - 26 + '%');
+      ph.style.setProperty('--py', (i * 53 % 74) - 38 + '%');
+      ph.style.zIndex = items.length - i;
+      var up = function () { ph.style.zIndex = ++z; items.forEach(function (o) { o.classList.toggle('on', o === it); }); };
+      $('.row', it).addEventListener('pointerenter', up);
+      $('.row', it).addEventListener('focus', up);
+      ph.addEventListener('pointerenter', function () { items.forEach(function (o) { o.classList.toggle('on', o === it); }); });
+    });
+    items[0].classList.add('on');
   }
+  fit(); window.addEventListener('resize', fit);
+  if (document.fonts) document.fonts.ready.then(fit);
 })();

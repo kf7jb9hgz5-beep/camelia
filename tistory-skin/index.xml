@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <skin>
   <information>
-    <name>흑백 핫핑크</name>
-    <version>3.0.0</version>
-    <description><![CDATA[카세트 트랙리스트 카테고리, 길쭉한 썸네일, 반투명 미리보기 창이 있는 흑백+핫핑크 스킨]]></description>
+    <name>stare</name>
+    <version>4.0.0</version>
+    <description><![CDATA[눈을 누르면 글이 쏟아지는 콜라주 포트폴리오 스킨]]></description>
     <license><![CDATA[개인 사용]]></license>
   </information>
   <default>
@@ -23,32 +23,48 @@
     <contentWidth>640</contentWidth>
   </default>
   <variables>
-    <variablegroup name="색과 배경">
+    <variablegroup name="홈 사진">
+      <variable>
+        <name>hero-image</name>
+        <label><![CDATA[큰 사진]]></label>
+        <type>IMAGE</type>
+        <option />
+        <default></default>
+        <description><![CDATA[비워 두면 고양이 사진이 나옵니다. 배경이 흰 사진이나 가장자리가 흐려지는 사진이 어울립니다.]]></description>
+      </variable>
+      <variable>
+        <name>spot-cat</name>
+        <label><![CDATA[카테고리 버튼 위치]]></label>
+        <type>STRING</type>
+        <option />
+        <default><![CDATA[38,38.5]]></default>
+        <description><![CDATA[사진 왼쪽 위에서부터 가로%,세로%]]></description>
+      </variable>
+      <variable>
+        <name>spot-post</name>
+        <label><![CDATA[글 버튼 위치]]></label>
+        <type>STRING</type>
+        <option />
+        <default><![CDATA[70.8,45.7]]></default>
+        <description><![CDATA[사진 왼쪽 위에서부터 가로%,세로%]]></description>
+      </variable>
+      <variable>
+        <name>spot-me</name>
+        <label><![CDATA[소개 버튼 위치]]></label>
+        <type>STRING</type>
+        <option />
+        <default><![CDATA[58.5,81]]></default>
+        <description><![CDATA[사진 왼쪽 위에서부터 가로%,세로%]]></description>
+      </variable>
+    </variablegroup>
+    <variablegroup name="색">
       <variable>
         <name>point-color</name>
         <label><![CDATA[포인트 컬러]]></label>
         <type>COLOR</type>
         <option />
         <default><![CDATA[#ff1493]]></default>
-        <description><![CDATA[메모지, 화살표, 링크에 쓰이는 색입니다. 밝은 색일수록 글자가 잘 보입니다.]]></description>
-      </variable>
-      <variable>
-        <name>bg-image</name>
-        <label><![CDATA[배경 이미지]]></label>
-        <type>IMAGE</type>
-        <option />
-        <default></default>
-        <description><![CDATA[비워 두면 가죽 사진이 나옵니다. 홈 그림에는 적용되지 않습니다.]]></description>
-      </variable>
-    </variablegroup>
-    <variablegroup name="카테고리 박스">
-      <variable>
-        <name>tape-image</name>
-        <label><![CDATA[카테고리 뒤에 비치는 사진]]></label>
-        <type>IMAGE</type>
-        <option />
-        <default></default>
-        <description><![CDATA[비워 두면 블로그 프로필 이미지를 씁니다. 자동으로 흑백 처리됩니다.]]></description>
+        <description><![CDATA[큰 글자와 강조에 쓰는 색]]></description>
       </variable>
     </variablegroup>
   </variables>
