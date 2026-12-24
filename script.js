@@ -2322,7 +2322,7 @@ function syncDialogueModeUI() {
     setText("dlgNameTitle", isNote ? "번호 · 프로필" : isBlock || isScene ? "이름" : "이름 · 프로필");
     setText("dlgTextTitle", isNote ? "대사" : "대사 · 번역");
     setText("dlgUseCharColorLabel", isNote ? "번호에 캐릭터 색 넣기" : "이름에 캐릭터 색 넣기");
-    if (isScene && typeof renderDialogueSceneForm === "function") renderDialogueSceneForm();
+    if (isScene && typeof renderDialogueSceneTypes === "function") renderDialogueSceneTypes();
     renderDialogueLineList();
     if (typeof updateCanvas === "function") updateCanvas();
 }
@@ -3173,12 +3173,12 @@ function renderDialogueLineList() {
         // 전체에서 이름(번호)을 껐으면 대사별 스위치는 소용이 없으므로 보이지 않는다
         if (document.getElementById(noteMode ? "dlgNoteShowNum" : "dlgShowName")?.checked) cell.appendChild(nameToggleRow);
 
-        // 상자 모드: 시간 · 날짜는 대사마다 따로 적을 수 있다 (비우면 위에서 정한 시간)
-        if (document.getElementById("dialogueMode")?.value === "scene" && typeof dialogueSceneTime === "function" && dialogueSceneTime() !== null) {
+        // 상자 모드: 시간 · 날짜 (비우면 안 보인다)
+        if (document.getElementById("dialogueMode")?.value === "scene" && typeof dialogueSceneHasTime === "function" && dialogueSceneHasTime()) {
             const timeInput = document.createElement("input");
             timeInput.type = "text";
             timeInput.className = "dlc-scene-time";
-            timeInput.placeholder = `이 대사의 시간 (비우면 ${dialogueSceneTime() || "표시 안 함"})`;
+            timeInput.placeholder = "시간 (선택)";
             timeInput.value = line.when || "";
             timeInput.addEventListener("input", () => {
                 line.when = timeInput.value;

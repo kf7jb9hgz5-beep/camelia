@@ -4092,14 +4092,6 @@ html.theme-violet .canvas-header {
 .dlg-scene-area {
     margin-top: 12px;
 }
-.scene-check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    font-size: 13px;
-    color: var(--text-main);
-}
 .dlc-scene-time {
     width: 100%;
     box-sizing: border-box;
