@@ -593,7 +593,8 @@
         dlgForm.querySelectorAll("input[data-key]").forEach((input) => {
             const { key } = input.dataset;
             if (input.value !== colors[key]) input.value = colors[key];
-            input.parentNode.firstChild.textContent = labels[key];
+            // 색 칸은 script.js가 동그라미로 한 번 더 감싸므로 바로 위 부모가 이름표를 가진 칸이 아닐 수 있다
+            input.closest(".scene-field").firstElementChild.textContent = labels[key];
         });
     }
     // 본문 글자색을 바꾸면 안 고른 색도 따라 바뀐다
