@@ -103,6 +103,27 @@
         return `rgb(${a.map((v, i) => Math.round(v * amount + b[i] * (1 - amount))).join(",")})`;
     }
 
+    // 줄 높이 lh인 첫 줄에서 글자가 실제로 시작하는 높이(px). 줄 위쪽 여백은 폰트 · 행간마다 달라서 재서 쓴다.
+    const inkCanvas = document.createElement("canvas").getContext("2d");
+    const baselines = new Map();
+    function inkTop(sample, font, size, weight, lh) {
+        inkCanvas.font = `${weight} 400px ${font}`; // 작은 크기로 재면 글자 높이가 정수로 올림되어 1px까지 틀린다
+        const m = inkCanvas.measureText(sample || "가");
+        const ink = m.actualBoundingBoxAscent * size / 400;
+        if (!(ink > 0)) return 0;
+        // 글자 밑선 위치는 브라우저마다 반올림이 달라서 화면 밖에 한 줄 놓고 잰다 (폰트가 늦게 뜨면 폭이 달라져 다시 잰다)
+        const key = [font, size, weight, lh, m.fontBoundingBoxAscent, inkCanvas.measureText("가A1").width].join("|");
+        if (!baselines.has(key)) {
+            const probe = document.createElement("div");
+            probe.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-family:${font};font-size:${size}px;font-weight:${weight};line-height:${lh}px;`;
+            probe.innerHTML = '가A<i style="display:inline-block;width:1px;height:0;"></i>';
+            document.body.appendChild(probe);
+            baselines.set(key, probe.lastChild.getBoundingClientRect().bottom - probe.getBoundingClientRect().top);
+            probe.remove();
+        }
+        return Math.max(0, Math.round((baselines.get(key) - ink) * 4) / 4);
+    }
+
     // extra: 대사를 상자로 그릴 때만 { html: 서식까지 입힌 대사, nameKey, nameColor, icon, align, lineHeight, spacing }
     function buildInner(d, extra = {}) {
         const size = num(d.size, TYPES[d.type].size, 8, 40);
@@ -119,8 +140,10 @@
         if (d.type === "alert") {
             const icon = extra.icon || `<div style="position:relative;flex:none;width:36px;height:36px;border-radius:10px;background-color:${line};"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path d="M12.500 10h11a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H16l-4 4v-4.100a4 4 0 0 1-3.500-3.900v-5a4 4 0 0 1 4-4z" fill="${paper}"/></svg></div>`;
             const head = has("who") || has("when") ? `<div style="display:flex;justify-content:space-between;"><div style="font-weight:700;">${esc("who")}</div><div style="font-size:${small}px;color:${soft};white-space:nowrap;margin-left:10px;">${esc("when")}</div></div>` : "";
-            // 사진 · 아이콘은 글이 길어져도 맨 위(이름 옆)에 둔다. 글이 사진보다 짧을 때만 글을 가운데로 맞춘다.
-            return `<div style="${base}display:flex;align-items:flex-start;background-color:${paper};border-radius:18px;padding:12px 15px;">${icon}<div style="flex:1;min-width:0;align-self:center;margin-left:12px;">${head}<div style="${text}">${body}</div></div></div>`;
+            // 사진 · 아이콘은 글이 길어져도 맨 위(이름 옆)에 두고, 사진 윗변을 첫 줄 글자의 윗변에 맞춘다.
+            const first = has("who") ? String(d.who) : (extra.html !== undefined ? extra.html.replace(/<[^>]*>/g, "") : String(d.text || "")).trim().slice(0, 12);
+            const drop = inkTop(first, d.font.replace(/"/g, "'"), size, has("who") ? 700 : 400, lh);
+            return `<div style="${base}display:flex;align-items:flex-start;background-color:${paper};border-radius:18px;padding:12px 15px;"><div class="scene-icon" style="position:relative;flex:none;margin-top:${drop}px;">${icon}</div><div style="flex:1;min-width:0;margin-left:12px;">${head}<div style="${text}">${body}</div></div></div>`;
         }
         if (d.type === "flip") {
             const bar = `height:${lh + 4}px;line-height:${lh + 4}px;padding:0 12px;display:flex;justify-content:space-between;white-space:nowrap;`;
