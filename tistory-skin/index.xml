@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<skin>
+  <information>
+    <name>camelia</name>
+    <version>1.0.0</version>
+    <description><![CDATA[카세트 트랙리스트 카테고리, 길쭉한 썸네일, 반투명 미리보기 창이 있는 흑백+핫핑크 스킨]]></description>
+    <license><![CDATA[개인 사용]]></license>
+  </information>
+  <default>
+    <recentEntries>5</recentEntries>
+    <recentComments>5</recentComments>
+    <recentTrackbacks>0</recentTrackbacks>
+    <itemsOnGuestbook>10</itemsOnGuestbook>
+    <tagsInCloud>60</tagsInCloud>
+    <sortInCloud>2</sortInCloud>
+    <expandComment>1</expandComment>
+    <expandTrackback>0</expandTrackback>
+    <lengthOfRecentNotice>40</lengthOfRecentNotice>
+    <lengthOfRecentEntry>40</lengthOfRecentEntry>
+    <lengthOfRecentComment>40</lengthOfRecentComment>
+    <showListOnCategory>2</showListOnCategory>
+    <showListOnArchive>2</showListOnArchive>
+    <contentWidth>640</contentWidth>
+  </default>
+  <variables>
+    <variablegroup name="색과 배경">
+      <variable>
+        <name>point-color</name>
+        <label><![CDATA[포인트 컬러]]></label>
+        <type>COLOR</type>
+        <option />
+        <default><![CDATA[#ff1493]]></default>
+        <description><![CDATA[로고 번짐, 메모지, 화살표, 링크에 쓰이는 색입니다. 밝은 색일수록 글자가 잘 보입니다.]]></description>
+      </variable>
+      <variable>
+        <name>bg-image</name>
+        <label><![CDATA[배경 이미지]]></label>
+        <type>IMAGE</type>
+        <option />
+        <default></default>
+        <description><![CDATA[비워 두면 기본 회색 가죽 질감이 나옵니다.]]></description>
+      </variable>
+    </variablegroup>
+    <variablegroup name="카테고리 박스">
+      <variable>
+        <name>tape-image</name>
+        <label><![CDATA[카테고리 뒤에 비치는 사진]]></label>
+        <type>IMAGE</type>
+        <option />
+        <default></default>
+        <description><![CDATA[비워 두면 블로그 프로필 이미지를 씁니다. 자동으로 흑백 처리됩니다.]]></description>
+      </variable>
+    </variablegroup>
+  </variables>
+</skin>

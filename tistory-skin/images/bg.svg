@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4c4c4"/><stop offset="1" stop-color="#a9a9a9"/></linearGradient>
+    <radialGradient id="round" cx=".42" cy=".4" r=".62"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>
+    <filter id="leather" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="turbulence" baseFrequency=".012 .03" numOctaves="4" seed="8" result="n"/>
+      <feDiffuseLighting in="n" surfaceScale="5" diffuseConstant="1.05" lighting-color="#d6d6d6" result="l"><feDistantLight azimuth="250" elevation="62"/></feDiffuseLighting>
+      <feComposite in="l" in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="26"/></filter>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#floor)"/>
+  <ellipse cx="190" cy="-240" rx="1370" ry="1110" fill="#000" opacity=".4" filter="url(#soft)"/>
+  <ellipse cx="190" cy="-270" rx="1360" ry="1110" fill="#ccc" filter="url(#leather)"/>
+  <ellipse cx="190" cy="-270" rx="1360" ry="1110" fill="url(#round)"/>
+</svg>

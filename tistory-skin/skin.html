@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>[##_page_title_##]</title>
+  <link rel="alternate" type="application/rss+xml" title="[##_title_##]" href="[##_rss_url_##]">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Gowun+Batang:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="./style.css">
+  <style>:root{--pink:[##_var_point-color_##]}</style>
+  <s_if_var_bg-image><style>.backdrop{background-image:url("[##_var_bg-image_##]")}</style></s_if_var_bg-image>
+</head>
+<body id="[##_body_id_##]">
+<s_t3>
+<div class="backdrop" aria-hidden="true"></div>
+
+<div class="wrap">
+
+  <!-- ============ 왼쪽: 로고 + 카테고리 ============ -->
+  <aside class="side">
+    <div class="logo">
+      <a href="[##_blog_link_##]">[##_title_##]</a>
+      <button type="button" class="side-toggle" id="sideToggle" aria-expanded="false" aria-controls="sideBody">목록</button>
+    </div>
+
+    <div class="side-body" id="sideBody">
+      <s_sidebar>
+        <s_sidebar_element>
+          <!-- 카테고리 -->
+          <nav class="tape" aria-label="카테고리">
+            <div class="tape-photo" aria-hidden="true">
+              <s_if_var_tape-image><img src="[##_var_tape-image_##]" alt=""></s_if_var_tape-image>
+              <s_not_var_tape-image><img src="[##_image_##]" alt=""></s_not_var_tape-image>
+            </div>
+            <div class="tape-ghost" aria-hidden="true">[##_title_##]</div>
+            <p class="tape-desc">[##_desc_##]</p>
+            <div class="tracks" id="tracks">[##_category_list_##]</div>
+          </nav>
+        </s_sidebar_element>
+
+        <s_sidebar_element>
+          <!-- 메뉴 -->
+          <nav class="menu" aria-label="메뉴">[##_blog_menu_##]</nav>
+        </s_sidebar_element>
+
+        <s_sidebar_element>
+          <!-- 검색 -->
+          <s_search>
+            <div class="search">
+              <input type="text" name="[##_search_name_##]" value="[##_search_text_##]" placeholder="검색어" aria-label="검색어" onkeypress="if (event.keyCode == 13) { [##_search_onclick_submit_##] }">
+              <button type="button" onclick="[##_search_onclick_submit_##]">검색</button>
+            </div>
+          </s_search>
+        </s_sidebar_element>
+
+        <s_sidebar_element>
+          <!-- 공지사항 -->
+          <s_rct_notice>
+            <ul class="notices">
+              <s_rct_notice_rep><li><a href="[##_notice_rep_link_##]">[##_notice_rep_title_##]</a></li></s_rct_notice_rep>
+            </ul>
+          </s_rct_notice>
+        </s_sidebar_element>
+
+        <s_sidebar_element>
+          <!-- 방문자 수 -->
+          <p class="count">오늘 [##_count_today_##], 어제 [##_count_yesterday_##], 전체 [##_count_total_##]</p>
+        </s_sidebar_element>
+      </s_sidebar>
+    </div>
+  </aside>
+
+  <!-- ============ 오른쪽: 본문 ============ -->
+  <main class="main">
+    <div class="panel">
+      <div class="panel-name" aria-hidden="true">[##_title_##]</div>
+
+      <!-- 홈에서만 보이는 큰 화면 (images/script.js 가 채움) -->
+      <section class="stage" id="stage" hidden>
+        <div class="stage-ghost" aria-hidden="true"></div>
+        <a class="stage-pic" id="stagePic" href="#"></a>
+        <p class="stage-cap"><a id="stageCap" href="#"></a></p>
+      </section>
+
+      <div class="list" id="list">
+
+        <!-- 카테고리 / 검색 / 태그 목록 -->
+        <s_list>
+          <header class="list-head">
+            <h1 class="spread">[##_list_conform_##]</h1>
+            <p>글 [##_list_count_##]개</p>
+          </header>
+          <s_list_empty><p class="list-empty">아직 글이 없어요.</p></s_list_empty>
+          <s_list_rep>
+            <article class="strip from-list">
+              <a class="strip-link" href="[##_list_rep_link_##]">
+                <span class="strip-pic">
+                  <s_list_rep_thumbnail><img src="[##_list_rep_thumbnail_##]" alt="" loading="lazy"></s_list_rep_thumbnail>
+                  <span class="strip-word">[##_list_rep_title_##]</span>
+                </span>
+                <span class="strip-title">[##_list_rep_title_##]</span>
+              </a>
+              <div class="strip-info" hidden>
+                <span class="i-cat">[##_list_rep_category_##]</span>
+                <span class="i-date">[##_list_rep_regdate_##]</span>
+                <span class="i-rp">[##_list_rep_rp_cnt_##]</span>
+                <span class="i-sum">[##_list_rep_summary_##]</span>
+              </div>
+            </article>
+          </s_list_rep>
+        </s_list>
+
+        <s_article_rep>
+          <s_index_article_rep>
+            <article class="strip from-article">
+              <a class="strip-link" href="[##_article_rep_link_##]">
+                <span class="strip-pic">
+                  <s_article_rep_thumbnail><img src="[##_article_rep_thumbnail_raw_url_##]" alt="" loading="lazy"></s_article_rep_thumbnail>
+                  <span class="strip-word">[##_article_rep_title_##]</span>
+                </span>
+                <span class="strip-title">[##_article_rep_title_##]</span>
+              </a>
+              <div class="strip-info" hidden>
+                <span class="i-cat">[##_article_rep_category_##]</span>
+                <span class="i-date">[##_article_rep_simple_date_##]</span>
+                <span class="i-rp">[##_article_rep_rp_cnt_##]</span>
+                <span class="i-sum">[##_article_rep_summary_##]</span>
+              </div>
+            </article>
+          </s_index_article_rep>
+
+          <s_permalink_article_rep>
+            <article class="post">
+              <div class="paper">
+                <header class="post-head">
+                  <p><a href="[##_article_rep_category_link_##]">[##_article_rep_category_##]</a></p>
+                  <h1>[##_article_rep_title_##]</h1>
+                </header>
+                <div class="post-body" id="postBody">[##_article_rep_desc_##]</div>
+                <s_tag_label><p class="post-tags">[##_tag_label_rep_##]</p></s_tag_label>
+              </div>
+
+              <aside class="slip">
+                <dl>
+                  <div><dt>날짜</dt><dd>[##_article_rep_simple_date_##]</dd></div>
+                  <div><dt>분류</dt><dd><a href="[##_article_rep_category_link_##]">[##_article_rep_category_##]</a></dd></div>
+                  <div><dt>댓글</dt><dd><a href="#comments">[##_article_rep_rp_cnt_##]</a></dd></div>
+                </dl>
+                <nav class="toc" id="toc" aria-label="목차" hidden></nav>
+                <s_ad_div>
+                  <p class="admin">
+                    <a href="[##_s_ad_m_link_##]">수정</a>
+                    <a href="#" onclick="[##_s_ad_s2_onclick_##];return false">[##_s_ad_s2_label_##]</a>
+                    <a href="#" onclick="[##_s_ad_d_onclick_##];return false">삭제</a>
+                  </p>
+                </s_ad_div>
+              </aside>
+
+              <nav class="near" aria-label="이전 글과 다음 글">
+                <s_article_prev><a href="[##_article_prev_link_##]"><small>이전 글</small>[##_article_prev_title_##]</a></s_article_prev>
+                <s_article_next><a href="[##_article_next_link_##]"><small>다음 글</small>[##_article_next_title_##]</a></s_article_next>
+              </nav>
+
+              <s_article_related>
+                <section class="related">
+                  <h2>[##_article_rep_category_##]의 다른 글</h2>
+                  <div class="related-row">
+                    <s_article_related_rep>
+                      <article class="strip">
+                        <a class="strip-link" href="[##_article_related_rep_link_##]">
+                          <span class="strip-pic">
+                            <s_article_related_rep_thumbnail><img src="[##_article_related_rep_thumbnail_link_##]" alt="" loading="lazy"></s_article_related_rep_thumbnail>
+                            <span class="strip-word">[##_article_related_rep_title_##]</span>
+                          </span>
+                          <span class="strip-title">[##_article_related_rep_title_##]</span>
+                        </a>
+                      </article>
+                    </s_article_related_rep>
+                  </div>
+                </section>
+              </s_article_related>
+
+              <section class="talk" id="comments">[##_comment_group_##]</section>
+            </article>
+          </s_permalink_article_rep>
+        </s_article_rep>
+
+        <!-- 비밀글: 목록에서는 길쭉한 칸, 글 화면에서는 비밀번호 입력 -->
+        <s_article_protected>
+          <article class="strip from-article locked">
+            <a class="strip-link" href="[##_article_rep_link_##]">
+              <span class="strip-pic"><span class="strip-word">비밀글</span></span>
+              <span class="strip-title">[##_article_rep_title_##]</span>
+            </a>
+            <div class="strip-info" hidden><span class="i-cat">비밀글</span><span class="i-date">[##_article_rep_simple_date_##]</span><span class="i-rp"></span><span class="i-sum">비밀번호를 입력하면 볼 수 있어요.</span></div>
+          </article>
+          <div class="paper lock">
+            <header class="post-head"><p>비밀글</p><h1>[##_article_rep_title_##]</h1></header>
+            <div class="search">
+              <input type="password" id="[##_article_password_##]" name="[##_article_password_##]" placeholder="비밀번호" aria-label="비밀번호" onkeypress="if (event.keyCode == 13) { [##_article_dissolve_##] }">
+              <button type="button" onclick="[##_article_dissolve_##]">확인</button>
+            </div>
+          </div>
+        </s_article_protected>
+
+        <s_notice_rep>
+          <article class="paper notice">
+            <header class="post-head"><p>공지, [##_notice_rep_date_##]</p><h1>[##_notice_rep_title_##]</h1></header>
+            <div class="post-body">[##_notice_rep_desc_##]</div>
+          </article>
+        </s_notice_rep>
+
+        <s_page_rep>
+          <article class="paper page">
+            <header class="post-head"><h1>[##_article_rep_title_##]</h1></header>
+            <div class="post-body">[##_article_rep_desc_##]</div>
+          </article>
+        </s_page_rep>
+
+        <s_tag>
+          <section class="paper cloud">
+            <header class="post-head"><h1>태그</h1></header>
+            <div class="cloud-tags"><s_tag_rep><a href="[##_tag_link_##]" class="[##_tag_class_##]">[##_tag_name_##]</a> </s_tag_rep></div>
+          </section>
+        </s_tag>
+
+        <s_guest>
+          <section class="paper guest">
+            <header class="post-head"><h1>방명록</h1></header>
+            [##_guestbook_group_##]
+          </section>
+        </s_guest>
+      </div>
+
+      <s_paging>
+        <nav class="paging" aria-label="페이지">
+          <a [##_prev_page_##] class="arrow [##_no_more_prev_##]" aria-label="이전 페이지">&laquo;</a>
+          <span class="nums"><s_paging_rep><a [##_paging_rep_link_##]>[##_paging_rep_link_num_##]</a></s_paging_rep></span>
+          <a [##_next_page_##] class="arrow [##_no_more_next_##]" aria-label="다음 페이지">&raquo;</a>
+        </nav>
+      </s_paging>
+    </div>
+  </main>
+</div>
+
+<!-- 썸네일에 마우스를 올리면 뜨는 미리보기 창 -->
+<div class="peek" id="peek" hidden>
+  <div class="peek-cat"></div>
+  <div class="peek-title"></div>
+  <div class="peek-row"><span class="peek-date"></span><a class="peek-go" href="#">글 보기</a></div>
+  <div class="peek-sum"></div>
+  <div class="peek-rp"></div>
+</div>
+
+<script src="./images/script.js"></script>
+</s_t3>
+</body>
+</html>
