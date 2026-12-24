@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <skin>
   <information>
-    <name>camelia</name>
-    <version>1.0.0</version>
+    <name>흑백 핫핑크</name>
+    <version>2.0.0</version>
     <description><![CDATA[카세트 트랙리스트 카테고리, 길쭉한 썸네일, 반투명 미리보기 창이 있는 흑백+핫핑크 스킨]]></description>
     <license><![CDATA[개인 사용]]></license>
   </information>
@@ -30,7 +30,7 @@
         <type>COLOR</type>
         <option />
         <default><![CDATA[#ff1493]]></default>
-        <description><![CDATA[로고 번짐, 메모지, 화살표, 링크에 쓰이는 색입니다. 밝은 색일수록 글자가 잘 보입니다.]]></description>
+        <description><![CDATA[메모지, 화살표, 링크에 쓰이는 색입니다. 밝은 색일수록 글자가 잘 보입니다.]]></description>
       </variable>
       <variable>
         <name>bg-image</name>
@@ -38,7 +38,17 @@
         <type>IMAGE</type>
         <option />
         <default></default>
-        <description><![CDATA[비워 두면 기본 회색 가죽 질감이 나옵니다.]]></description>
+        <description><![CDATA[비워 두면 옅은 회색 곡면이 나옵니다.]]></description>
+      </variable>
+    </variablegroup>
+    <variablegroup name="홈">
+      <variable>
+        <name>home-image</name>
+        <label><![CDATA[홈 첫 화면 이미지]]></label>
+        <type>IMAGE</type>
+        <option />
+        <default></default>
+        <description><![CDATA[비워 두면 가장 최근 글의 대표 이미지가 나옵니다.]]></description>
       </variable>
     </variablegroup>
     <variablegroup name="카테고리 박스">

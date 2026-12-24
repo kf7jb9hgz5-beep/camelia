@@ -1,6 +1,6 @@
-/* camelia 스킨 스크립트 */
+/* 스킨 스크립트 */
 (function () {
-  var NEW_DAYS = 7; // 이 날짜 안에 쓴 글에 new 별이 붙어요
+  var NEW_DAYS = 7; // 이 날짜 안에 쓴 글에 new 표시가 붙어요
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var text = function (el) { return el ? el.textContent.trim() : ''; };
@@ -101,78 +101,82 @@
     $('.strip-link', s).appendChild(b);
   });
 
-  /* ---------- 홈: 작은 썸네일을 고르면 큰 화면이 바뀜 ---------- */
-  if (isHome && strips.length) {
-    var stage = $('#stage'), pic = $('#stagePic'), cap = $('#stageCap'), ghost = $('.stage-ghost');
-    stage.hidden = false;
-    document.body.classList.add('has-stage');
-    var show = function (s) {
-      var d = info(s);
-      strips.forEach(function (o) { o.classList.toggle('on', o === s); });
-      pic.textContent = '';
-      if (d.img) {
-        var im = document.createElement('img'); im.src = d.img; im.alt = d.title; pic.appendChild(im);
-      } else {
-        var w = document.createElement('span'); w.className = 'stage-word'; w.textContent = d.title; pic.appendChild(w);
-      }
-      pic.href = cap.href = d.href;
-      cap.textContent = d.title + (d.cat ? ' [ ' + d.cat + ' ]' : '');
-      ghost.style.backgroundImage = d.img ? 'url("' + d.img.replace(/"/g, '%22') + '")' : 'none';
-    };
-    strips.forEach(function (s) {
-      var a = $('.strip-link', s), touch = false;
-      s.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') show(s); });
-      a.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
-      a.addEventListener('focus', function () { if (!touch) show(s); });
-      a.addEventListener('click', function (e) {
-        if (touch && !s.classList.contains('on')) { e.preventDefault(); show(s); }
-      });
-    });
-    show(strips[0]);
+  /* ---------- 미리보기 창 ---------- */
+  var peek = $('#peek'), current = null;
+  function hide() {
+    if (peek) peek.hidden = true;
+    current = null;
+    if (!isHome) strips.forEach(function (s) { s.classList.remove('on'); });
   }
-
-  /* ---------- 목록: 미리보기 창 ---------- */
-  var peek = $('#peek');
-  if (!isHome && strips.length && peek) {
-    var current = null;
-    var hide = function () { peek.hidden = true; current = null; strips.forEach(function (s) { s.classList.remove('on'); }); };
-    var open = function (s) {
-      if (current === s) return;
-      hide(); current = s; s.classList.add('on');
-      var d = info(s);
-      $('.peek-cat', peek).textContent = d.cat || '분류 없음';
-      $('.peek-title', peek).textContent = d.title;
-      $('.peek-date', peek).textContent = d.date;
-      $('.peek-go', peek).href = d.href;
-      $('.peek-sum', peek).textContent = d.sum;
-      $('.peek-rp', peek).textContent = '댓글 ' + (d.rp || 0) + '개';
-      peek.hidden = false;
-      var r = $('.strip-pic', s).getBoundingClientRect(), w = peek.offsetWidth, h = peek.offsetHeight;
-      var vw = document.documentElement.clientWidth, vh = window.innerHeight;
-      // 썸네일 오른쪽에 살짝 겹치게, 자리가 없으면 왼쪽으로
-      var x = r.left + r.width * .62;
+  function open(s) {
+    if (current === s || !peek) return;
+    hide(); current = s;
+    strips.forEach(function (o) { o.classList.toggle('on', o === s); });
+    var d = info(s);
+    $('.peek-cat', peek).textContent = d.cat || '분류 없음';
+    $('.peek-title', peek).textContent = d.title;
+    $('.peek-date', peek).textContent = d.date;
+    $('.peek-go', peek).href = d.href;
+    $('.peek-sum', peek).textContent = d.sum;
+    $('.peek-rp', peek).textContent = '댓글 ' + (d.rp || 0) + '개';
+    if (isHome) showPic(d);
+    peek.hidden = false;
+    var w = peek.offsetWidth, h = peek.offsetHeight, x, y;
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    if (isHome) { // 홈: 큰 그림 오른쪽에 걸치게
+      var p = $('#stagePic').getBoundingClientRect(), half = p.height * .375;
+      x = p.left + p.width / 2 + half * .55; y = p.top + p.height * .16;
+      if (vw < 821) y = p.bottom - h;
+    } else {      // 목록: 썸네일 옆에 걸치게, 자리가 없으면 왼쪽으로
+      var r = $('.strip-pic', s).getBoundingClientRect();
+      x = r.left + r.width * .62; y = r.top + 28;
       if (x + w > vw - 16) x = r.right - r.width * .62 - w;
-      x = Math.max(16, Math.min(x, vw - w - 16));
-      var y = Math.max(16, Math.min(r.top + 28, vh - h - 16));
-      peek.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
-    };
-    strips.forEach(function (s) {
-      var a = $('.strip-link', s), touch = false;
-      s.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(s); });
-      s.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
-      a.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
-      a.addEventListener('focus', function () { if (!touch) open(s); });
-      a.addEventListener('blur', function () { if (!touch) hide(); });
-      // 터치: 첫 탭은 미리보기, 한 번 더 누르면 글로 이동
-      a.addEventListener('click', function (e) {
-        if (touch && current !== s) { e.preventDefault(); open(s); }
-      });
-    });
-    document.addEventListener('click', function (e) {
-      if (current && !e.target.closest('.strip, .peek')) hide();
-    });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
-    window.addEventListener('scroll', function () { if (current) hide(); }, { passive: true });
+    }
+    x = Math.max(16, Math.min(x, vw - w - 16));
+    y = Math.max(16, Math.min(y, vh - h - 16));
+    peek.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  }
+  strips.forEach(function (s) {
+    var a = $('.strip-link', s), touch = false;
+    s.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(s); });
+    s.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+    a.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
+    a.addEventListener('focus', function () { if (!touch) open(s); });
+    a.addEventListener('blur', function () { if (!touch) hide(); });
+    // 터치: 첫 탭은 미리보기, 한 번 더 누르면 글로 이동
+    a.addEventListener('click', function (e) { if (touch && current !== s) { e.preventDefault(); open(s); } });
+  });
+  document.addEventListener('click', function (e) { if (current && !e.target.closest('.strip, .peek')) hide(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  window.addEventListener('scroll', function () { if (current) hide(); }, { passive: true });
+
+  /* ---------- 홈 ---------- */
+  function showPic(d) {
+    var pic = $('#stagePic');
+    pic.textContent = '';
+    if (d.img) {
+      var im = document.createElement('img'); im.src = d.img; im.alt = d.title; pic.appendChild(im);
+    } else {
+      var w = document.createElement('span'); w.className = 'stage-word'; w.textContent = d.title; pic.appendChild(w);
+    }
+    if (d.href) pic.href = d.href; else pic.removeAttribute('href');
+  }
+  if (isHome && $('#stage')) {
+    document.body.classList.add('has-stage');
+    $('#stage').hidden = false;
+    var own = $('#homeImage'), drawer = $('#drawer');
+    if (own) showPic({ img: own.src, title: '', href: '' });
+    else if (strips.length) showPic(info(strips[0]));
+    // 왼쪽 칸에 있던 카테고리와 메뉴를 홈 화면 안으로 옮김
+    ['.tape', '.menu'].forEach(function (c) { var n = $('.side ' + c); if (n) drawer.appendChild(n); });
+
+    var cat = $('#openCat'), lst = $('#openList'), small = window.matchMedia('(max-width: 820px)');
+    var setCat = function (on) { drawer.hidden = !on; cat.setAttribute('aria-expanded', on); };
+    var setList = function (on) { hide(); document.body.classList.toggle('show-list', on); lst.setAttribute('aria-expanded', on); };
+    cat.addEventListener('click', function () { var on = drawer.hidden; if (on && small.matches) setList(false); setCat(on); });
+    lst.addEventListener('click', function () { var on = !document.body.classList.contains('show-list'); if (on && small.matches) setCat(false); setList(on); });
+    // 2쪽부터는 글을 보던 중이니 펼친 채로 시작
+    if (/[?&]page=([2-9]|\d\d)/.test(location.search)) setList(true);
   }
 
   /* ---------- 글: 목차 ---------- */

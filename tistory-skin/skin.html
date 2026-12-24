@@ -34,7 +34,6 @@
               <s_if_var_tape-image><img src="[##_var_tape-image_##]" alt=""></s_if_var_tape-image>
               <s_not_var_tape-image><img src="[##_image_##]" alt=""></s_not_var_tape-image>
             </div>
-            <div class="tape-ghost" aria-hidden="true">[##_title_##]</div>
             <p class="tape-desc">[##_desc_##]</p>
             <div class="tracks" id="tracks">[##_category_list_##]</div>
           </nav>
@@ -77,11 +76,15 @@
     <div class="panel">
       <div class="panel-name" aria-hidden="true">[##_title_##]</div>
 
-      <!-- 홈에서만 보이는 큰 화면 (images/script.js 가 채움) -->
+      <!-- 홈: 처음엔 이 화면만 보이고, 버튼을 눌러야 카테고리와 글이 나옴 -->
       <section class="stage" id="stage" hidden>
-        <div class="stage-ghost" aria-hidden="true"></div>
         <a class="stage-pic" id="stagePic" href="#"></a>
-        <p class="stage-cap"><a id="stageCap" href="#"></a></p>
+        <s_if_var_home-image><img id="homeImage" src="[##_var_home-image_##]" alt="" hidden></s_if_var_home-image>
+        <div class="drawer" id="drawer" hidden></div>
+        <nav class="stage-nav" aria-label="홈 메뉴">
+          <button type="button" id="openCat" aria-expanded="false" aria-controls="drawer">카테고리</button>
+          <button type="button" id="openList" aria-expanded="false" aria-controls="list">글</button>
+        </nav>
       </section>
 
       <div class="list" id="list">
