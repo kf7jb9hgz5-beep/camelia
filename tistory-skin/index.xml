@@ -156,8 +156,8 @@
       <label><![CDATA[모양]]></label>
       <description><![CDATA[Link 버튼을 눌렀을 때 나오는 화면]]></description>
       <type>SELECT</type>
-      <option><![CDATA[[{"name":"chain","label":"1. 체인 목걸이","value":"chain"},{"name":"sentence","label":"2. 큰 글자 한 문단","value":"sentence"},{"name":"sticker","label":"3. 끌어 옮기는 스티커","value":"sticker"},{"name":"strip","label":"4. 계단 세로 띠","value":"strip"},{"name":"moon","label":"5. 하프톤 달","value":"moon"}]]]></option>
-      <default><![CDATA[chain]]></default>
+      <option><![CDATA[[{"name":"wire","label":"1. 회로도","value":"wire"},{"name":"plan","label":"2. 전시 도면","value":"plan"},{"name":"paper","label":"3. 문구류","value":"paper"}]]]></option>
+      <default><![CDATA[wire]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="링크 모음 1">

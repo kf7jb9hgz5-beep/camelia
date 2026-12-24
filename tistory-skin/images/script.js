@@ -77,7 +77,6 @@ const halftone = el => {
   stamp(c, w, h, cell, (x, y) => ink(x, y, cell * .16) ** .75 * .62);
   const base = (size - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
   if (el.closest('.verso') && css.position === 'absolute') el.style.bottom = Math.max(0, base + m.actualBoundingBoxDescent - size) + 16 + 'px';   // 글꼴마다 다른 아래 꼬리가 잘리지 않게
-  if (el.closest('.linkpage')) el.style.margin = `${size / 2 - base - (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2}px 0 0 ${(m.width - m.actualBoundingBoxRight + m.actualBoundingBoxLeft) / 2}px`;   // 획이 뻗은 만큼 보정해 눈으로 보는 가운데에
   c.style.cssText = `width:${w}px;height:${h}px;left:${parseFloat(css.paddingLeft) - l}px;top:${parseFloat(css.paddingTop) + base - t}px`;
 };
 
@@ -259,115 +258,114 @@ if (source) {
 }
 
 /* ── 링크 모음 ─────────────────────────────
-   스킨 편집의 "링크 화면 > 모양"에 따라 다섯 가지로 놓인다: chain, sentence, sticker, strip, moon */
+   스킨 편집의 "링크 화면 > 모양"에 따라 세 가지로 놓인다: plan(도면), paper(문구류), wire(회로도) */
 const set = $('.linkset');
 if (set) {
-  const page = set.parentElement, links = $$('a', set), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('aria-hidden', 'true'); set.prepend(svg);
-  links.forEach(a => {
+  const page = set.parentElement, links = $$('a', set), esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const owner = $('.mark')?.textContent.trim() || document.title, about = $('.corner.tr')?.textContent.trim() || '';
+  links.forEach((a, i) => {
     const raw = a.getAttribute('href').trim(), note = $('small', a);
     if (raw && !/^([a-z][a-z\d+.-]*:|[/#])/i.test(raw)) a.href = 'https://' + raw;      // https:// 를 빠뜨려도 열리게
     if (/^[/#]/.test(raw)) a.removeAttribute('target');
     if (!note.textContent.trim() && /^https?:$/.test(a.protocol)) note.textContent = a.hostname.replace(/^www\./, '');
-    a.draggable = false;
+    a.dataset.n = i + 1;
   });
-  const fit = (b, min) => { const f = b.clientWidth / b.scrollWidth; if (f < 1) b.style.fontSize = Math.max(min, parseFloat(getComputedStyle(b).fontSize) * f) + 'px'; };
+  const info = i => ({ name: $('b', links[i]).textContent.trim(), note: $('small', links[i]).textContent.trim() });
+  const box = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+  // 그림 속 번호와 목록을 짝지어 함께 켜고, 번호를 눌러도 링크가 열리게 한다
+  const light = i => { $$('[data-n]', set).forEach(e => e.classList.toggle('on', +e.dataset.n === i)); $$('[data-a]', set).forEach(e => e.classList.toggle('hot', !!i && (+e.dataset.a === i || +e.dataset.b === i))); };
+  set.addEventListener('pointerover', e => light(+e.target.closest('[data-n]')?.dataset.n || 0)); set.addEventListener('pointerleave', () => light(0));
+  set.addEventListener('focusin', e => light(+e.target.closest('[data-n]')?.dataset.n || 0));
+  set.addEventListener('click', e => { const g = e.target.closest('g[data-n]'); if (g) links[g.dataset.n - 1].click(); });
 
-  /* 크기가 다른 원들을 화면 안에 서로 밀어내며 놓는다 */
-  const pack = (w, h, top, fill, cap) => {
-    const n = links.length, H = h - top - 24, size = [1, .74, .9, .66, .97, .72, .84, .64, .92, .7], unit = Math.min(cap, H * .42, w * .4, Math.sqrt(w * H * fill / Math.PI / size.slice(0, n).reduce((a, v) => a + v * v, 0)));
-    const cols = Math.max(1, Math.round(Math.sqrt(n * w / H))), rows = Math.ceil(n / cols);
-    const c = links.map((_, i) => { const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols); return { r: unit * size[i % 10], x: w * (i % cols + .5) / inRow + (row % 2 ? 1 : -1) * w * .05, y: top + H * (row + .5) / rows + Math.sin(i * 2.4) * H * .1 }; });
-    for (let k = 0; k < 400; k++) {
-      c.forEach((p, i) => c.forEach((q, j) => { if (j <= i) return; const dx = q.x - p.x || .1, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, o = (p.r + q.r) * 1.04 - d; if (o > 0) { const f = o / d / 2; p.x -= dx * f; p.y -= dy * f; q.x += dx * f; q.y += dy * f; } }));
-      c.forEach(p => { p.x = Math.max(p.r + 10, Math.min(w - p.r - 10, p.x)); p.y = Math.max(top + p.r, Math.min(h - 16 - p.r, p.y)); });
+  /* 1. 도면: 어긋나게 쌓인 전시 안내지. 번호가 곧 링크 */
+  const WALLS = 'M260 10H510V370H410V352M410 326V312H496V370M428 341 496 312M428 341 496 370M428 330V352M260 10V312H346V326M346 352V370M166 370H510M260 82H434M470 82H510M366 10V62M260 10 314 82 366 10M166 112V370M166 200H186M192 214 232 190M240 200H260M118 280V112H166M166 82H216V140H260M0 112H92V280M92 240H20V370M36 347H70';
+  const SPOTS = [[53, 337], [142, 226], [212, 226], [212, 330], [296, 262], [472, 262], [386, 184], [296, 118], [314, 40], [438, 46]];
+  const plan = () => {
+    const lines = [['ink', 7], ['pap', 5.9], ['ink', 4.8], ['pap', 3.7], ['ink', 2.6], ['pap', 1.5]], word = (x, y, parts) => parts.map(([c, w]) => `<text x="${x}" y="${y}" class="${c}" stroke-width="${w}">Link</text>`).join('');
+    const sheet = box('sheet', `<p class="head"><b>Link</b><b>${esc(owner)}</b><b>1 – ${links.length}</b></p>
+      <svg class="walls" viewBox="-2 0 516 412" aria-hidden="true"><path d="${WALLS}"/><path class="arrow" d="M124 97H156M150 93 158 97 150 101M142 372V338M138 344 142 336 146 344"/>
+      <text x="192" y="52">프로필</text><text x="192" y="68">Profile</text><text x="142" y="391">입구</text><text x="142" y="407">Entrance</text>
+      ${links.map((_, i) => `<g data-n="${i + 1}"><circle cx="${SPOTS[i][0]}" cy="${SPOTS[i][1]}" r="13"/><text x="${SPOTS[i][0]}" y="${SPOTS[i][1] + 4.6}">${i + 1}</text></g>`).join('')}</svg>
+      <div class="lines"></div>
+      <svg class="words" viewBox="0 0 560 150" aria-hidden="true">${word(38, 100, lines)}${word(330, 104, [['ink', 4.4], ['pap', 3]])}${word(188, 108, [['solid', 0]])}</svg>
+      <p class="foot"><b>${esc(owner)}</b><b>Link</b></p>`);
+    const stack = box('stack'); $('.lines', sheet).append(...links); stack.append(sheet); set.append(stack);
+    // 뒤에 깔린 같은 안내지들
+    [[-52, -212, .3], [-62, -184, -.5], [-24, -156, 1.1], [-30, -104, -1.2], [-10, -72, -.6], [6, -46, .2]].forEach(([x, y, r], i) => {
+      const c = sheet.cloneNode(true); c.inert = true; c.setAttribute('aria-hidden', 'true'); c.classList.add('copy'); c.style.cssText = `--x:${x};--y:${y};--r:${r}deg;--i:${i}`; $$('[data-n]', c).forEach(e => e.removeAttribute('data-n')); stack.insertBefore(c, sheet);
+    });
+  };
+
+  /* 2. 문구류: 검은 책상 위의 편지지, 명함, 포스터. 명세서 한 줄이 링크 하나 */
+  const paper = () => {
+    const now = new Date(), date = `${now.getFullYear()}. ${now.getMonth() + 1}. ${now.getDate()}`, o = esc(owner), d = esc(about), site = esc(location.hostname || 'tistory.com');
+    const wide = s => `<p class="wide">${[...s].map(c => `<span>${c}</span>`).join('')}</p>`, plate = `<svg data-plate viewBox="0 0 10 10"></svg>`;
+    const band = `<p class="hd"><span>${d}</span><span>(CONTACT)</span><span>${site}</span></p>${wide('LINK')}${wide('PAGE')}<p class="year"><b>${now.getFullYear()}</b><b>${o}</b></p>`;
+    const letter = box('paper letter', `<p class="hd"><span>(ADDRESS)</span><span>${d}</span><span>${site}</span></p><h2>${o}</h2><p class="to"><span>FROM<br>${o}</span><span>TO<br>YOU</span></p><p class="date">${date}<br>(NO. ${String(links.length).padStart(4, '0')})</p><p class="th"><span>NAME</span><span>NOTE</span><span>NO.</span></p><div class="lines"></div><p class="sum"><span>TOTAL</span><span>${links.length}</span></p>`);
+    $('.lines', letter).append(...links);
+    const card = box('paper card', `<h2>${o}</h2><p class="site">${site}</p><p class="say">${d}</p>`);
+    set.style.setProperty('--n', links.length); set.append(box('desk')); const desk = $('.desk', set);
+    desk.append(box('paper poster', `<section>${band}<div class="shot">${plate}<span>${o}</span></div></section><section>${band}<div class="shot flip">${plate}<span>${site}</span></div></section>`), letter,
+      box('paper name', `<p class="hd"><span>(NAME)</span><span>${o}</span></p><p class="hd"><span></span><span>${d}</span></p><p class="hd low"><span>(CONTACT)</span><span>${site}</span></p>`), card,
+      box('paper slip', `<p class="hd"><span>(ADDRESS)</span><span>${d}</span><span>${site}</span></p>${'<p class="thank"><span>THANK</span><span>YOU</span><span>FOR</span><span>VISITING</span></p>'.repeat(3)}<p class="say">${d}</p>`));
+    $$('[data-plate]', desk).forEach((s, i) => ornament(s, { yaw: i ? -.55 : .5, bold: 1.15 }));
+    // 명세서의 줄에 올리면 명함이 그 이름으로 바뀐다
+    const h = $('h2', card), p = $('.site', card), swap = i => { h.textContent = i < 0 ? owner : info(i).name; p.textContent = i < 0 ? location.hostname || 'tistory.com' : info(i).note; };
+    links.forEach((a, i) => { a.onpointerenter = a.onfocus = () => swap(i); a.onpointerleave = a.onblur = () => swap(-1); });
+  };
+
+  /* 3. 회로도: 오래된 프로그램 창 속의 신경망. 노드 하나가 링크 하나 */
+  const ROWS = [[], [1], [1, 1], [1, 1, 1], [1, 2, 1], [2, 1, 2], [2, 2, 2], [2, 3, 2], [3, 2, 3], [3, 3, 3], [3, 4, 3]];
+  const wire = () => {
+    set.append(box('bar', `<i></i><span>link</span><a href="#menu" aria-label="메뉴로">×</a>`), box('field'), box('status', `<span>STATUS : ${links.length} LINKS</span><i></i><time></time>`));
+    const field = $('.field', set), W = field.clientWidth, H = field.clientHeight, wideW = W > 760, n = links.length, legend = n * 21;
+    const r = wideW ? Math.min(38, H * .05) : 25, out = [], P = (d, c = '') => out.push(`<path d="${d}" class="${c}"/>`), T = (x, y, s, c = '') => out.push(`<text x="${Math.round(x)}" y="${Math.round(y)}" class="${c}">${esc(s)}</text>`), R = Math.round;
+    const cols = ROWS[n], nodes = []; let k = 0;
+    const A = wideW ? { x0: W * .5, x1: W * .7, y0: 74, y1: H - Math.max(150, legend * .55) } : { x0: 54, x1: W - 54, y0: H * .36, y1: H - legend - 84 };
+    cols.forEach((c, i) => { const long = Math.max(...cols); for (let j = 0; j < c; j++) {
+      const u = cols.length > 1 ? i / (cols.length - 1) : .5, v = long > 1 ? (j + (long - c) / 2) / (long - 1) : .5;
+      nodes.push({ i: k++, c: i, x: R(wideW ? A.x0 + (A.x1 - A.x0) * u : A.x0 + (A.x1 - A.x0) * v), y: R(wideW ? A.y0 + (A.y1 - A.y0) * v : A.y0 + (A.y1 - A.y0) * u) });
+    } });
+    nodes.forEach(a => nodes.filter(b => b.c === a.c + 1).forEach(b => out.push(`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.i + 1}" data-b="${b.i + 1}"/>`)));
+    // 왼쪽의 장식 도안: 머리에 꽂힌 선이 첫 줄의 노드로 이어진다
+    const S = wideW ? Math.min(H * .78, W * .4) : Math.min(H * .29, W * .62), cx = R(wideW ? W * .215 : W * .5), cy = R(wideW ? H * .52 : H * .155), at = (x, y) => [R(cx + x * S / 1240), R(cy + y * S / 1240)];
+    const first = nodes.filter(a => a.c === 0), tip = i => at(...project(PATHS[i].pts.at(-1), .28, 0)), jack = [4, 8, 6].map(tip);
+    first.forEach((a, i) => {
+      const [x, y] = jack[first.length === 1 ? 1 : i % 3]; if (wideW) { out.push(`<circle cx="${x}" cy="${y}" r="5" class="pap"/>`); const m = R(A.x0 - r - 34 - i * 12); P(`M${x + 5} ${y}H${m - 8}Q${m} ${y} ${m} ${y + Math.sign(a.y - y) * 8}V${a.y - Math.sign(a.y - y) * 8}Q${m} ${a.y} ${m + 8} ${a.y}H${a.x - r}`); }
+    });
+    if (wideW) {
+      // 막대, 칩, 증폭 회로, 건반
+      const bx = R(W * .375); [0, 1, 2, 3].forEach(i => out.push(`<rect x="${bx + i * 17}" y="${i % 2 ? 40 : 58}" width="6" height="${R(H * .2) + (i % 2 ? 18 : 0)}" class="pap"/>`)); T(bx + 28, H * .2 + 96, 'in');
+      out.push(`<rect x="36" y="${R(H * .7)}" width="76" height="76" class="pap"/><rect x="53" y="${R(H * .7) + 17}" width="42" height="42" class="ink"/>`); for (let i = 0; i < 6; i++) P(`M${56 + i * 7} ${R(H * .7) + 11}V${R(H * .7) + 65}`); out.push(`<rect x="51" y="${R(H * .7) + 17}" width="46" height="42" class="ink"/>`); T(74, H * .7 + 42, 'LINK', 'rev'); T(74, H * .7 + 96, `${n} pins`); P(`M112 ${R(H * .7)}L${tip(7).join(' ')}`);
+      if (first.length < 3) {
+      const ax = R(W * .43), ay = R(H - 150); P(`M${ax} ${ay - 40}V${ay}L${ax - 6} ${ay + 4} ${ax + 6} ${ay + 11} ${ax - 6} ${ay + 18} ${ax + 6} ${ay + 25} ${ax} ${ay + 29}V${ay + 50}M${ax - 7} ${ay + 50}H${ax + 7}M${ax - 4} ${ay + 54}H${ax + 4}M${ax} ${ay + 14}H${ax + 46}`);
+      out.push(`<rect x="${ax + 46}" y="${ay - 12}" width="28" height="70" class="pap"/>`); P(`M${ax + 50} ${ay + 2}V${ay + 22}L${ax + 68} ${ay + 12}ZM${ax + 50} ${ay + 32}V${ay + 52}L${ax + 68} ${ay + 42}ZM${ax + 60} ${ay - 12}V${ay - 34}M${ax + 53} ${ay - 34}H${ax + 67}M${ax + 60} ${ay + 58}V${ay + 74}M${ax + 53} ${ay + 74}H${ax + 67}M${ax + 57} ${ay + 78}H${ax + 63}M${ax + 74} ${ay + 12}H${ax + 104}M${ax + 74} ${ay + 42}H${ax + 104}`);
+      out.push(`<rect x="${ax + 104}" y="${ay + 14}" width="7" height="26" class="pap"/>`); P(`M${ax + 104} ${ay + 12}V${ay + 14}M${ax + 104} ${ay + 40}V${ay + 42}M${ax + 111} ${ay + 16}L${ax + 124} ${ay + 6}V${ay + 48}L${ax + 111} ${ay + 38}`);
+      }
+      const kx = R(W * .875), kw = 62, ky = 44, kh = Math.max(190, H - legend - 130), keys = 21; out.push(`<rect x="${kx}" y="${ky}" width="${kw}" height="${kh}" class="pap"/><rect x="${kx + 7}" y="${ky + 6}" width="${kw - 12}" height="${kh - 12}"/>`);
+      for (let i = 1; i < keys; i++) { const y = R(ky + 6 + (kh - 12) * i / keys); P(`M${kx + 7} ${y}H${kx + kw - 5}`); if (![0, 3, 7, 10, 14, 17].includes(i)) out.push(`<rect x="${kx + 7}" y="${y - 3}" width="26" height="6" class="ink"/>`); }
+      nodes.filter(a => a.c === cols.length - 1).forEach((a, i, all) => { const m = R(A.x1 + r + 30 + i * 10), y = R(ky + kh * (i + .5) / all.length), s = Math.sign(y - a.y) * Math.min(8, Math.abs(y - a.y) / 2); P(`M${a.x + r} ${a.y}H${m - 8}Q${m} ${a.y} ${m} ${a.y + s}V${y - s}Q${m} ${y} ${m + 8} ${y}H${kx}`); });
+      const by = H - 34; [0, 1].forEach(i => out.push(`<circle cx="${R(W * .3) + i * 40}" cy="${by}" r="12" class="pap"/><circle cx="${R(W * .3) + i * 40}" cy="${by}" r="7"/>`)); P(`M${R(W * .3) + 52} ${by}H${R(W * .66)}M${R(W * .66)} ${by - 10}V${by + 10}M${R(W * .56)} ${by}L${R(W * .56) + 26} ${by - 26}H${R(W * .66)}M${R(W * .66)} ${by - 36}V${by - 16}`);
     }
-    return c;
+    nodes.forEach(a => out.push(`<g data-n="${a.i + 1}"><circle cx="${a.x}" cy="${a.y}" r="${r}" class="pap"/><circle cx="${a.x}" cy="${a.y}" r="${r - 4}"/><circle cx="${a.x}" cy="${a.y}" r="${R(r * .42)}"/><circle cx="${a.x}" cy="${a.y}" r="${R(r * .15)}" class="ink"/><text class="tag" x="${a.x}" y="${a.y + r + 16}">${esc(info(a.i).name)}</text></g>`));
+    const svg = box('', `<svg class="scheme" viewBox="0 0 ${W} ${H}" aria-hidden="true">${out.join('')}</svg>`).firstChild, home = box('', `<a class="bust" href="#menu" tabindex="-1" aria-hidden="true" style="left:${cx - S / 2}px;top:${cy - S / 2}px;width:${S}px;height:${S}px"><svg></svg></a>`).firstChild;
+    ornament(home.firstChild, { bold: 1.25, yaw: .28 });
+    const title = box('ghost-word'), list = box('lines'); title.textContent = 'LINK'; list.append(...links); field.append(home, svg, title, list);
+    clock();
   };
-  const seat = (a, { x, y, r }) => { a.style.cssText += `left:${x}px;top:${y}px;width:${r * 2}px;height:${r * 2}px`; };
+  const clock = () => { const t = $('.status time', set); if (t) { const d = new Date(), z = v => String(v).padStart(2, '0'); t.innerHTML = `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}<br>${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())}`; } };
+  setInterval(() => location.hash === '#link' && clock(), 1000);
 
-  /* 2. 큰 글자 한 문단: 화면을 꽉 채우는 크기를 찾는다 */
-  const sentence = () => {
-    let lo = 18, hi = 420; const box = set.getBoundingClientRect(), probe = links.at(-1); if (!probe) return;
-    for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set.style.fontSize = m + 'px'; set.scrollHeight <= set.clientHeight + 1 && set.scrollWidth <= set.clientWidth && links.every(a => $('b', a).getBoundingClientRect().right <= box.right - 4) ? lo = m : hi = m; }
-    set.style.fontSize = lo + 'px'; const last = probe.getBoundingClientRect().bottom - box.top; set.style.lineHeight = 1.02 * Math.max(1, Math.min(1.14, set.clientHeight / last));
-  };
-
-  /* 3. 스티커: 검정, 흰색, 망점 세 가지로 찍은 도형. 끌어서 옮길 수 있다 */
-  const star = (n, inner, q = '') => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n - Math.PI / 2, r = i % 2 ? inner : 50; return `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; });
-  const SHAPES = [
-    ['M50 97C46 80 1 60 1 28 1 11 13 3 27 3 39 3 48 11 50 25 52 11 61 3 73 3 87 3 99 11 99 28 99 60 54 80 50 97Z', 43],
-    ['M' + star(18, 42).join('L') + 'Z', 50], ['M1 50a49 34 0 1 0 98 0a49 34 0 1 0 -98 0Z', 50],
-    ['M50 0C55 33 67 45 100 50 67 55 55 67 50 100 45 67 33 55 0 50 33 45 45 33 50 0Z', 50, 1.34], ['M12 99V44C12 18 28 1 50 1S88 18 88 44V99Z', 56],
-    ['M1 50a49 49 0 1 0 98 0a49 49 0 1 0 -98 0Z', 50], ['M' + star(8, 36).join('L') + 'Z', 50, 1.12], ['M2 22H98V78H2Z', 50],
-  ];
-  const sticker = (w, h) => pack(w, h, 84, .5, 150).forEach((p, i) => {
-    const a = links[i], [d, y, grow = 1] = SHAPES[i % 8], kind = ['ink', 'line', 'dots'][[0, 1, 0, 2, 1, 0, 1, 2, 0, 1][i % 10]];
-    p.r *= grow; seat(a, p); a.className = kind; a.style.setProperty('--y', y + '%'); a.style.setProperty('--turn', [-9, 7, -5, 10, 4, -12, 8, -6, 5, -8][i % 10] + 'deg');
-    a.insertAdjacentHTML('afterbegin', `<svg viewBox="-2 -2 104 104" aria-hidden="true"><defs><pattern id="d${i}" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="1.7" cy="1.7" r="1.02"/></pattern></defs><path d="${d}"${kind === 'dots' ? ` style="fill:url(#d${i})"` : ''}/></svg>`);
-    $('b', a).style.fontSize = Math.max(12, Math.min(24, p.r / grow * .19)) + 'px'; fit($('b', a), 10);
-  });
-  let grab = null, front = 1;
-  set.addEventListener('pointerdown', e => { const a = e.target.closest('a'); if (page.dataset.look !== 'sticker' || !a || e.button) return; grab = { a, x: e.clientX, y: e.clientY, l: parseFloat(a.style.left), t: parseFloat(a.style.top), far: false }; a.style.zIndex = ++front; });
-  addEventListener('pointermove', e => { if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (Math.hypot(dx, dy) > 5) grab.far = true; if (grab.far) { grab.a.style.left = grab.l + dx + 'px'; grab.a.style.top = grab.t + dy + 'px'; } });
-  let moved = false; ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { moved = !!grab?.far; grab = null; }));
-  set.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false; } });   // 끌어 옮긴 뒤에는 링크가 열리지 않게
-
-  /* 4. 계단 세로 띠 */
-  const strip = (w, h) => {
-    const n = links.length, H = set.clientHeight, one = set.clientWidth / n;
-    links.forEach((a, i) => {
-      const b = $('b', a); b.style.fontSize = Math.min(one * .6, 118) + 'px'; const len = b.offsetHeight, room = H - 36; if (len > room * .8) b.style.fontSize = parseFloat(b.style.fontSize) * room * .8 / len + 'px';
-      b.style.top = 18 + (n > 1 ? i / (n - 1) : 0) * Math.max(0, room - b.offsetHeight) + 'px'; a.classList.toggle('low', i < n / 2);
-    });
-  };
-
-  /* 5. 하프톤 달: 빛이 드는 방향이 저마다 다른 구 */
-  const moon = (w, h) => pack(w, h, 84, .62, 205).forEach((p, i) => {
-    const a = links[i], c = document.createElement('canvas'), D = Math.ceil(p.r * 2), t = i * 2.4 + .6, lx = Math.cos(t) * .42, ly = Math.sin(t) * .42, cell = Math.max(4.2, Math.min(8, p.r / 21));
-    seat(a, p); a.prepend(c);
-    stamp(c, D, D, cell, (x, y) => { const u = x / p.r - 1, v = y / p.r - 1, d = Math.hypot(u, v); return d > .985 ? 0 : .02 + .8 * soft((Math.hypot(u - lx, v - ly) - .62) * 1.25); }, getComputedStyle(set).color);
-    $('b', a).style.fontSize = Math.max(12, Math.min(30, p.r * .17)) + 'px'; a.style.setProperty('--dx', lx * 62 + '%'); a.style.setProperty('--dy', ly * 62 + '%'); fit($('b', a), 10);
-  });
-
-  /* 1. 체인 목걸이: 긴 고리 하나가 링크 하나. 사이는 작은 고리로 채워 몇 개든 한 바퀴가 이어진다 */
-  const chain = (w, h) => {
-    const wide = w > 760, tall = wide ? 66 : 48, small = wide ? 26 : 19, wire = wide ? 7 : 5.5, over = wide ? 18 : 14, n = links.length;
-    const top = 88 + tall / 2, end = h - (wide ? 34 : 22) - tall / 2, cx = w / 2, cy = (top + end) / 2, ry = Math.max(120, (end - top) / 2), rx = Math.min(w / 2 - (wide ? 90 : 36), ry * 1.75);
-    // 길이를 잰 둥근 길. 위 가운데에서 시작해 시계 방향으로 돈다
-    const N = 900, path = [[cx, cy - ry, 0]], e = 2 / 2.35;
-    for (let i = 1; i <= N; i++) {
-      const t = i / N * 2 * Math.PI - Math.PI / 2, c = Math.cos(t), s = Math.sin(t), p = path[i - 1], x = cx + rx * Math.sign(c) * Math.abs(c) ** e, y = cy + ry * Math.sign(s) * Math.abs(s) ** e;
-      path.push([x, y, p[2] + Math.hypot(x - p[0], y - p[1])]);
-    }
-    const P = path[N][2], at = s => { s = (s % P + P) % P; let a = 0, b = N; while (b - a > 1) { const m = a + b >> 1; path[m][2] <= s ? a = m : b = m; } const f = (s - path[a][2]) / (path[b][2] - path[a][2] || 1); return [path[a][0] + (path[b][0] - path[a][0]) * f, path[a][1] + (path[b][1] - path[a][1]) * f]; };
-    const slot = P / (n || 1), step = wide ? 46 : 33, L = n ? Math.min(wide ? 216 : 146, slot - step + over * 2) : over;
-    const k = Math.max(1, Math.round((slot - L) / (step - over))), l = (slot - L + (k + 1) * over) / k, parts = [];
-    let s = -L / 2;
-    const add = (len, high, a) => { const p = at(s), q = at(s + len); parts.push({ x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, len: Math.hypot(q[0] - p[0], q[1] - p[1]), high, a, r: Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, s0: s, s1: s + len }); s += len - over; };
-    for (let i = 0; i < (n || 1); i++) { if (n) add(L, tall, links[i]); for (let j = 0; j < k; j++) add(l, small); }
-    const shape = (p, i, clip = '') => `<g style="--i:${i}"${clip}>${['ink', 'gap'].map(c => `<rect class="${c}" x="${(-p.len / 2).toFixed(1)}" y="${-p.high / 2}" width="${p.len.toFixed(1)}" height="${p.high}" rx="${Math.min(p.high, p.len) / 2}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(2)})"/>`).join('')}</g>`;
-    let out = parts.map((p, i) => shape(p, i)).join('');
-    // 겹치는 두 자리 중 한쪽은 앞 고리가, 다른 쪽은 뒤 고리가 위로 오게 다시 그려 엮는다
-    const half = (id, p, side) => { const [x, y] = at(p.s1 - over / 2), q = at(p.s1 - over / 2 + 1), r = Math.atan2(q[1] - y, q[0] - x) * 180 / Math.PI; return `<clipPath id="${id}"><rect x="${-over}" y="${side > 0 ? 0 : -tall}" width="${over * 2}" height="${tall}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(2)})"/></clipPath>`; };
-    parts.forEach((p, i) => {
-      out += half('k' + i, p, 1) + shape(p, i, ` clip-path="url(#k${i})"`);
-      if (i === parts.length - 1 && i) out += half('kz', p, -1) + shape(parts[0], 0, ' clip-path="url(#kz)"');
-    });
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.style.setProperty('--wire', wire); svg.innerHTML = out;
-    parts.filter(p => p.a).forEach(({ a, x, y, len, high, r }) => {
-      if (r > 90.5) r -= 180; if (r < -90.5) r += 180;
-      a.style.cssText = `left:${x}px;top:${y}px;width:${len - wire - 2}px;height:${high - wire - 2}px;rotate:${r}deg`;
-      const b = $('b', a); b.style.fontSize = ''; const f = b.clientWidth / b.scrollWidth; if (f < 1) b.style.fontSize = Math.max(11, parseFloat(getComputedStyle(b).fontSize) * f) + 'px';
-    });
-  };
-
-  const LOOKS = { chain, sentence, sticker, strip, moon };
+  const LOOKS = { plan, paper, wire };
   const lay = () => {
-    links.forEach(a => { a.removeAttribute('style'); a.removeAttribute('class'); $$('svg, canvas', a).forEach(e => e.remove()); [...a.children].forEach(e => e.removeAttribute('style')); });
-    svg.innerHTML = ''; set.removeAttribute('style'); LOOKS[page.dataset.look] || (page.dataset.look = 'chain');
-    const w = set.clientWidth, h = set.clientHeight; if (w && h && (links.length || page.dataset.look === 'chain')) LOOKS[page.dataset.look](w, h);
+    links.forEach(a => { a.onpointerenter = a.onpointerleave = a.onfocus = a.onblur = null; });
+    if (!links.length) return; const look = LOOKS[page.dataset.look] ? page.dataset.look : page.dataset.look = 'wire';
+    set.replaceChildren(); LOOKS[look]();
   };
-  lay(); addEventListener('resize', lay); document.fonts?.ready.then(lay);
+  let last = ''; const again = () => { const now = page.dataset.look + innerWidth + (page.dataset.look === 'wire' ? innerHeight : ''); if (now !== last) { last = now; lay(); } };
+  again(); addEventListener('resize', again);
+  addEventListener('pointermove', e => { if (page.dataset.look === 'plan' && !still) set.style.setProperty('--p', (1.12 - e.clientY / innerHeight * .4).toFixed(3)); });
 }
 
 /* ── 필기체로 쓸 수 없는 글자(한글 등)는 큰 글씨에서 뺀다 ── */

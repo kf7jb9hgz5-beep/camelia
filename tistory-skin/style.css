@@ -94,52 +94,86 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 /* 큰 필기체: 망점으로 찍은 캔버스가 글자를 대신한다 */
 .dotted{color:transparent!important}.dotted canvas{position:absolute;max-width:none}
 
-/* 링크 모음: data-look 으로 다섯 가지 모양 */
-.linkpage{padding:0;overflow:hidden}
-.linkpage .script{left:50%;top:53%;bottom:auto;translate:-50% -50%;padding:0;margin:0;font-size:min(22vw,40svh)}
-[data-look=moon]>.script{display:none}
-.linkset{position:absolute;inset:0;min-height:440px}
-.linkset>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.linkset a{-webkit-user-drag:none}.linkset a:focus-visible{outline:1px dashed;outline-offset:3px}
-.linkset b{font-weight:500;white-space:nowrap}.linkset small{font:11.5px/1.35 var(--mono);letter-spacing:0;white-space:nowrap}
+/* 링크 모음: data-look 으로 세 가지 모양 */
+.linkpage{padding:0}
+.linkset{position:relative;min-height:100%;--p:1}
 .linkset:not(:has(a))::after{content:"아직 비어 있습니다.";position:absolute;inset:0;display:grid;place-items:center}
-/* 1 체인 */
-[data-look=chain] .linkset rect{fill:none}[data-look=chain] .linkset .ink{stroke:var(--ink);stroke-width:calc(var(--wire)*1px + 2px)}[data-look=chain] .linkset .gap{stroke:var(--paper);stroke-width:calc(var(--wire)*1px)}
-[data-look=chain] .linkset a{position:absolute;translate:-50% -50%;border-radius:99px;padding:0 20px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:17px;line-height:1.3;letter-spacing:-.02em;transition:background .25s,color .25s}
-[data-look=chain] .linkset b{max-width:100%;overflow:hidden}[data-look=chain] .linkset small{max-width:100%;overflow:hidden;text-overflow:ellipsis;opacity:.6}
-[data-look=chain] .linkset a:hover{background:var(--ink);color:var(--paper)}
-/* 2 한 문단 */
-[data-look=sentence] .linkset{inset:88px var(--pad) 20px;line-height:1.02;letter-spacing:-.055em;overflow:hidden}
-[data-look=sentence] .linkset a{transition:opacity .35s}[data-look=sentence] .linkset a:not(:last-child) b::after{content:","}
-[data-look=sentence] .linkset small{display:inline-block;vertical-align:super;line-height:1;margin:0 1.6em 0 .7em;transform:translateY(-.9em)}
-[data-look=sentence] .linkset:has(a:hover) a:not(:hover){opacity:.1}
-/* 3 스티커 */
-[data-look=sticker] .linkset a{position:absolute;translate:-50% -50%;rotate:var(--turn);touch-action:none;user-select:none;cursor:grab;transition:scale .3s cubic-bezier(.3,1.6,.5,1),rotate .4s;letter-spacing:-.03em;line-height:1.2}
-[data-look=sticker] .linkset a:hover{scale:1.07;rotate:0deg;z-index:99}[data-look=sticker] .linkset a:active{cursor:grabbing;scale:1.12}
-[data-look=sticker] .linkset a>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:var(--ink);stroke:var(--ink);stroke-width:.6}
-[data-look=sticker] .linkset .line>svg{fill:var(--paper)}[data-look=sticker] .linkset .dots>svg pattern{fill:var(--dot);stroke:none}
-[data-look=sticker] .linkset .dots{text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 5px var(--paper),0 0 5px var(--paper)}[data-look=sticker] .linkset .ink{color:var(--paper)}
-[data-look=sticker] .linkset b,[data-look=sticker] .linkset small{position:absolute;left:50%;top:var(--y);translate:-50% -72%;text-align:center}
-[data-look=sticker] .linkset b{max-width:76%}[data-look=sticker] .linkset small{translate:-50% 62%;font-size:10.5px;opacity:.75}
-/* 4 세로 띠 */
-[data-look=strip] .linkset{top:82px;display:flex;border-top:1px solid}
-[data-look=strip] .linkset a{flex:1 1 0;min-width:0;position:relative;overflow:hidden;transition:flex-grow .6s cubic-bezier(.7,0,.15,1),background .3s,color .3s}
-[data-look=strip] .linkset a+a{border-left:1px solid}
-[data-look=strip] .linkset b{position:absolute;left:50%;top:0;translate:-50%;writing-mode:vertical-rl;line-height:1;letter-spacing:-.05em}
-[data-look=strip] .linkset small{position:absolute;left:10px;top:14px;writing-mode:vertical-rl;opacity:.7}[data-look=strip] .linkset .low small{top:auto;bottom:14px}
-[data-look=strip] .linkset a:hover{flex-grow:1.9;background:var(--ink);color:var(--paper)}
-/* 5 하프톤 달 */
-[data-look=moon] .linkset a{position:absolute;translate:-50% -50%;border-radius:50%;letter-spacing:-.03em;line-height:1.2}
-[data-look=moon] .linkset a::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--paper)}
-[data-look=moon] .linkset canvas{position:absolute;inset:0;width:100%;height:100%;transition:rotate 1.1s cubic-bezier(.6,0,.1,1)}
-[data-look=moon] .linkset a:hover canvas{rotate:360deg}
-[data-look=moon] .linkset b,[data-look=moon] .linkset small{position:absolute;left:calc(50% + var(--dx)*.5);top:calc(50% + var(--dy)*.5);translate:-50% -80%}
-[data-look=moon] .linkset small{translate:-50% 55%;opacity:.7}
+.linkset b{font-weight:500}.linkset small{font-size:inherit}.linkset p,.linkset h2{margin:0}
+.linkpage:is([data-look=plan],[data-look=paper]){background:#0a0a0a}
+.linkpage:is([data-look=plan],[data-look=paper])>.seal svg{fill:#f4f4f2}
+
+/* 1 도면 */
+.stack{position:absolute;left:50%;bottom:4.5svh;width:min(900px,86vw,99svh);translate:-48% 0;container-type:inline-size;aspect-ratio:1.6}
+.sheet{position:absolute;inset:0;background:#f4f4f2;color:#141414;display:grid;grid-template-columns:57% 1fr;grid-template-rows:1fr auto;padding:3.2cqw 3.2cqw 2.6cqw;font:500 max(11px,1.45cqw)/1.6 "Pretendard Variable",Pretendard,sans-serif;letter-spacing:-.01em}
+.copy{translate:calc(var(--x)*.1064cqw) calc(var(--y)*.1064cqw*var(--p));rotate:var(--r);transition:translate .5s cubic-bezier(.2,.7,.2,1)}
+.sheet .head{position:absolute;left:3.2cqw;top:3.2cqw;display:grid}.sheet p b{font-weight:600}
+.walls{grid-area:1/1;width:51cqw;overflow:visible}
+.walls path{fill:none;stroke:currentColor;stroke-width:1.5}.walls .arrow{stroke-width:1.3}
+.walls text{font-size:13px;text-anchor:middle;fill:currentColor}.walls g{cursor:pointer}.walls circle{fill:transparent;transition:fill .2s}
+.walls .on circle{fill:#141414}.walls .on text{fill:#f4f4f2}
+.sheet .lines{counter-reset:k;grid-area:1/2;padding-left:1cqw}
+.sheet .lines a{display:block;position:relative;padding:.12em 0 .12em 2.6em;overflow-wrap:anywhere}.sheet .lines a::before{content:attr(data-n);position:absolute;left:0;width:2.1em;text-align:center}
+.copy .lines a::before{content:counter(k)}.copy .lines a{counter-increment:k}
+.sheet .lines b::before{content:"〈"}.sheet .lines b::after{content:"〉, "}
+.sheet .lines b,.sheet .lines small{font-weight:500}
+.sheet .lines a.on{background:#141414;color:#f4f4f2}
+.words{grid-area:2/1;width:52cqw;margin:-1cqw 0 -1.6cqw -1cqw;overflow:visible}
+.words text{font:104px var(--script);stroke-linejoin:round}.words .ink{fill:#141414;stroke:#141414}.words .pap{fill:#f4f4f2;stroke:#f4f4f2}.words .solid{fill:#141414;stroke:#141414;stroke-width:.8}
+.sheet .foot{grid-area:2/2;align-self:end;display:flex;justify-content:space-between;padding-left:2cqw}
+
+/* 2 문구류 */
+.desk{position:absolute;left:50%;top:78px;bottom:26px;width:min(1320px,100vw - 48px,170svh);translate:-50%;min-height:max(560px,calc(345px + var(--n,1)*42px));container-type:size;text-transform:uppercase;font:10.5px/1.35 var(--mono);color:#151515}
+.paper{position:absolute;background:#f3f3f1;padding:1cqw;overflow:hidden}
+.paper .hd{display:flex;justify-content:space-between;gap:14px}.paper .hd span:first-child{flex:none}.paper .hd span:nth-child(2){flex:1;max-width:30ch}
+.paper h2{font:400 clamp(20px,2.5cqw,34px)/1 "Inter Tight","Pretendard Variable",sans-serif;letter-spacing:-.045em}
+.letter{left:15.5%;top:0;width:35%;height:73%;padding-left:8cqw;display:flex;flex-direction:column}
+.letter>.hd{margin-left:-7cqw}.letter h2{margin:3.6cqh 0 3cqh}.to{display:grid;grid-template-columns:1fr 1fr}.date{margin:3cqh 0 1.6cqh 50%!important}
+.th,.letter .lines a,.sum{display:grid;grid-template-columns:1.15fr 1fr 2.4em;gap:10px;padding:5px 4px;border-bottom:1px solid #15151555}
+.letter .lines a{font-size:12px;transition:background .15s,color .15s}.letter .lines a::after{content:attr(data-n);text-align:right}.th span:last-child{text-align:right}
+.letter .lines b,.letter .lines small{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.letter .lines a.on{background:#151515;color:#f3f3f1}
+.letter .sum{margin-top:auto!important;grid-template-columns:1fr auto;border-top:1px solid #15151555}
+.name,.card{left:0;width:22%;height:18%;box-shadow:0 0 0 1px #0a0a0a}
+.name{top:20%;display:flex;flex-direction:column;gap:1.6cqh}.name .hd span:first-child{width:8.5em}.name .low{margin-top:auto}
+.card{top:39%;height:18.5%;text-align:center;display:flex;flex-direction:column;align-items:center}
+.card h2{font-size:clamp(24px,3.5cqw,46px);white-space:nowrap}.card .site{margin:auto}.say{text-align:justify;width:100%}
+.slip{left:0;top:68%;width:37.5%;height:32%;display:flex;flex-direction:column;box-shadow:0 0 0 1px #0a0a0a}
+.thank{display:grid;grid-template-columns:repeat(3,1fr) auto;margin-top:auto!important}.slip .say{margin-top:auto}
+.poster{right:0;top:0;width:47.5%;height:100%;padding:0;display:grid;grid-template-rows:1fr 1fr}
+.poster section{padding:.9cqw;display:flex;flex-direction:column;min-height:0}
+.wide{display:flex;justify-content:space-between;font:500 14px/1.9 "Inter Tight",sans-serif}
+.year{display:flex;justify-content:space-between;font:500 12px/1.5 "Inter Tight","Pretendard Variable",sans-serif}
+.shot{flex:1;min-height:0;position:relative;display:grid;place-items:center;margin-top:4px}
+.shot svg{position:absolute;left:0;top:0;height:100%;aspect-ratio:.78;background:radial-gradient(circle at 50% 40%,#e9e9e9,#b9b9ba);fill:#1b1b1b;padding:1cqw}
+.shot span{margin-left:18cqh}.shot.flip svg{background:radial-gradient(circle at 50% 40%,#8d8d8f,#5c5c5e);fill:#f3f3f1}
+
+/* 3 회로도 */
+[data-look=wire] .linkset{position:absolute;inset:0;min-height:560px;display:grid;grid-template-rows:30px minmax(0,1fr) 40px;font:12px/1.3 Galmuri11,"Pretendard Variable",monospace;background:#fff;color:#000}
+[data-look=wire]>.seal{display:none}
+.bar,.status{background:#000;color:#fff;display:flex;align-items:center;gap:6px;padding:0 6px}
+.bar i{width:16px;height:16px;border:1px solid;border-radius:50%;background:radial-gradient(#fff 3px,#000 3.5px)}
+.bar span{flex:1;border:1px solid #fff;outline:1px solid #777;padding:2px 6px}
+.linkset .bar a{border:1px solid;outline:1px solid #777;width:34px;height:22px;display:grid;place-items:center;font-size:16px;line-height:1}.linkset .bar a:hover{background:#fff;color:#000}
+.status{gap:12px;padding:0 10px}.status span{border:1px solid;border-radius:3px;padding:5px 7px;white-space:nowrap}.status i{flex:1;height:24px;background:repeating-linear-gradient(105deg,#fff 0 1px,#0000 1px 7px,#999 7px 13px,#0000 13px 20px);border:1px solid #555}.status time{text-align:right;line-height:1.25}
+.field{position:relative;overflow:hidden}
+.scheme{position:absolute;inset:0;width:100%;height:100%;shape-rendering:crispEdges;pointer-events:none}
+.scheme *{fill:none;stroke:#000;stroke-width:1}.scheme .hot{stroke-width:3}.scheme .pap{fill:#fff}.scheme .ink{fill:#000}
+.scheme text{fill:#000;stroke:none;text-anchor:middle}.scheme .rev{fill:#fff}.scheme .tag{paint-order:stroke;stroke:#fff;stroke-width:5}
+.scheme g{pointer-events:auto;cursor:pointer}.scheme g.on .pap{fill:#000}.scheme g.on circle:not(.pap){stroke:#fff}.scheme g.on .ink{fill:#fff}
+.bust{position:absolute}.bust svg{width:100%;height:100%;overflow:visible;fill:#000;shape-rendering:crispEdges}
+.ghost-word{position:absolute;left:34px;top:22px;font:500 72px/1 "Inter Tight",sans-serif;letter-spacing:.02em;color:#0000;background:conic-gradient(#999 25%,#0000 0 50%,#999 0 75%,#0000 0) 0 0/4px 4px;background-clip:text;-webkit-background-clip:text;pointer-events:none}
+.field .lines{position:absolute;right:4.4%;bottom:26px;width:min(250px,21.5vw)}
+.field .lines a{display:flex;height:21px;align-items:center;white-space:nowrap;background:#fff}.field .lines a::before{content:attr(data-n);min-width:1.4em}
+.field .lines b{order:2;font-weight:400}.field .lines small{order:1;flex:1;height:1px;min-width:12px;margin:0 6px 0 2px;overflow:hidden;text-indent:200%;background:repeating-linear-gradient(90deg,#000 0 4px,#0000 4px 8px)}
+.field .lines a.on{background:#000;color:#fff}.field .lines a.on small{background:#fff}
+
 @media (prefers-reduced-motion:no-preference){
-  #link:target .linkset g{animation:link-in .4s calc(var(--i)*16ms) both}
-  #link:target[data-look=chain] .linkset a{animation:link-in .5s .55s both}
+  #link:target .copy{animation:fan .8s calc(var(--i)*50ms) cubic-bezier(.2,.8,.2,1) backwards}
+  #link:target .paper{animation:lay .6s cubic-bezier(.2,.8,.2,1) backwards}
+  #link:target .letter{animation-delay:.1s}#link:target .name{animation-delay:.2s}#link:target .card{animation-delay:.27s}#link:target .slip{animation-delay:.34s}
 }
-@keyframes link-in{from{opacity:0}}
+@keyframes fan{from{translate:0 0;rotate:0deg}}
+@keyframes lay{from{translate:0 40px;opacity:0}}
 
 .search{text-align:center;align-content:center;font-size:16px}
 .search p{display:flex;justify-content:center;align-items:baseline;gap:10px}
@@ -260,9 +294,21 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .profile .ghost{font-size:62vw;top:34%}
   .profile .plate{width:52vw;margin:0 auto 46px}
   .profile h2{text-align:left;margin-left:24vw}.about{margin:6px 0 60px 24vw;max-width:none}
-  .linkset small{font-size:11px}[data-look=chain] .linkset a{padding:0 12px;font-size:14px}
-  [data-look=sentence] .linkset{letter-spacing:-.045em}[data-look=sentence] .linkset small{display:none}[data-look=sentence] .linkset b{white-space:normal;word-break:keep-all;overflow-wrap:normal}
-  [data-look=strip] .linkset small,[data-look=sticker] .linkset small{font-size:10px}[data-look=strip] .linkset small{left:4px}
+  .stack{position:relative;left:auto;bottom:auto;translate:none;width:auto;margin:0 14px 0 26px;padding:190px 0 40px;aspect-ratio:auto}
+  .sheet{position:relative;inset:auto;display:block;padding:18px 16px;font-size:12.5px}.sheet.copy{position:absolute;left:0;right:0;bottom:40px;top:190px;overflow:hidden}
+  .copy{translate:calc(var(--x)*.3px) calc(var(--y)*.5px*var(--p))}
+  .sheet .head{position:static;margin-bottom:10px}.walls{width:100%}.walls text{font-size:15px}
+  .sheet .lines{padding:14px 0 0}.sheet .lines a{padding:5px 0 5px 2.2em}.words{width:104%;margin:6px 0 -6px -8px}.sheet .foot{padding:14px 0 0}
+  .desk{position:relative;left:auto;top:auto;bottom:auto;translate:none;width:auto;min-height:0;margin:0 14px;padding:84px 0 24px;container-type:inline-size;font-size:10px}
+  .desk .paper{position:relative;inset:auto;width:auto;height:auto;padding:12px}
+  .desk .letter{margin-left:22px;padding-left:22px;min-height:440px}.letter>.hd{margin-left:-12px}.letter h2{margin:26px 0 20px}.date{margin:18px 0 12px 50%!important}.letter .lines a{padding:9px 4px;font-size:12px}.letter .sum{margin-top:60px!important}
+  .desk .name{display:none}.desk .card{width:62%;height:128px;margin-top:-46px}
+  .desk .slip{width:86%;height:190px;margin:8px 0 0 auto}
+  .desk .poster{order:9;margin-top:8px;padding:0}.poster section:first-child{display:none}.poster section{padding:12px}.shot{height:240px;flex:none}.shot span{margin-left:48%}.shot svg{padding:14px}
+  .desk{display:flex;flex-direction:column}
+  .ghost-word{left:14px;top:12px;font-size:44px}
+  .field .lines{left:18px;right:18px;bottom:14px;width:auto}
+  .status i{min-width:0}
   .cross{padding:92px var(--pad) 40px}
   .board{--u:min(40px,calc((100vw - 36px)/var(--c)));position:relative;left:auto;top:auto;translate:none;width:max-content;margin:26px auto 60px}
   .board svg{max-height:none;width:calc(var(--c)*var(--u)*.96)}
@@ -277,7 +323,6 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .script{position:relative;left:auto;bottom:auto;font-size:34vw;padding:0;margin:6px 0 -20px -6px;overflow:visible}
   .list .plate{width:52vw;margin:38px auto 26px;translate:none}
   .list .script{display:none}
-  .linkpage .script{position:absolute;left:50%;font-size:27vw;margin:0}
   .list:not([data-view=photo]) .row{padding-block:6px;padding-left:30px}
   .strip .plate{display:none}
   .strip .row{display:block;width:62vw;margin:0 17px 70px;font-size:12px}
