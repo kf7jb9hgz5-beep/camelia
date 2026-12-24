@@ -101,13 +101,22 @@ const backdrop = (root, word) => {
   addEventListener('resize', () => { clearTimeout(later); later = setTimeout(() => fontReady(word).then(print), 120); });
 };
 
+/* 이름에 커서를 올리면 필기체로 BIG배 커진다(style.css 의 --big). 그때 글씨가 차지하는 폭을 미리 재서 선이 글자를 뚫지 않게 한다 */
+const swash = el => {
+  const cs = getComputedStyle(el), big = parseFloat(cs.getPropertyValue('--big')) || 1; ruler.font = `400 ${parseFloat(cs.fontSize)}px ${cs.getPropertyValue('--script')}`;
+  const m = ruler.measureText(el.textContent); return { w: m.width, big, l: m.actualBoundingBoxLeft * big, r: m.actualBoundingBoxRight * big };
+};
+const swashReady = el => document.fonts?.load('40px ' + getComputedStyle(el).getPropertyValue('--script').split(',')[0], el.textContent).catch(() => {}) || Promise.resolve();
+
+$$('.pin b, .linkset b').forEach(b => { if (!/[a-z]/i.test(b.textContent)) b.style.setProperty('--big', 1.2); });   // 한글 이름은 필기체가 없으니 조금만 커진다
+
 const body = document.body, home = body.id === 'tt-body-index';
 
 /* ── 홈: 핀과 지시선 ───────────────────── */
 if (home) {
   const root = $('.home'), stage = $('.stage'), wires = $('.wires'), pins = $$('.pin');
   const nums = p => { const v = (p.dataset.pos || '').split(',').map(Number); return v.length === 4 && v.every(isFinite) ? v : [50, 50, 120, 50]; };
-  const art = $('.stage [data-ornament]'); let yaw = 0, pitch = 0, box = null;
+  const art = $('.stage [data-ornament]'); let yaw = 0, pitch = 0, box = null, hot = -1;
   pins.forEach(() => wires.insertAdjacentHTML('beforeend', '<g><path class="halo"/><path/></g>'));
   // 도안의 끝점 위에 놓인 핀은 도안이 돌 때 끝점을 따라간다
   const ends = PATHS.map(p => p.pts.at(-1)), pct = v => 50 + v / 12.4;
@@ -117,7 +126,7 @@ if (home) {
   };
   const measure = () => {
     const h = root.getBoundingClientRect(), s = stage.getBoundingClientRect();
-    box = { x: s.left - h.left, y: s.top - h.top, s: s.width, w: h.width, wide: innerWidth > 760, lab: pins.map(p => p.lastElementChild.offsetWidth) };
+    box = { x: s.left - h.left, y: s.top - h.top, s: s.width, w: h.width, wide: innerWidth > 760, lab: hot < 0 || !box ? pins.map(p => p.lastElementChild.offsetWidth) : box.lab, ink: pins.map(p => swash(p.lastElementChild)) };
   };
   const follow = () => pins.forEach((p, i) => {
     const [ox, , lx, ly] = nums(p), [x, y] = at(p), dot = p.firstElementChild, lab = p.lastElementChild;
@@ -127,16 +136,18 @@ if (home) {
     const left = lx < ox, w = box.lab[i], m = 24, ey = box.y + box.s * ly / 100;
     let ex = box.x + box.s * lx / 100;
     ex = left ? Math.max(m + w + 10, ex) : Math.min(box.w - m - w - 10, ex);
-    lab.style.translate = `${left ? ex - w - 10 : ex + 10}px ${ey}px`;
+    let x0 = left ? ex - w - 10 : ex + 10;
+    if (i === hot) { const k = box.ink[i]; if (left) { x0 = Math.max(x0, k.l + 8); ex = x0 + k.r + 10; } else { x0 = Math.min(x0 + w, box.w - 8 - k.r + k.w * k.big) - k.w; ex = x0 + k.w - k.w * k.big - k.l - 10; } }
+    lab.style.translate = `${x0}px ${ey}px`;
     lab.style.transformOrigin = left ? '0 50%' : '100% 50%';
     const k = px + (left ? -1 : 1) * Math.min(Math.abs(ey - py), Math.abs(ex - px) * .8), d = `M${px.toFixed(1)} ${py.toFixed(1)}L${k.toFixed(1)} ${ey}H${ex}`;
     [...wires.children[i].children].forEach(l => l.setAttribute('d', d));
   });
   const place = () => { measure(); follow(); };
-  place(); addEventListener('resize', place); document.fonts?.ready.then(place);
+  place(); addEventListener('resize', place); document.fonts?.ready.then(place); document.fonts?.addEventListener?.('loadingdone', place); pins.forEach(p => swashReady(p).then(place));
   pins.forEach((p, i) => {
-    const on = v => () => wires.children[i].classList.toggle('on', v);
-    p.addEventListener('pointerenter', on(true)); p.addEventListener('pointerleave', on(false));
+    const on = v => () => { wires.children[i].classList.toggle('on', v); hot = v ? i : -1; p.classList.toggle('hot', v); follow(); };
+    p.addEventListener('pointerenter', on(true)); p.addEventListener('pointerleave', on(false)); p.addEventListener('focus', () => p.matches(':focus-visible') && on(true)()); p.addEventListener('blur', on(false));
   });
 
   backdrop(root, $('.home > .ghost'));
@@ -280,6 +291,15 @@ if (set) {
   let yaw = 0, pitch = 0, gy = 0, gp = 0, raf = 0, held = 0, t0 = 0, S = 0, cx = 0, cy = 0, r = 0, wide = true, first = [], leads = [];
   // 점 하나는 동그라미 안의 동그라미
   const rings = () => `<circle r="${r}"/><circle class="inner" r="${r * (wide ? .64 : .76)}"/>`;
+  // 이름이 놓인 자리에서는 선을 끊는다
+  let spots = [], gaps = [];
+  const gap = (i, on) => {
+    const p = spots[i], g = gaps[i]; if (!g) return; if (!wide || !p) { g.setAttribute('d', ''); return; }
+    const b = $('b', links[i]), t = $('small', links[i]), k = swash(b), half = Math.max(b.offsetWidth / 2, t.offsetWidth / 2 * !!t.textContent.trim()) + 7;
+    const l = on ? Math.max(half, k.w * k.big / 2 + k.l + 6) : half, q = on ? Math.max(half, k.r - k.w * k.big / 2 + 6) : half, y = p.y + r;
+    // 동그라미 밑에서 좁게 시작해 글자 폭으로 벌어진다
+    g.setAttribute('d', `M${p.x - r * .7} ${y - r * .3}H${p.x + r * .7}L${p.x + q} ${y + 9}V${y + 17 + b.offsetHeight + t.offsetHeight + (on ? 4 : 0)}H${p.x - l}V${y + 9}Z`);
+  };
   const lay = () => {
     const W = set.clientWidth, R = Math.round, list = links.length * 31 + 26; if (!W) return; wide = W > 760;
     set.style.minHeight = wide ? '' : 64 + W * .5 + 60 + (COLS.length - 1) * 70 + 56 + list + 'px';   // 링크가 많으면 화면이 길어진다
@@ -294,12 +314,12 @@ if (set) {
     } });
     first = nodes.filter(a => a.c === 0);
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = nodes.flatMap(a => nodes.filter(b => b.c === a.c + 1).map(b => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.n}" data-b="${b.n}"/>`)).join('')
+    svg.innerHTML = `<mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${links.map(() => '<path class="gap" style="fill:#000;stroke:none"/>').join('')}</mask><g mask="url(#gaps)">` + nodes.flatMap(a => nodes.filter(b => b.c === a.c + 1).map(b => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.n}" data-b="${b.n}"/>`)).join('') + '</g>'
       + (wide ? first.map(a => `<g class="lead"><path class="halo"/><path data-a="${a.n}"/><circle r="9"/><circle class="dot" r="4"/></g>`).join('') : '')
       + nodes.map(a => `<g class="node" data-n="${a.n}" transform="translate(${a.x} ${a.y})">${rings()}${wide ? `<circle class="dot" r="${r * .2}"/>` : `<text y="4.5">${a.n}</text>`}</g>`).join('');
     leads = $$('.lead', svg);
     links.forEach((a, i) => { const p = nodes[i]; a.style.cssText = wide && p ? `left:${p.x}px;top:${p.y - r}px;padding-top:${r * 2 + 13}px` : ''; });
-    set.classList.toggle('few', links.length < 6);
+    set.classList.toggle('few', links.length < 6); spots = nodes; gaps = $$('.gap', svg); links.forEach((a, i) => gap(i, false));
     bust.style.cssText = `left:${cx - S / 2}px;top:${cy - S / 2}px;width:${S}px;height:${S}px`; draw();
   };
   const draw = () => {
@@ -316,10 +336,11 @@ if (set) {
     raf = here() && !document.hidden && (touch || Math.abs(gy - yaw) + Math.abs(gp - pitch) > .002) ? requestAnimationFrame(frame) : 0;
   };
   const wake = () => { if (here() && !still) raf ||= requestAnimationFrame(frame); };
-  lay(); addEventListener('resize', lay); addEventListener('hashchange', wake); addEventListener('visibilitychange', wake); wake();
+  lay(); addEventListener('resize', lay); document.fonts?.ready.then(lay); document.fonts?.addEventListener?.('loadingdone', lay); links.forEach(a => swashReady(a)); addEventListener('hashchange', wake); addEventListener('visibilitychange', wake); wake();
   addEventListener('pointermove', e => { if (!here()) return; held = performance.now(); gy = (e.clientX / innerWidth - .5) * 1.7; gp = (e.clientY / innerHeight - .5) * -.3; wake(); });
   // 점, 이름, 이어진 선이 함께 켜진다
   const light = i => {
+    links.forEach((a, j) => gap(j, j === i - 1));
     $$('[data-n]', set).forEach(e => e.classList.toggle('on', +e.dataset.n === i));
     $$('[data-a]', svg).forEach(e => e.classList.toggle('on', !!i && (+e.dataset.a === i || +e.dataset.b === i)));
   };

@@ -1,5 +1,5 @@
 /* Filigree: Tistory skin */
-:root{--dot:#cbccd1;--sans:"Inter Tight","Pretendard Variable",Pretendard,sans-serif;--mono:"Cutive Mono","Pretendard Variable",Pretendard,monospace;--script:"Mea Culpa","Pretendard Variable",cursive;--pad:24px}
+:root{--big:2.1;--dot:#cbccd1;--sans:"Inter Tight","Pretendard Variable",Pretendard,sans-serif;--mono:"Cutive Mono","Pretendard Variable",Pretendard,monospace;--script:"Mea Culpa","Pretendard Variable",cursive;--pad:24px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
@@ -17,9 +17,9 @@ button{cursor:pointer}
 .home{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden}
 .ghost{position:absolute;font-family:var(--script);color:var(--dot);line-height:1;white-space:nowrap;pointer-events:none;user-select:none}
 .home>.ghost{left:50%;top:50%;font-size:46vw;translate:-52% -46%;rotate:-9deg}
-.corner{position:absolute;z-index:3;font-size:13px;line-height:1.35}
-.corner h1{font:500 22px/1 var(--sans);letter-spacing:-.04em}
-.tl{left:var(--pad);top:var(--pad)}.tr{right:var(--pad);top:var(--pad);max-width:260px;text-align:right}
+.corner{position:absolute;z-index:3;font-size:10.5px;line-height:1.4}
+.corner h1{font:500 12px/1.2 var(--sans);letter-spacing:-.01em}
+.tl{left:var(--pad);top:var(--pad);max-width:40vw}.tr{right:var(--pad);top:var(--pad);max-width:260px;text-align:right}
 .bl{left:var(--pad);bottom:var(--pad)}.br{right:var(--pad);bottom:var(--pad)}
 .stage{position:absolute;left:50%;top:50%;width:min(87svh,72vw);aspect-ratio:1;translate:-50% -50%}
 svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
@@ -30,9 +30,9 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .pin i{width:44px;height:44px;margin:-22px;color:transparent;font-size:0}
 .pin i::before{content:"";position:absolute;inset:12px;border:1.5px solid var(--ink);border-radius:50%;background:var(--paper);transition:inset .35s cubic-bezier(.2,1.6,.4,1)}
 .pin i::after{content:"";position:absolute;inset:18px;border-radius:50%;background:var(--ink)}
-.pin b{font:400 clamp(24px,2.9vw,46px)/1 var(--sans);letter-spacing:-.05em;margin-top:-.56em;white-space:nowrap}
+.pin b{font:400 clamp(13px,1.08vw,17px)/1 var(--sans);letter-spacing:-.015em;margin-top:-.56em;white-space:nowrap}
 .pin:hover i::before,.pin:focus-visible i::before{inset:3px;background:var(--accent)}
-.pin:hover b,.pin:focus-visible b{font-family:var(--script);letter-spacing:0;scale:1.7}
+.pin.hot b{font-family:var(--script);letter-spacing:0;scale:var(--big)}
 .pin:focus-visible{outline:0}
 .legend{display:none}
 .editing .pin i,.editing .pin b{cursor:grab;touch-action:none}
@@ -44,7 +44,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 
 /* 첫 화면: 그림 하나만 */
 .enter{position:absolute;left:50%;top:50%;width:min(56vw,30svh);height:32svh;translate:-50% -50%;z-index:4}
-.mark{position:absolute;z-index:3;left:calc(50% + 9svh);top:calc(50% - 20svh);font-size:12px;line-height:1.2;white-space:nowrap}
+.mark{position:absolute;z-index:3;left:calc(50% + 9svh);top:calc(50% - 20svh);font-size:11px;line-height:1.2;white-space:nowrap}
 .figure{transition:scale 1.3s cubic-bezier(.7,0,.15,1)}
 .home>.word,.home>.corner,.wires,.pins,.legend{transition:opacity .7s .7s,visibility 0s .7s}
 .home:not(.open) .figure{scale:.3}
@@ -97,7 +97,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 /* 링크 모음: 홈과 같은 문양, 선, 하프톤 */
 .linkpage{padding:0;overflow:hidden auto}
 .linkpage>.tone{position:fixed}.linkpage>.ghost{visibility:hidden;left:50%;top:50%;rotate:-9deg}
-.owner{position:absolute;z-index:3;left:var(--pad);top:var(--pad);font-weight:500;letter-spacing:-.04em;font-size:22px;line-height:1.1}
+.owner{position:absolute;z-index:3;left:var(--pad);top:var(--pad);font-weight:500;letter-spacing:-.01em;font-size:12px;line-height:1.2}
 .bust{position:absolute;z-index:1;border-radius:50%}.bust svg{pointer-events:none;width:100%;height:100%;overflow:visible;fill:var(--ink)}
 .linkset{position:relative;z-index:2;height:100%;min-height:560px;pointer-events:none}.linkset a,.net .node{pointer-events:auto}
 .linkset:not(:has(a))::after{content:"아직 비어 있습니다.";position:absolute;left:70%;top:50%;translate:-50% -50%}
@@ -107,10 +107,10 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .net .node{cursor:pointer}.net .inner{transition:scale .35s cubic-bezier(.2,1.6,.4,1)}.net .on .inner{scale:1.2}.net .node.on .dot{scale:2}
 .net text{font:500 12px var(--sans);text-anchor:middle;fill:var(--ink)}
 .linkset a{position:absolute;z-index:1;translate:-50%;text-align:center;white-space:nowrap;line-height:1.15;text-shadow:0 0 4px var(--paper),0 0 4px var(--paper),0 0 7px var(--paper),0 0 7px var(--paper)}
-.linkset b{display:block;font-weight:500;font-size:clamp(17px,1.65vw,25px);letter-spacing:-.045em;transition:scale .25s}
-.few b{font-size:clamp(20px,2.3vw,34px)}
-.linkset small{font:12px/1.5 var(--mono);opacity:.65}
-.linkset a.on b{font-family:var(--script);letter-spacing:0;scale:1.5}
+.linkset b{display:block;font-weight:500;font-size:clamp(13px,1.08vw,17px);letter-spacing:-.015em}
+.few b{font-size:clamp(14px,1.3vw,20px)}
+.linkset small{display:block;width:max-content;margin:auto;font:10.5px/1.6 var(--mono);opacity:.65}
+.linkset a small{transition:opacity .2s}.linkset a.on small{opacity:0}.linkset a.on b{translate:0 .35em;font-family:var(--script);letter-spacing:0;scale:var(--big)}
 .linkset a:focus-visible{outline:0}
 
 .search{text-align:center;align-content:center;font-size:16px}
@@ -217,11 +217,11 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .stage{width:min(92vw,56svh);top:41%}
   .home:not(.open) .figure{scale:.42;translate:0 9svh}
   .mark{left:calc(50% + 17vw)}
-  .corner{font-size:12px}.tr{max-width:46vw}.bl,.br,.wires,.pin b{display:none}
+  .corner{font-size:10px}.corner h1{font-size:11.5px}.tr{max-width:46vw}.owner{font-size:11.5px}.bl,.br,.wires,.pin b{display:none}
   .pins{position:absolute;left:0;top:0;z-index:2}
-  .pin i{font:500 12px/44px var(--sans);text-align:center;color:var(--ink);font-style:normal;z-index:0}
+  .pin i{font:500 11px/44px var(--sans);text-align:center;color:var(--ink);font-style:normal;z-index:0}
   .pin i::before{inset:9px;z-index:-1}.pin i::after{display:none}
-  .legend{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:block;font-size:17px;line-height:1;letter-spacing:-.02em}
+  .legend{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:block;font-size:13px;line-height:15px;letter-spacing:-.01em}
   .legend a{display:flex;align-items:baseline;gap:8px;padding:7px 0}
   .legend span:first-child{min-width:.8em}.legend u{flex:1;border-bottom:1px dotted;text-decoration:none}
   .editing .legend{display:none}
@@ -232,8 +232,8 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .profile h2{text-align:left;margin-left:24vw}.about{margin:6px 0 60px 24vw;max-width:none}
   .linkset{display:flex;flex-direction:column;justify-content:flex-end;padding:0 16px 14px}
   .linkset a{position:relative;translate:none;display:flex;align-items:baseline;gap:8px;padding:7px 0;line-height:17px;letter-spacing:-.02em;text-shadow:none}
-  .linkset a::before{content:attr(data-n);min-width:.8em;font-size:17px}.linkset b,.few b{order:2;font-size:17px;letter-spacing:-.02em}
-  .linkset small{order:1;flex:1;height:0;overflow:hidden;border-bottom:1px dotted;opacity:1}.linkset a.on b{scale:1;font-family:inherit}
+  .linkset a::before{content:attr(data-n);min-width:.8em;font-size:13px}.linkset b,.few b{order:2;font-size:13px;letter-spacing:-.01em}
+  .linkset small{order:1;flex:1;width:auto;margin:0;height:0;overflow:hidden;border-bottom:1px dotted;opacity:1}.linkset a.on b{scale:1;translate:none;font-family:inherit}.linkset a.on small{opacity:1}
   .cross{padding:92px var(--pad) 40px}
   .board{--u:min(40px,calc((100vw - 36px)/var(--c)));position:relative;left:auto;top:auto;translate:none;width:max-content;margin:26px auto 60px}
   .board svg{max-height:none;width:calc(var(--c)*var(--u)*.96)}
