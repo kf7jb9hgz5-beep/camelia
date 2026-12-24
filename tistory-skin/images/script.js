@@ -278,11 +278,8 @@ if (set) {
   const COLS = [[], [1], [1, 1], [1, 2], [1, 2, 1], [2, 1, 2], [2, 2, 2], [2, 3, 2], [3, 2, 3], [3, 3, 3], [3, 4, 3]][links.length] || [3, 4, 3];
   const TIPS = COLS[0] === 1 ? [8] : COLS[0] === 2 ? [4, 8] : [4, 8, 6];                  // 선이 뻗어 나오는 문양의 오른쪽 끝점
   let yaw = 0, pitch = 0, gy = 0, gp = 0, raf = 0, held = 0, t0 = 0, S = 0, cx = 0, cy = 0, r = 0, wide = true, first = [], leads = [];
-  // 점 하나는 살짝 어긋나게 겹친 고리 두 개. 겹친 방향이 번갈아 바뀐다
-  const rings = n => {
-    const k = r * (wide ? .3 : .2), q = r * .86, at = [`cx="${-k}"`, `cx="${k}"`];
-    return `<g transform="rotate(${n % 2 ? -45 : 45})"><g class="rings">${at.map(c => `<circle ${c} r="${q}"/>`).join('')}${at.map(c => `<circle class="line" ${c} r="${q}"/>`).join('')}</g></g>`;
-  };
+  // 점 하나는 동그라미 안의 동그라미
+  const rings = () => `<circle r="${r}"/><circle class="inner" r="${r * (wide ? .64 : .76)}"/>`;
   const lay = () => {
     const W = set.clientWidth, R = Math.round, list = links.length * 31 + 26; if (!W) return; wide = W > 760;
     set.style.minHeight = wide ? '' : 64 + W * .5 + 60 + (COLS.length - 1) * 70 + 56 + list + 'px';   // 링크가 많으면 화면이 길어진다
@@ -299,7 +296,7 @@ if (set) {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = nodes.flatMap(a => nodes.filter(b => b.c === a.c + 1).map(b => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.n}" data-b="${b.n}"/>`)).join('')
       + (wide ? first.map(a => `<g class="lead"><path class="halo"/><path data-a="${a.n}"/><circle r="9"/><circle class="dot" r="4"/></g>`).join('') : '')
-      + nodes.map(a => `<g class="node" data-n="${a.n}" transform="translate(${a.x} ${a.y})">${rings(a.n)}${wide ? `<circle class="dot" r="${r * .2}"/>` : `<text y="4.5">${a.n}</text>`}</g>`).join('');
+      + nodes.map(a => `<g class="node" data-n="${a.n}" transform="translate(${a.x} ${a.y})">${rings()}${wide ? `<circle class="dot" r="${r * .2}"/>` : `<text y="4.5">${a.n}</text>`}</g>`).join('');
     leads = $$('.lead', svg);
     links.forEach((a, i) => { const p = nodes[i]; a.style.cssText = wide && p ? `left:${p.x}px;top:${p.y - r}px;padding-top:${r * 2 + 13}px` : ''; });
     set.classList.toggle('few', links.length < 6);
