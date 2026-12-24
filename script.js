@@ -307,6 +307,7 @@ function updateCanvasCore() {
         rebindImageBlocks();
         ensureAllDialogueMarkersExist();
         refreshAllDialogueMarkers();
+        moveHighlightsToSpans();
         if (typeof refreshSceneBoxes === "function") refreshSceneBoxes(); // 문자 · 쪽지 · 편지 상자 (scene-box.js)
         // 대사 블록 위에 있는 위/아래 이동 버튼(.dlg-marker-controls)은 편집 편의용이라 실제
         // 저장/캔버스 결과물에는 나오면 안 되므로, 캔버스용 rawHTML을 만들 때는 항상 제외한다.
@@ -1618,6 +1619,31 @@ document.getElementById("btnInvertHighlight").addEventListener("click", () => {
     if (applyInvertToSelection()) updateCanvas();
     else showToast("먼저 본문에서 글자를 드래그해 선택해 주세요.");
 });
+
+// 굵게 · 기울임을 먼저 한 글자에 형광펜을 칠하면 브라우저가 <span>을 새로 만들지 않고 <b> · <i> 태그에 배경색을 붙인다.
+// 저장할 때 줄별로 나누기 · 색 바꾸기 · 투명도는 모두 span만 찾으므로, 배경색을 안쪽 span으로 옮겨 둔다.
+// (안 그러면 여러 줄에 걸친 형광펜이 저장본에서 네모 하나로 나온다. 예전에 칠해 둔 글도 여기서 고쳐진다)
+function moveHighlightsToSpans() {
+    const tags = ["b", "strong", "i", "em", "s", "strike", "del", "u", "font"].map((t) => `${t}[style*="background"]`).join();
+    const found = Array.from(els.editor.querySelectorAll(tags)).filter((el) => el.style.backgroundColor && !el.closest('[contenteditable="false"]'));
+    if (!found.length) return;
+    // 글자 노드는 그대로 옮기므로 선택했던 자리를 다시 잡아 줄 수 있다
+    const sel = window.getSelection();
+    const saved = sel.rangeCount && els.editor.contains(sel.anchorNode) ? [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset] : null;
+    found.forEach((el) => {
+        const bg = el.style.backgroundColor;
+        el.style.removeProperty("background-color");
+        if (!el.getAttribute("style")) el.removeAttribute("style");
+        if (bg === "transparent" || !el.textContent) return;
+        const span = document.createElement("span");
+        span.style.cssText = `background-color:${bg};display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone;`;
+        span.append(...el.childNodes);
+        el.appendChild(span);
+    });
+    if (saved) {
+        try { sel.setBaseAndExtent(...saved); } catch (e) { /* 옮긴 뒤 자리가 달라졌으면 선택만 풀린다 */ }
+    }
+}
 
 document.getElementById("selHighlight").addEventListener("change", function () {
     const val = this.value;
