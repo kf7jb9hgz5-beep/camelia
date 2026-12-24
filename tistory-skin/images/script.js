@@ -108,12 +108,13 @@ const backdrop = (root, word) => {
   const print = () => {
     const w = root.clientWidth, h = root.clientHeight, wide = w > 760, cell = wide ? 9 : 6.5, tilt = parseFloat(getComputedStyle(word).rotate) || 0; if (!w || !h) return;
     // 글꼴마다 폭이 달라서, 이름이 화면을 살짝 넘치도록 크기를 맞춘다
-    const flat = Math.abs(tilt) < 30, unit = setLines(lines, 100, word), many = lines.length > 1, fit = (flat ? w * (many ? wide ? .98 : 1.06 : 1.16) : h * (many ? .92 : 1.06)) / unit.w * 100;
-    const size = many ? Math.min(w * (wide ? .52 : .95), fit, (flat ? h * 1.02 : w * 1.5) / unit.h * 100) : Math.max(w * .2, Math.min(w * (wide ? .52 : .95), fit)), b = setLines(lines, size, word, flat ? wide ? 1 : .72 : .12);
+    const flat = Math.abs(tilt) < 30, unit = setLines(lines, 100, word), many = lines.length > 1, fit = (flat ? w * (many ? wide ? 1.28 : 1.5 : 1.16) : h * (many ? .92 : 1.06)) / unit.w * 100;
+    const size = many ? Math.min(w * (wide ? .52 : .95), fit, (flat ? h * 1.3 : w * 1.5) / unit.h * 100) : Math.max(w * .2, Math.min(w * (wide ? .52 : .95), fit)), b = setLines(lines, size, word, flat ? wide ? 1 : .72 : .12);
     const mid = !many ? h * .5 : wide ? Math.max(h * .5, h * .95 - b.low(tilt * Math.PI / 180)) : h * .57;   // 두 줄 이름의 높이: PC는 바닥에서 5% 띄우고, 휴대폰은 .57 지점
     const ink = mask(w, h, .5, g => { g.translate(w / 2, mid); g.rotate(tilt * Math.PI / 180); b.draw(g, -b.w / 2, -b.h / 2); });
     stamp(tones[0], w, h, cell, (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); });
-    stamp(tones[1], w, h, cell * (wide ? .78 : .66), (x, y) => ink(x, y, wide ? 2.8 : 1.6) ** .65 * .52);
+    const dot = wide ? 15 : 9.5;   // 필기체 망점의 굵기: 클수록 글자가 흐려진다
+    stamp(tones[1], w, h, dot, (x, y) => ink(x, y, dot * .42) ** .8 * .5);
   };
   let later = 0; print(); fontReady(word).then(print);
   addEventListener('resize', () => { clearTimeout(later); later = setTimeout(() => fontReady(word).then(print), 120); });
