@@ -96,7 +96,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 
 /* 링크 모음: 홈과 같은 문양, 선, 하프톤 */
 .linkpage{padding:0;overflow:hidden auto}
-.linkpage>.ghost{visibility:hidden;left:50%;top:50%;rotate:-9deg}
+.linkpage>.tone{position:fixed}.linkpage>.ghost{visibility:hidden;left:50%;top:50%;rotate:-9deg}
 .owner{position:absolute;z-index:3;left:var(--pad);top:var(--pad);font-weight:500;letter-spacing:-.04em;font-size:22px;line-height:1.1}
 .bust{position:absolute;z-index:1;border-radius:50%}.bust svg{pointer-events:none;width:100%;height:100%;overflow:visible;fill:var(--ink)}
 .linkset{position:relative;z-index:2;height:100%;min-height:560px;pointer-events:none}.linkset a,.net .node{pointer-events:auto}
@@ -104,7 +104,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .net{position:absolute;inset:0;width:100%;height:100%}
 .net path{fill:none;stroke:var(--ink);stroke-width:1;transition:stroke-width .2s}.net path.on{stroke-width:3}.net .halo{stroke:var(--paper);stroke-width:7}
 .net circle{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}.net .dot{fill:var(--ink);stroke:none;transition:scale .35s cubic-bezier(.2,1.6,.4,1)}
-.net .node{cursor:pointer}.net .node.on .dot{scale:2}
+.net .node{cursor:pointer}.net .curl{fill:var(--ink);stroke:none}.net .ball{fill:var(--ink);stroke:none}.net .frill{transition:scale .6s cubic-bezier(.3,1.8,.4,1)}.net .on .frill{scale:1.22}.net .node.on .dot{scale:2}
 .net text{font:500 12px var(--sans);text-anchor:middle;fill:var(--ink)}
 .linkset a{position:absolute;z-index:1;translate:-50%;text-align:center;white-space:nowrap;line-height:1.15;text-shadow:0 0 4px var(--paper),0 0 4px var(--paper),0 0 7px var(--paper),0 0 7px var(--paper)}
 .linkset b{display:block;font-weight:500;font-size:clamp(17px,1.65vw,25px);letter-spacing:-.045em;transition:scale .25s}
@@ -230,7 +230,6 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .profile .ghost{font-size:62vw;top:34%}
   .profile .plate{width:52vw;margin:0 auto 46px}
   .profile h2{text-align:left;margin-left:24vw}.about{margin:6px 0 60px 24vw;max-width:none}
-  .owner{font-size:22px}.linkset{min-height:600px}
   .linkset{display:flex;flex-direction:column;justify-content:flex-end;padding:0 16px 14px}
   .linkset a{position:relative;translate:none;display:flex;align-items:baseline;gap:8px;padding:7px 0;line-height:17px;letter-spacing:-.02em;text-shadow:none}
   .linkset a::before{content:attr(data-n);min-width:.8em;font-size:17px}.linkset b,.few b{order:2;font-size:17px;letter-spacing:-.02em}
