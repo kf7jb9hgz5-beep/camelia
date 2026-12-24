@@ -21,7 +21,7 @@ button{cursor:pointer}
 .corner h1{font:500 22px/1 var(--sans);letter-spacing:-.04em}
 .tl{left:var(--pad);top:var(--pad)}.tr{right:var(--pad);top:var(--pad);max-width:260px;text-align:right}
 .bl{left:var(--pad);bottom:var(--pad)}.br{right:var(--pad);bottom:var(--pad)}
-.stage{position:absolute;left:50%;top:50%;width:min(92svh,72vw);aspect-ratio:1;translate:-50% -50%}
+.stage{position:absolute;left:50%;top:50%;width:min(87svh,72vw);aspect-ratio:1;translate:-50% -50%}
 svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .figure{display:block;width:100%;height:100%;object-fit:contain;overflow:visible}
 .wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:var(--ink);stroke-width:1}
@@ -44,6 +44,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .figure{transition:scale 1.3s cubic-bezier(.7,0,.15,1)}
 .home>.ghost,.home>.corner,.wires,.pins,.legend{transition:opacity .7s .7s,visibility 0s .7s}
 .home:not(.open) .figure{scale:.3}
+.home{touch-action:pan-y}.panel{touch-action:auto}
 .home:not(.open)>.ghost,.home:not(.open)>.corner,.home:not(.open) .wires,.home:not(.open) .pins,.home:not(.open) .legend{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .open .enter,.open .mark{display:none}
 
@@ -71,22 +72,20 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .links{grid-area:3/1/4/4;align-self:end;display:flex;justify-content:space-between;font:12px/1.4 var(--mono)}
 .links a{padding:10px 0}.links a:only-child{margin:auto}.links a:hover{background:var(--accent)}
 
-/* 카테고리: 자간을 화면 끝까지 */
-.letters .tt_category{min-height:100%;padding:92px var(--pad) 26px;display:flex}
-.letters .tt_category>li{flex:1;display:flex;flex-direction:column}
-.letters .category_list{flex:1;display:flex;flex-direction:column}
-.letters .category_list>li{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:64px}
-.letters a{display:block;position:relative}
-.letters .link_tit{font:12px/1 var(--mono);padding:8px 0}
-.letters .link_item{font:400 clamp(17px,2vw,29px)/1 var(--sans);text-transform:uppercase;padding:9px 0}
-.word{display:flex}.word i{font-style:normal;flex:1 1 0;min-width:max-content;transition:flex-grow .7s cubic-bezier(.6,0,.1,1)}
-.word i:last-child{flex-grow:0}
-.letters a:hover .word i,.letters a:focus-visible .word i{flex-grow:.0001}
-.letters a:hover{background:linear-gradient(90deg,var(--accent),#0000 62%)}
-.letters .c_cnt{display:none}
-.sub_category_list{display:flex;justify-content:space-between}
-.letters .link_sub_item{font:12px/1 var(--mono);padding:7px 0}
-.link_sub_item .word i{flex:none}
+/* 카테고리: 십자말풀이 */
+.cross{font-size:13px;line-height:1.4}
+.clues{position:absolute;left:var(--pad);top:82px;width:min(27vw,380px);display:flex;flex-wrap:wrap;gap:26px 34px;z-index:2}
+.clues>div{flex:1 1 120px}
+.clues h2{font:inherit;font-weight:500;margin-bottom:8px}
+.clues a{display:block;padding:4px 0}.clues small{font:12px/1 var(--mono)}
+.clues a.on{background:linear-gradient(90deg,var(--accent),#0000)}
+.all .c_cnt{margin-left:.5em}.board[hidden]{display:none}
+.all{position:absolute;left:var(--pad);bottom:16px;padding:8px 0;z-index:2}.all:hover{background:var(--accent)}
+.board{--u:min(68px,calc(58vw/var(--c)),calc((100svh - 170px)/var(--r)));position:absolute;left:64%;top:calc(50% + 28px);translate:-50% -50%;display:grid;grid-template-columns:repeat(var(--c),var(--u));grid-template-rows:repeat(var(--r),var(--u))}
+.board svg{position:absolute;left:50%;top:50%;width:max(calc(var(--c)*var(--u)*.94),calc(var(--r)*var(--u)*.86));height:max(calc(var(--r)*var(--u)*1.06),calc(var(--c)*var(--u)*.9));max-height:calc(100svh - 110px);translate:-50% -50%;fill:var(--ink)}
+.board span{position:relative;display:grid;place-items:center;background:var(--paper);box-shadow:0 0 0 1px var(--ink);font-size:calc(var(--u)*.46);line-height:1;cursor:pointer;transition:background .25s}
+.board span[data-no]::before{content:attr(data-no);position:absolute;left:3px;top:3px;font-size:max(7px,calc(var(--u)*.19))}
+.board .on{background:var(--accent)}
 
 .search{text-align:center;align-content:center;font-size:16px}
 .search p{display:flex;justify-content:center;align-items:baseline;gap:10px}
@@ -207,6 +206,11 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .profile .ghost{font-size:62vw;top:34%}
   .profile .plate{width:52vw;margin:0 auto 46px}
   .profile h2{text-align:left;margin-left:24vw}.about{margin:6px 0 60px 24vw;max-width:none}
+  .cross{padding:92px var(--pad) 40px}
+  .board{--u:min(40px,calc((100vw - 36px)/var(--c)));position:relative;left:auto;top:auto;translate:none;width:max-content;margin:26px auto 60px}
+  .board svg{max-height:none;width:calc(var(--c)*var(--u)*.96)}
+  .clues{position:static;width:auto;gap:22px}.clues a{padding:7px 0}
+  .cross{display:flex;flex-direction:column}.board{order:1}.clues{order:2}.all{position:static;order:3;margin-top:34px}
   .links{flex-wrap:wrap;gap:0 20px}
   main::before{display:none}
   .top{position:sticky;top:0;z-index:6;height:76px;background:linear-gradient(var(--paper) 70%,#0000)}
