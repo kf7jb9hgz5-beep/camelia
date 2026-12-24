@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <skin>
   <information>
-    <name>Figure</name>
+    <name>Filigree</name>
     <version>1.0</version>
     <description><![CDATA[그림에 꽂힌 핀을 눌러 들어가는 포트폴리오형 스킨]]></description>
     <license><![CDATA[개인 블로그용]]></license>
   </information>
   <author>
-    <name>Figure</name>
+    <name>Filigree</name>
     <homepage></homepage>
     <email></email>
   </author>
@@ -70,7 +70,7 @@
     <variable>
       <name>home-image</name>
       <label><![CDATA[홈 그림]]></label>
-      <description><![CDATA[비워두면 인체 도판이 그려집니다. 정사각형 권장.]]></description>
+      <description><![CDATA[비워두면 장식 도안이 그려집니다. 정사각형 권장.]]></description>
       <type>IMAGE</type>
       <option />
       <default><![CDATA[]]></default>
@@ -165,7 +165,7 @@
       <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[48,15,-26,12]]></default>
+      <default><![CDATA[27.6,6.3,-20,12]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="버튼 2">
@@ -191,7 +191,7 @@
       <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[38,53,-32,39]]></default>
+      <default><![CDATA[17.9,55.2,-32,46]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="버튼 3">
@@ -217,7 +217,7 @@
       <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[54,17,126,14]]></default>
+      <default><![CDATA[72.4,6.3,120,12]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="버튼 4">
@@ -243,7 +243,7 @@
       <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[52,34,132,39]]></default>
+      <default><![CDATA[82.1,55.2,132,46]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="버튼 5">
@@ -269,7 +269,7 @@
       <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[45,66,-20,65]]></default>
+      <default><![CDATA[25.9,96.7,-13,97]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="버튼 6">
@@ -295,7 +295,7 @@
       <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[55,81,124,66]]></default>
+      <default><![CDATA[74.1,96.7,113,97]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="버튼 7">
@@ -321,7 +321,7 @@
       <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
       <type>STRING</type>
       <option />
-      <default><![CDATA[32,91,-12,88]]></default>
+      <default><![CDATA[61.2,80.2,130,80.2]]></default>
     </variable>
   </variablegroup>
 </variables>
