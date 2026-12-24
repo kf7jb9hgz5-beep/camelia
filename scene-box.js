@@ -1,5 +1,5 @@
 // ==========================================================================
-// 본문 상자: 알림 · 폴더폰 문자 · 메모 · 편지 · 봉투 · 통신문 · 이메일
+// 본문 상자: 알림 · 폴더폰 문자 · 테이프 메모 · 메모장 · 편지 · 봉투 · 통신문 · 이메일
 //
 // - 본문창 위 "상자" 버튼 → 종류를 고르면 커서 자리에 들어가고, 바로 내용을 적는다.
 // - 넣은 상자를 본문에서 누르면 다시 고칠 수 있다.
@@ -23,8 +23,12 @@
             fields: [["title", "제목 줄", "받은 문자 1/1"], ["when", "시간", "03:02"], ["who", "보낸 사람", "이름"], ["text", BODY, "문자 내용"], ["foot", "아래 버튼", "답장 / 확인 / 닫기"]],
         },
         tape: {
-            name: "메모", font: PRETENDARD, size: 14, width: 70, paper: "#f3f1ea", ink: "#1c1c1e", line: "#d5d8da", lineLabel: "테이프색",
+            name: "테이프 메모", font: PRETENDARD, size: 14, width: 70, paper: "#f3f1ea", ink: "#1c1c1e", line: "#d5d8da", lineLabel: "테이프색",
             fields: [["text", BODY, "메모 내용"], ["from", "이름", "이름"]],
+        },
+        notes: {
+            name: "메모장", font: PRETENDARD, size: 14, width: 100, paper: "#ffffff", ink: "#1c1c1e", line: "#d29a1c", lineLabel: "포인트색",
+            fields: [["nav", "위 왼쪽", "메모"], ["done", "위 오른쪽", "완료"], ["when", "날짜", "3월 2일 오전 3:02"], ["title", "제목", "메모 제목"], ["text", BODY, "메모 내용"]],
         },
         letter: {
             name: "편지지", font: MYUNGJO, size: 14, width: 100, paper: "#ffffff", ink: "#1c1c1e", line: "#d5d0c4", lineLabel: "줄 · 테두리색",
@@ -87,7 +91,7 @@
         return String(value || "").split(/\|\|([\s\S]+?)\|\|/).map((part, i) => {
             if (i % 2 === 0) return escapeHtml(part);
             return Array.from(part).map((ch) => ch === "\n" ? "\n"
-                : `<i style="display:inline-block;font-style:normal;height:1.2em;line-height:1.2em;vertical-align:-0.17em;margin-right:-0.6px;padding-right:0.6px;background-color:${ink};color:${ink};">${ch === " " ? "&nbsp;" : escapeHtml(ch)}</i>`).join("");
+                : `<i style="display:inline-block;font-style:normal;height:1.2em;line-height:1.2em;vertical-align:-0.09em;margin-right:-0.6px;padding-right:0.6px;background-color:${ink};color:${ink};">${ch === " " ? "&nbsp;" : escapeHtml(ch)}</i>`).join("");
         }).join("");
     }
 
@@ -126,6 +130,16 @@
         if (d.type === "tape") {
             const sign = has("from") ? `<div style="text-align:right;font-size:${small}px;color:${soft};margin-top:4px;">— ${esc("from")}</div>` : "";
             return `<div style="${base}position:relative;background-color:${paper};margin-top:11px;padding:26px 24px 18px;"><div style="position:absolute;left:50%;top:-11px;width:90px;height:22px;margin-left:-45px;background-color:${line};opacity:0.85;"></div><div style="${text}">${body}</div>${sign}</div>`;
+        }
+        if (d.type === "notes") {
+            const edge = mix(ink, paper, 0.14);
+            const bar = lh + 14;
+            const arrow = Math.round(size * 0.9);
+            const nav = has("nav") ? `<div style="display:flex;align-items:center;"><div style="position:relative;flex:none;width:${Math.round(arrow * 0.6)}px;height:${arrow}px;margin-right:6px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 20"><path d="M10 2L2 10L10 18" fill="none" stroke="${line}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div>${esc("nav")}</div></div>` : "<div></div>";
+            const top = has("nav") || has("done") ? `<div style="display:flex;justify-content:space-between;height:${bar}px;line-height:${bar}px;padding:0 16px;border-bottom:1px solid ${edge};color:${line};white-space:nowrap;">${nav}<div style="font-weight:700;">${esc("done")}</div></div>` : "";
+            const when = has("when") ? `<div style="text-align:center;font-size:${small}px;color:${soft};margin-bottom:8px;">${esc("when")}</div>` : "";
+            const title = has("title") ? `<div style="font-weight:700;font-size:${Math.round(size * 1.3)}px;line-height:${Math.round(size * 1.9)}px;margin-bottom:4px;">${esc("title")}</div>` : "";
+            return `<div style="${base}background-color:${paper};border:1px solid ${edge};border-radius:16px;">${top}<div style="padding:12px 20px 20px;">${when}${title}<div style="${text}">${body}</div></div></div>`;
         }
         if (d.type === "letter") {
             const row = lh + 5;
