@@ -295,6 +295,8 @@ if (source) {
    PC는 점 아래에 이름이, 모바일은 홈처럼 점에 번호가 붙고 이름은 아래 목록에 놓인다. */
 const set = $('.linkset');
 if (set) {
+  const seen = new Set(), same = a => a.getAttribute('href').trim().replace(/^https?:\/\/|\/$/g, '');
+  $$('a', set).forEach(a => { const k = same(a); if (k.includes('[##_') || !$('b', a).textContent.trim() || k && seen.has(k)) a.remove(); else seen.add(k); });   // 두 곳에 똑같이 넣은 링크는 한 번만
   const page = set.parentElement, links = $$('a', set), bust = $('.bust', page), bustArt = $('svg', bust), touch = matchMedia('(hover:none)').matches;
   backdrop(page, $('.ghost', page));
   links.forEach((a, i) => {
@@ -305,7 +307,9 @@ if (set) {
     a.dataset.n = i + 1;
   });
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'net'); svg.setAttribute('aria-hidden', 'true'); set.prepend(svg);
-  const COLS = [[], [1], [1, 1], [1, 2], [1, 2, 1], [2, 1, 2], [2, 2, 2], [2, 3, 2], [3, 2, 3], [3, 3, 3], [3, 4, 3]][links.length] || [3, 4, 3];
+  const COLS = [[], [1], [1, 1], [1, 2], [1, 2, 1], [2, 1, 2], [2, 2, 2], [2, 3, 2], [3, 2, 3], [3, 3, 3], [3, 4, 3]][links.length] || (n => {      // 열 개가 넘으면 가운데 줄을 늘린다
+    const mid = n < 12 ? 1 : n < 15 ? 2 : 3, rest = n - 6; return [3, ...Array.from({ length: mid }, (_, i) => Math.floor((rest + i) / mid)), 3];
+  })(links.length);
   const TIPS = COLS[0] === 1 ? [8] : COLS[0] === 2 ? [4, 8] : [4, 8, 6];                  // 선이 뻗어 나오는 문양의 오른쪽 끝점
   let yaw = 0, pitch = 0, gy = 0, gp = 0, raf = 0, held = 0, t0 = 0, S = 0, cx = 0, cy = 0, r = 0, wide = true, first = [], leads = [];
   // 점 하나는 동그라미 안의 동그라미
