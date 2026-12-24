@@ -44,6 +44,39 @@ function ornament(svg, { grow = 1, yaw = 0, pitch = 0, bold = 1 } = {}) {
 window.ornament = ornament;
 $$('svg[data-ornament]').forEach(s => ornament(s, { bold: s.dataset.ornament === 'seal' ? 2.1 : 1 }));
 
+/* ── 하프톤 ─────────────────────────────
+   글자를 보이지 않는 캔버스에 그려 농도를 읽고, 45도로 엇갈린 망점으로 다시 찍습니다. */
+const soft = v => (v = Math.max(0, Math.min(1, v)), v * v * (3 - 2 * v)), dotColor = () => getComputedStyle(document.documentElement).getPropertyValue('--dot');
+const mask = (w, h, q, draw) => {
+  const c = document.createElement('canvas'); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.scale(q, q); draw(g);
+  const px = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
+  return (x, y, r) => { let sum = 0; for (const [a, b] of [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r]]) { const X = Math.round((x + a) * q), Y = Math.round((y + b) * q); if (X >= 0 && Y >= 0 && X < W && Y < H) sum += px[(Y * W + X) * 4 + 3]; } return sum / 1275; };
+};
+const stamp = (c, w, h, cell, tone) => {
+  const dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr;
+  const k = c.getContext('2d'); k.scale(dpr, dpr); k.fillStyle = dotColor(); k.beginPath();
+  for (let r = 0, y = 0; y < h + cell; r++, y = r * cell / 2) for (let x = r % 2 ? cell / 2 : 0; x < w + cell; x += cell) {
+    const R = cell * .5 * Math.sqrt(tone(x, y)); if (R > .15) { k.moveTo(x + R, y); k.arc(x, y, R, 0, 7); }
+  }
+  k.fill();
+};
+const inkFont = (size, el) => `${size}px ${getComputedStyle(el).fontFamily}`, ruler = document.createElement('canvas').getContext('2d');
+const fontReady = el => document.fonts?.load(inkFont(40, el).split(',')[0], el.textContent).catch(() => {}) || Promise.resolve();
+// 안쪽 화면의 큰 필기체: 글자 자리는 그대로 두고 그 위에 망점을 찍는다
+const halftone = el => {
+  const css = getComputedStyle(el), size = parseFloat(css.fontSize), text = el.textContent.trim(), cell = Math.max(3.6, Math.min(8, size / 52));
+  ruler.font = inkFont(size, el); const m = ruler.measureText(text), pad = cell * 2;
+  const l = m.actualBoundingBoxLeft + pad, t = m.actualBoundingBoxAscent + pad, w = Math.ceil(l + m.actualBoundingBoxRight + pad), h = Math.ceil(t + m.actualBoundingBoxDescent + pad);
+  if (!text || !(w > 0 && h > 0)) return;
+  let c = $('canvas', el); if (!c) { c = document.createElement('canvas'); el.append(c); el.classList.add('dotted'); }
+  const ink = mask(w, h, 1, g => { g.font = inkFont(size, el); g.fillText(text, l, t); });
+  stamp(c, w, h, cell, (x, y) => ink(x, y, cell * .16) ** .75 * .62);
+  const base = (size - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
+  if (el.closest('.verso') && css.position === 'absolute') el.style.bottom = Math.max(0, base + m.actualBoundingBoxDescent - size) + 16 + 'px';   // 글꼴마다 다른 아래 꼬리가 잘리지 않게
+  c.style.cssText = `width:${w}px;height:${h}px;left:${parseFloat(css.paddingLeft) - l}px;top:${parseFloat(css.paddingTop) + base - t}px`;
+};
+
 const body = document.body, home = body.id === 'tt-body-index';
 
 /* ── 홈: 핀과 지시선 ───────────────────── */
@@ -82,33 +115,25 @@ if (home) {
     p.addEventListener('pointerenter', on(true)); p.addEventListener('pointerleave', on(false));
   });
 
-  /* 배경: 밝은 회색 하프톤. 아래층은 가장자리로 갈수록 굵어지는 망점, 위층은 필기체를 찍은 망점 */
+  /* 배경: 아래층은 가장자리로 갈수록 굵어지는 옅은 망점, 위층은 필기체를 찍은 망점 */
   const tones = ['shade', 'word'].map(n => { const c = document.createElement('canvas'); c.className = 'tone ' + n; c.setAttribute('aria-hidden', 'true'); return c; });
   root.prepend(...tones);
-  const word = $('.home > .ghost'), smooth = v => (v = Math.max(0, Math.min(1, v)), v * v * (3 - 2 * v));
+  const word = $('.home > .ghost'), text = word.textContent.trim();
   const print = () => {
-    const w = root.clientWidth, h = root.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), cell = w > 760 ? 9 : 6.5, css = getComputedStyle(word), q = .5;
-    // 필기체를 작게 그려 두고 농도를 읽는다
-    const src = document.createElement('canvas'); src.width = Math.ceil(w * q); src.height = Math.ceil(h * q);
-    const g = src.getContext('2d', { willReadFrequently: true });
-    g.scale(q, q); g.translate(w / 2, h / 2); g.rotate(parseFloat(css.rotate) * Math.PI / 180 || 0);
-    g.font = `${css.fontSize} ${css.fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word.textContent.trim(), 0, 0);
-    const px = g.getImageData(0, 0, src.width, src.height).data;
-    const ink = (x, y) => { let sum = 0; for (const [a, b] of [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]]) { const X = Math.round(x * q + a * .7), Y = Math.round(y * q + b * .7); if (X >= 0 && Y >= 0 && X < src.width && Y < src.height) sum += px[(Y * src.width + X) * 4 + 3]; } return sum / 1275; };
-    const tone = [
-      (x, y) => { const u = x / w - .5, v = y / h - .5; return .22 * smooth(Math.hypot(u * 1.5, v * 1.35) * 1.5 - .42 + .16 * Math.sin(u * 5 - v * 6)); },
-      (x, y) => ink(x, y) * .5,
-    ];
-    tones.forEach((c, i) => {
-      c.width = w * dpr; c.height = h * dpr; const k = c.getContext('2d'); k.scale(dpr, dpr); k.fillStyle = getComputedStyle(root).getPropertyValue('--dot'); k.beginPath();
-      for (let r = 0, y = 0; y < h + cell; r++, y = r * cell / 2) for (let x = r % 2 ? cell / 2 : 0; x < w + cell; x += cell) {
-        const R = cell * .5 * Math.sqrt(tone[i](x, y)); if (R > .15) { k.moveTo(x + R, y); k.arc(x, y, R, 0, 7); }
-      }
-      k.fill();
+    const w = root.clientWidth, h = root.clientHeight, wide = w > 760, cell = wide ? 9 : 6.5;
+    // 글꼴마다 폭이 달라서, 이름이 화면을 살짝 넘치도록 크기를 맞춘다
+    ruler.font = inkFont(100, word); let m = ruler.measureText(text);
+    const span = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100 || 1, size = Math.max(w * .2, Math.min(w * (wide ? .52 : .95), (wide ? w * 1.16 : h * 1.06) / span));
+    ruler.font = inkFont(size, word); m = ruler.measureText(text);
+    const ink = mask(w, h, .5, g => {
+      g.translate(w / 2, h / 2); g.rotate(parseFloat(getComputedStyle(word).rotate) * Math.PI / 180 || 0); g.font = inkFont(size, word);
+      g.fillText(text, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
     });
+    stamp(tones[0], w, h, cell, (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); });
+    stamp(tones[1], w, h, cell, (x, y) => ink(x, y, 2.8) ** .65 * .52);
   };
-  let later = 0; print(); addEventListener('resize', () => { clearTimeout(later); later = setTimeout(print, 120); });
-  document.fonts?.load(`40px "Monsieur La Doulaise"`, word.textContent).then(print, () => {});
+  let later = 0; print(); fontReady(word).then(print);
+  addEventListener('resize', () => { clearTimeout(later); later = setTimeout(() => fontReady(word).then(print), 120); });
 
   // 첫 화면(그림만) ↔ 메뉴(핀이 펼쳐진 상태), 커서를 따라 도안이 돈다
   const opened = () => !['', '#', '#home'].includes(location.hash), touch = matchMedia('(hover:none)').matches;
@@ -229,16 +254,56 @@ if (source) {
   source.remove(); cross.append(clues, board);
 }
 
-/* ── 링크 모음: 주소 앞의 https:// 를 빠뜨려도 열리게, 설명이 없으면 사이트 이름을 보여준다 ── */
-$$('.scatter a').forEach(a => {
-  const raw = a.getAttribute('href').trim(), note = $('small', a);
-  if (raw && !/^([a-z][a-z\d+.-]*:|[/#])/i.test(raw)) a.href = 'https://' + raw;
-  if (/^[/#]/.test(raw)) a.removeAttribute('target');
-  if (!note.textContent.trim() && /^https?:$/.test(a.protocol)) note.textContent = a.hostname.replace(/^www\./, '');
-});
+/* ── 링크 모음: 고리를 엮은 목걸이 ─────────────────
+   긴 고리 하나가 링크 하나. 사이는 작은 고리로 채워서 링크가 몇 개든 한 바퀴가 이어집니다. */
+const chain = $('.chain');
+if (chain) {
+  const links = $$('a', chain), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('aria-hidden', 'true'); chain.prepend(svg);
+  links.forEach(a => {
+    const raw = a.getAttribute('href').trim(), note = $('small', a);
+    if (raw && !/^([a-z][a-z\d+.-]*:|[/#])/i.test(raw)) a.href = 'https://' + raw;      // https:// 를 빠뜨려도 열리게
+    if (/^[/#]/.test(raw)) a.removeAttribute('target');
+    if (!note.textContent.trim() && /^https?:$/.test(a.protocol)) note.textContent = a.hostname.replace(/^www\./, '');
+  });
+  const string = () => {
+    const w = chain.clientWidth, h = chain.clientHeight; if (!w || !h) return;
+    const wide = w > 760, tall = wide ? 66 : 48, small = wide ? 26 : 19, wire = wide ? 7 : 5.5, over = wide ? 18 : 14, n = links.length;
+    const top = 88 + tall / 2, end = h - (wide ? 34 : 22) - tall / 2, cx = w / 2, cy = (top + end) / 2, ry = Math.max(120, (end - top) / 2), rx = Math.min(w / 2 - (wide ? 90 : 36), ry * 1.75);
+    // 길이를 잰 둥근 길. 위 가운데에서 시작해 시계 방향으로 돈다
+    const N = 900, path = [[cx, cy - ry, 0]], e = 2 / 2.35;
+    for (let i = 1; i <= N; i++) {
+      const t = i / N * 2 * Math.PI - Math.PI / 2, c = Math.cos(t), s = Math.sin(t), p = path[i - 1], x = cx + rx * Math.sign(c) * Math.abs(c) ** e, y = cy + ry * Math.sign(s) * Math.abs(s) ** e;
+      path.push([x, y, p[2] + Math.hypot(x - p[0], y - p[1])]);
+    }
+    const P = path[N][2], at = s => { s = (s % P + P) % P; let a = 0, b = N; while (b - a > 1) { const m = a + b >> 1; path[m][2] <= s ? a = m : b = m; } const f = (s - path[a][2]) / (path[b][2] - path[a][2] || 1); return [path[a][0] + (path[b][0] - path[a][0]) * f, path[a][1] + (path[b][1] - path[a][1]) * f]; };
+    const slot = P / (n || 1), step = wide ? 46 : 33, L = n ? Math.min(wide ? 216 : 146, slot - step + over * 2) : over;
+    const k = Math.max(1, Math.round((slot - L) / (step - over))), l = (slot - L + (k + 1) * over) / k, parts = [];
+    let s = -L / 2;
+    const add = (len, high, a) => { const p = at(s), q = at(s + len); parts.push({ x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, len: Math.hypot(q[0] - p[0], q[1] - p[1]), high, a, r: Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, s0: s, s1: s + len }); s += len - over; };
+    for (let i = 0; i < (n || 1); i++) { if (n) add(L, tall, links[i]); for (let j = 0; j < k; j++) add(l, small); }
+    const shape = (p, i, clip = '') => `<g style="--i:${i}"${clip}>${['ink', 'gap'].map(c => `<rect class="${c}" x="${(-p.len / 2).toFixed(1)}" y="${-p.high / 2}" width="${p.len.toFixed(1)}" height="${p.high}" rx="${Math.min(p.high, p.len) / 2}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(2)})"/>`).join('')}</g>`;
+    let out = parts.map((p, i) => shape(p, i)).join('');
+    // 겹치는 두 자리 중 한쪽은 앞 고리가, 다른 쪽은 뒤 고리가 위로 오게 다시 그려 엮는다
+    const half = (id, p, side) => { const [x, y] = at(p.s1 - over / 2), q = at(p.s1 - over / 2 + 1), r = Math.atan2(q[1] - y, q[0] - x) * 180 / Math.PI; return `<clipPath id="${id}"><rect x="${-over}" y="${side > 0 ? 0 : -tall}" width="${over * 2}" height="${tall}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(2)})"/></clipPath>`; };
+    parts.forEach((p, i) => {
+      out += half('k' + i, p, 1) + shape(p, i, ` clip-path="url(#k${i})"`);
+      if (i === parts.length - 1 && i) out += half('kz', p, -1) + shape(parts[0], 0, ' clip-path="url(#kz)"');
+    });
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.style.setProperty('--wire', wire); svg.innerHTML = out;
+    parts.filter(p => p.a).forEach(({ a, x, y, len, high, r }) => {
+      if (r > 90.5) r -= 180; if (r < -90.5) r += 180;
+      a.style.cssText = `left:${x}px;top:${y}px;width:${len - wire - 2}px;height:${high - wire - 2}px;rotate:${r}deg`;
+      const b = $('b', a); b.style.fontSize = ''; const f = b.clientWidth / b.scrollWidth; if (f < 1) b.style.fontSize = Math.max(11, parseFloat(getComputedStyle(b).fontSize) * f) + 'px';
+    });
+    chain.classList.add('strung');
+  };
+  string(); ['resize', 'hashchange'].forEach(e => addEventListener(e, string)); document.fonts?.ready.then(string);
+}
 
 /* ── 필기체로 쓸 수 없는 글자(한글 등)는 큰 글씨에서 뺀다 ── */
 $$('.script').forEach(e => { if (/[^\x00-\u024f]/.test(e.textContent)) e.remove(); });
+const large = $$('.script, .profile .ghost'), press = () => large.forEach(e => e.isConnected && fontReady(e).then(() => halftone(e)));
+press(); let pressing = 0; addEventListener('resize', () => { clearTimeout(pressing); pressing = setTimeout(press, 140); });
 
 /* ── 목록 ───────────────────────────── */
 const loose = $$('.row.loose');
