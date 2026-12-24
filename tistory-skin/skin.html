@@ -29,6 +29,10 @@
     <s_not_var_home-image><canvas class="figure" data-figure="home" aria-hidden="true"></canvas></s_not_var_home-image>
   </div>
 
+  <!-- 첫 화면: 그림이 곧 버튼 -->
+  <a class="enter" href="#menu" aria-label="들어가기"></a>
+  <p class="mark" aria-hidden="true">[##_title_##]</p>
+
   <svg class="wires" aria-hidden="true"></svg>
   <nav class="pins" aria-label="메뉴">
       <s_if_var_b1-label><a class="pin" href="[##_var_b1-link_##]" data-pos="[##_var_b1-pos_##]"><i>1</i><b>[##_var_b1-label_##]</b></a></s_if_var_b1-label>
@@ -51,7 +55,7 @@
 
   <!-- PROFILE -->
   <section class="panel profile" id="profile">
-    <a class="close" href="#home">Close</a>
+    <a class="close" href="#menu">Close</a>
     <p class="ghost" aria-hidden="true"><s_if_var_script-word>[##_var_script-word_##]</s_if_var_script-word><s_not_var_script-word>[##_title_##]</s_not_var_script-word></p>
     <h2><s_if_var_profile-name>[##_var_profile-name_##]</s_if_var_profile-name><s_not_var_profile-name>[##_blogger_##]</s_not_var_profile-name></h2>
     <div class="portrait">
@@ -70,13 +74,13 @@
 
   <!-- CATEGORY -->
   <section class="panel bands" id="category">
-    <a class="close" href="#home">Close</a>
+    <a class="close" href="#menu">Close</a>
     [##_category_list_##]
   </section>
 
   <!-- SEARCH -->
   <section class="panel search" id="search">
-    <a class="close" href="#home">Close</a>
+    <a class="close" href="#menu">Close</a>
     <s_search>
       <label for="q">Search</label>
       <input id="q" type="text" name="[##_search_name_##]" value="[##_search_text_##]" autocomplete="off" onkeypress="if (event.keyCode == 13) { [##_search_onclick_submit_##] }">
@@ -95,7 +99,7 @@
   <s_if_var_b5-label><a href="[##_var_b5-link_##]">[##_var_b5-label_##]</a></s_if_var_b5-label>
   <s_if_var_b6-label><a href="[##_var_b6-link_##]">[##_var_b6-label_##]</a></s_if_var_b6-label>
   <s_if_var_b7-label><a href="[##_var_b7-link_##]">[##_var_b7-label_##]</a></s_if_var_b7-label>
-  <a class="menu" href="/">Menu</a>
+  <a class="menu" href="/#menu">Menu</a>
 </nav>
 
 <main>

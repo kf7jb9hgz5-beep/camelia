@@ -37,6 +37,15 @@ button{cursor:pointer}
 .editing .pin i,.editing .pin b{cursor:grab;touch-action:none}
 .readout{position:absolute;right:var(--pad);bottom:var(--pad);z-index:9;margin:0;padding:16px;background:var(--ink);color:var(--paper);font:12px/1.7 var(--pixel);white-space:pre-wrap;max-width:340px;user-select:text}
 
+/* 첫 화면: 그림 하나만 */
+.enter{position:absolute;left:50%;top:50%;width:min(24vw,190px);height:min(56svh,460px);translate:-50% -50%;z-index:4}
+.mark{position:absolute;z-index:3;left:calc(50% + min(11vw,92px));top:calc(50% - 25svh);font-size:12px;line-height:1.2;white-space:nowrap}
+.figure{transition:scale 1.3s cubic-bezier(.7,0,.15,1)}
+.home>.ghost,.home>.corner,.wires,.pins,.legend{transition:opacity .7s .7s,visibility 0s .7s}
+.home:not(.open) .figure{scale:.52}
+.home:not(.open)>.ghost,.home:not(.open)>.corner,.home:not(.open) .wires,.home:not(.open) .pins,.home:not(.open) .legend{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.open .enter,.open .mark{display:none}
+
 /* ── 패널 (버튼을 눌러 들어가는 층) ── */
 .panel{position:fixed;inset:0;z-index:10;overflow:auto;background:var(--paper);visibility:hidden;clip-path:circle(0 at 50% 50%);transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s .7s}
 .panel:target{visibility:visible;clip-path:circle(75vmax at 50% 50%);transition:clip-path .9s cubic-bezier(.7,0,.2,1),visibility 0s}
@@ -178,7 +187,7 @@ main h1{font:400 clamp(52px,12.6vw,220px)/.86 var(--sans);letter-spacing:-.07em;
   :root{--pad:16px}
   .home{min-height:600px}
   .home>.ghost{font-size:78vw;rotate:-58deg;translate:-50% -56%}
-  .stage{width:min(96vw,60svh);top:43%}
+  .stage{width:min(96vw,60svh);top:43%}.home:not(.open) .figure{scale:.8;translate:0 7svh}
   .corner{font-size:12px}.tr{max-width:46vw}.bl,.br,.wires,.pin b{display:none}
   .pin i{font:500 12px/44px var(--sans);text-align:center;color:var(--ink);font-style:normal}
   .pin i::before{inset:9px;z-index:-1}.pin i::after{display:none}

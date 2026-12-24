@@ -35,13 +35,14 @@ function figure(cv, { yaw = -.42, tilt = .25, zoom = 1, look = 85, shift = 0, in
   const c = cv.getContext('2d'), k = Math.min(w, h) / 216 * zoom, K = css(ink), P = css(paper), st = Math.sin(tilt), ct = Math.cos(tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.translate(w / 2 + shift * k, h / 2 + look * k * ct);
   c.strokeStyle = K; c.lineCap = 'round';
-  if (floor) {
+  if (floor > .01) {
+    c.globalAlpha = +floor;
     const ring = r => { c.beginPath(); c.ellipse(0, 0, r * k, r * k * st, 0, 0, 7); };
     c.lineWidth = 1; ring(98); c.stroke();
     c.lineWidth = 2.4; c.setLineDash([0, 9]); ring(78); c.stroke(); c.setLineDash([]);
     c.lineWidth = 1; c.beginPath();
     for (let i = 0; i <= 900; i++) { const a = i / 900 * Math.PI * 2, r = 54 + 1.8 * Math.abs(Math.sin(a * 24)); c.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k * st); }
-    c.stroke();
+    c.stroke(); c.globalAlpha = 1;
   }
   // 뒤에 있는 조각부터, 같은 높이에서는 먼 것부터 덮어 그린다
   const list = SLICES.map(([y, rx, rz, x, z, b]) => [y, rx, rz, x * cy + z * sy, -x * sy + z * cy, b]).sort((p, q) => p[0] - q[0] || p[4] - q[4]);
@@ -55,7 +56,7 @@ function figure(cv, { yaw = -.42, tilt = .25, zoom = 1, look = 85, shift = 0, in
   }
 }
 window.figure = figure;
-const kinds = { home: {}, bust: { ink: '--paper', paper: '--ink', floor: false, zoom: 3.1, look: 155, yaw: .62, tilt: .2, line: 1.3 } };
+const kinds = { home: { floor: 0 }, bust: { ink: '--paper', paper: '--ink', floor: false, zoom: 3.1, look: 155, yaw: .62, tilt: .2, line: 1.3 } };
 const draw = () => $$('canvas[data-figure]').forEach(c => figure(c, kinds[c.dataset.figure]));
 draw(); addEventListener('resize', draw);
 
@@ -89,21 +90,30 @@ if (home) {
     p.addEventListener('pointerenter', on(true)); p.addEventListener('pointerleave', on(false));
   });
 
+  // 첫 화면(그림만) ↔ 메뉴(핀이 펼쳐진 상태)
+  const opened = () => !['', '#', '#home'].includes(location.hash);
+  const gate = () => { root.classList.toggle('open', opened()); if (still) { kinds.home.floor = +opened(); draw(); } };
+  gate(); addEventListener('hashchange', gate);
+
   // 등장: 흩어진 단면이 제자리로 모인다 / 포인터: 몸이 돌아본다 / 핀: 그 높이의 단면이 밀린다
   const cv = $('.stage canvas');
   if (cv && !still) {
     const n = rng(11), noise = Array.from({ length: 140 }, () => (n() - .5) * 2), base = -.42;
-    let goal = base, yaw = base, raf = 0, t0 = performance.now(), jolt = 0, at = 0;
+    let goal = base, yaw = base, raf = 0, t0 = performance.now(), jolt = 0, at = 0, ground = 0, spread = 170;
     const frame = t => {
       const p = Math.min(1, (t - t0) / 1700), open = (1 - p) ** 4;
       yaw += (goal - yaw) * .07; jolt *= .93;
-      figure(cv, { yaw: yaw + open * 2.4, wave: y => noise[Math.round(y / 1.5)] * (open * 170 + jolt * Math.exp(-(((y - at) / 9) ** 2))) });
-      raf = p < 1 || jolt > .15 || Math.abs(goal - yaw) > .002 ? requestAnimationFrame(frame) : 0;
+      ground += (opened() - ground) * .06;
+      figure(cv, { floor: ground, yaw: yaw + open * 2.4, wave: y => noise[Math.round(y / 1.5)] * (open * spread + jolt * Math.exp(-(((y - at) / 9) ** 2))) });
+      raf = p < 1 || jolt > .15 || Math.abs(goal - yaw) > .002 || Math.abs(opened() - ground) > .005 ? requestAnimationFrame(frame) : 0;
     };
     const wake = () => raf ||= requestAnimationFrame(frame);
     wake();
     addEventListener('pointermove', e => { if (!e.clientX && !e.clientY) return; goal = base + (e.clientX / innerWidth - .5) * 1.9; wake(); });
     pins.forEach(p => p.addEventListener('pointerenter', () => { at = (nums(p)[1] - 88.1) / -.449; jolt = 26; wake(); }));
+    let was = opened();
+    addEventListener('hashchange', () => { if (was !== opened()) { was = !was; t0 = performance.now(); spread = 60; } wake(); });
+    $('.enter').addEventListener('pointerenter', () => { at = 118; jolt = 30; wake(); });
     addEventListener('resize', wake);
   }
 
@@ -131,7 +141,7 @@ if (home) {
   // 패널
   const focus = () => location.hash === '#search' && $('#q')?.focus({ preventScroll: true });
   focus(); addEventListener('hashchange', focus);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && $('.panel:target')) location.hash = 'home'; });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && $('.panel:target')) location.hash = 'menu'; });
 }
 
 // 안쪽 메뉴의 #profile 같은 주소는 홈의 패널로 보낸다
