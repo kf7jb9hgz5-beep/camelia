@@ -1469,6 +1469,7 @@ document.querySelector(".editor-toolbar")?.addEventListener("pointerdown", () =>
 }, true);
 
 function setTappedDialogue(lineId) {
+    if (tappedDialogueId !== (lineId || null)) window.clearDialoguePick?.();
     tappedDialogueId = lineId || null;
     let style = document.getElementById("tappedDialogueStyle");
     if (!style) {
@@ -1477,17 +1478,25 @@ function setTappedDialogue(lineId) {
         document.head.appendChild(style);
     }
     // 블록에 클래스를 붙이면 되돌리기 기록 · 캔버스에 섞이므로 규칙만 바꾼다
-    style.textContent = tappedDialogueId ? `#textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content{outline:1.5px dashed var(--accent-color);outline-offset:3px;border-radius:4px;}` : "";
+    style.textContent = tappedDialogueId ? `#textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content{outline:1.5px dashed var(--accent-color);outline-offset:3px;border-radius:4px;}
+@media (pointer: coarse) { #textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content, #textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content * { touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none; } }` : "";
 }
-els.editor.addEventListener("click", (e) => {
-    const range = currentEditorRange();
-    const content = e.target.closest?.(".dlg-marker-content");
-    setTappedDialogue(content && (!range || range.collapsed) ? content.closest(".dlg-editor-marker").dataset.lineId : null);
-});
+// 누르기 · 쓸기로 고르는 부분은 dialogue-pick.js
 els.editor.addEventListener("input", () => setTappedDialogue(null));
 
 // 본문에 선택(또는 커서)이 없으면 안내하고 null을 돌려준다
 function requireEditorRange(message) {
+    // 눌러서 고른 대사가 있으면 그것부터 (아이폰은 대사 속 글자가 선택되지 않아서, 브라우저 선택에 기대지 않는다)
+    // (단, 그 뒤에 전체 선택처럼 대사 밖까지 선택했으면 그 선택이 먼저다)
+    const native = currentEditorRange();
+    const beyond = native && !native.collapsed && !markerOf(native.commonAncestorContainer);
+    const picked = !beyond && tappedDialogueId && window.getPickedDialogueRange?.();
+    if (picked) {
+        toolbarSavedRange = null;
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(picked);
+        return picked;
+    }
     let range = currentEditorRange();
     const use = (next) => {
         const selection = window.getSelection();
@@ -1497,14 +1506,6 @@ function requireEditorRange(message) {
     };
     if ((!range || range.collapsed) && toolbarSavedRange && els.editor.contains(toolbarSavedRange.commonAncestorContainer)) use(toolbarSavedRange);
     toolbarSavedRange = null;
-    if (tappedDialogueId && (!range || range.collapsed)) {
-        const content = els.editor.querySelector(`.dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content`);
-        if (content) {
-            const all = document.createRange();
-            all.selectNodeContents(content);
-            use(all);
-        }
-    }
     if (!range) showToast(message || "먼저 본문에서 글자를 드래그해 선택해 주세요.");
     return range;
 }

@@ -191,7 +191,7 @@ function commitDialogueFormat(picks) {
 function noDialogueText(range) {
     const marker = markerOf(range.startContainer);
     if (!marker || marker !== markerOf(range.endContainer)) return false;
-    showToast("대사를 톡 누르거나, 바꿀 글자만 드래그해 주세요.");
+    showToast("대사를 톡 누른 뒤, 일부만 바꾸려면 그 글자 위를 쓸어 주세요.");
     return true;
 }
 

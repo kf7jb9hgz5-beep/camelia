@@ -3208,6 +3208,21 @@ html {
 }
 
 
+/* 손가락으로 고른 대사 글자 표시 (dialogue-pick.js) */
+.dlg-pick-layer {
+    position: absolute;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.dlg-pick-layer i {
+    position: absolute;
+    border-radius: 2px;
+    background-color: var(--accent-color);
+    opacity: 0.28;
+}
+
 /* ---- HTML 배경 ---- */
 #bgHtmlLayer {
     position: absolute;
