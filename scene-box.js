@@ -519,12 +519,35 @@
     });
 
     // ==== 대사를 상자로 (대사탭 → 표시 방식 → 상자) ====
-    // 대사 하나가 상자 하나가 된다. 여기서는 모양만 고르고, 글씨는 폰트탭의 본문 설정을 그대로 따른다.
+    // 대사 하나가 상자 하나가 된다. 여기서는 모양과 색만 고르고, 글씨는 폰트탭의 본문 설정을 그대로 따른다.
     // 글자 꾸미기는 다른 표시 방식과 똑같이 본문 위 버튼으로 한다 (dialogue-format.js).
     const NAME_KEY = { alert: "who", flip: "who", tape: "from", notes: "title", letter: "from", envelope: "from", report: "from", mail: "from" };
     const store = document.getElementById("dlgScene");
     const dlgTypes = document.getElementById("dlgSceneTypes");
     const dialogueType = () => TYPES[store.value] ? store.value : "alert";
+
+    // 직접 고른 색만 모양별로 적어 둔다: { alert: { paper: "#…" }, … }. 안 고른 색은 본문 글자색에 맞춰 정한다.
+    const colorStore = document.getElementById("dlgSceneColors");
+    const dlgForm = document.getElementById("dlgSceneForm");
+    function pickedColors() {
+        try { return JSON.parse(colorStore.value) || {}; } catch (e) { return {}; }
+    }
+    function dialogueColors() {
+        const type = dialogueType();
+        const picked = pickedColors()[type] || {};
+        const bodyInk = els.globalTextColor.value;
+        const colors = { paper: TYPES[type].paper, line: TYPES[type].line };
+        // 본문 글자가 밝은 색이면(어두운 배경) 흰 상자에서는 안 보이므로 상자를 어둡게 한다
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(bodyInk.slice(i, i + 2), 16));
+        if (r * 0.299 + g * 0.587 + b * 0.114 > 150) {
+            colors.paper = "#1f1f21";
+            if (["tape", "letter", "envelope", "mail"].includes(type)) colors.line = "#55565a";
+            if (type === "alert") colors.line = "#48494d";
+        }
+        colors.ink = picked.ink || bodyInk;
+        if (type === "flip" || type === "report") colors.line = colors.ink;
+        return Object.assign(colors, picked);
+    }
 
     // 둘이서만 말하고 있으면 "받는 사람"은 상대방이다
     function partnerName(line) {
@@ -551,15 +574,7 @@
 
         d.font = els.fontSelect.value;
         d.size = parseFloat(els.fontSize.value) || 14;
-        d.ink = els.globalTextColor.value;
-        if (type === "flip" || type === "report") d.line = d.ink;
-        // 본문 글자가 밝은 색이면(어두운 배경) 흰 상자에서는 안 보이므로 상자를 어둡게 한다
-        const [r, g, b] = [1, 3, 5].map((i) => parseInt(d.ink.slice(i, i + 2), 16));
-        if (r * 0.299 + g * 0.587 + b * 0.114 > 150) {
-            d.paper = "#1f1f21";
-            if (["tape", "letter", "envelope", "mail"].includes(type)) d.line = "#55565a";
-            if (type === "alert") d.line = "#48494d";
-        }
+        Object.assign(d, dialogueColors());
 
         const icon = type === "alert" && c.avatarData
             ? `<i style="display:block;flex:none;width:36px;height:36px;border-radius:10px;background-size:cover;background-position:center;background-image:url(${getAvatarThumb(c.avatarData)});"></i>` : "";
@@ -572,11 +587,53 @@
     };
     window.dialogueSceneHasTime = () => TYPES[dialogueType()].fields.some(([key]) => key === "when");
 
+    function syncSceneColors() {
+        const colors = dialogueColors();
+        const labels = { paper: "바탕색", ink: "글자색", line: TYPES[dialogueType()].lineLabel };
+        dlgForm.querySelectorAll("input[data-key]").forEach((input) => {
+            const { key } = input.dataset;
+            if (input.value !== colors[key]) input.value = colors[key];
+            // 색 칸은 script.js가 동그라미로 한 번 더 감싸므로 바로 위 부모가 이름표를 가진 칸이 아닐 수 있다
+            input.closest(".scene-field").firstElementChild.textContent = labels[key];
+        });
+    }
+    // 본문 글자색을 바꾸면 안 고른 색도 따라 바뀐다
+    els.globalTextColor.addEventListener("input", () => { if (dlgForm.childElementCount) syncSceneColors(); });
+
     window.renderDialogueSceneTypes = function () {
         if (!dlgTypes.childElementCount) Object.keys(TYPES).forEach((key) => {
             dlgTypes.appendChild(typeChip(key, () => { store.value = key; syncDialogueModeUI(); }));
         });
         dlgTypes.querySelectorAll(".scene-type").forEach((chip) => chip.classList.toggle("active", chip.dataset.type === dialogueType()));
+        if (!dlgForm.childElementCount) {
+            const colors = document.createElement("div");
+            colors.className = "scene-colors wide";
+            ["paper", "ink", "line"].forEach((key) => {
+                const input = document.createElement("input");
+                input.type = "color";
+                input.dataset.key = key;
+                input.addEventListener("input", () => {
+                    const all = pickedColors();
+                    all[dialogueType()] = Object.assign({}, all[dialogueType()], { [key]: input.value });
+                    colorStore.value = JSON.stringify(all);
+                    syncSceneColors();
+                    updateCanvas();
+                });
+                colors.appendChild(field("", input));
+            });
+            dlgForm.appendChild(colors);
+            const row = document.createElement("div");
+            row.className = "scene-row wide";
+            row.appendChild(smallButton("처음 색으로", () => {
+                const all = pickedColors();
+                delete all[dialogueType()];
+                colorStore.value = JSON.stringify(all);
+                syncSceneColors();
+                updateCanvas();
+            }));
+            dlgForm.appendChild(row);
+        }
+        syncSceneColors();
     };
 
     refreshSceneBoxes();
