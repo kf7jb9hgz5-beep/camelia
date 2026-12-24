@@ -2278,11 +2278,12 @@ function getQuoteChars(style) {
 // 대사 탭: 로그/블록 모드에 따라 관련 설정 행을 보이기/숨기기 (프리셋 적용 시에도 재사용)
 function syncDialogueModeUI() {
     let mode = document.getElementById("dialogueMode")?.value || "note";
-    if (mode !== "log" && mode !== "block" && mode !== "note") mode = "log"; // 예전 프리셋에 남은 말풍선 방식
+    if (!["log", "block", "note", "scene"].includes(mode)) mode = "log"; // 예전 프리셋에 남은 말풍선 방식
     setSegmentedValue("dialogueMode", mode);
     const isLog = mode === "log";
     const isBlock = mode === "block";
     const isNote = mode === "note";
+    const isScene = mode === "scene";
     const on = (id) => !!document.getElementById(id)?.checked;
     const isSplit = isBlock && on("dlgParagraphLayout");
     const hasName = !isNote && on("dlgShowName");
@@ -2291,6 +2292,7 @@ function syncDialogueModeUI() {
 
     // 지금 표시 방식에서 실제로 쓰이는 칸만 보여준다 (buildDialogueBlockHTML이 읽는 값과 맞춰 둘 것)
     const visible = {
+        dlgScene: isScene,
         dlgParagraphLayout: isBlock,
         dlgShowName: !isNote,
         dlgNameFontSize: hasName && isBlock, // 로그의 이름은 LOG_NAME_SIZE로 고정
@@ -2317,9 +2319,10 @@ function syncDialogueModeUI() {
         if (row) row.style.display = visible[id] ? "" : "none";
     });
     const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-    setText("dlgNameTitle", isNote ? "번호 · 프로필" : isBlock ? "이름" : "이름 · 프로필");
+    setText("dlgNameTitle", isNote ? "번호 · 프로필" : isBlock || isScene ? "이름" : "이름 · 프로필");
     setText("dlgTextTitle", isNote ? "대사" : "대사 · 번역");
     setText("dlgUseCharColorLabel", isNote ? "번호에 캐릭터 색 넣기" : "이름에 캐릭터 색 넣기");
+    if (isScene && typeof renderDialogueSceneTypes === "function") renderDialogueSceneTypes();
     renderDialogueLineList();
     if (typeof updateCanvas === "function") updateCanvas();
 }
@@ -2756,6 +2759,18 @@ function buildDialogueBlockHTML(line) {
         return `<div style="text-align:inherit;white-space:normal;">${front ? markHtml + textHtml : textWithMark}${noteTranslationHtml}${narrationHtml}</div>`;
     }
 
+    // 상자 모드: 대사 하나하나가 알림 · 문자 · 메모장 … 모양 (scene-box.js)
+    if (mode === "scene") {
+        if (typeof buildDialogueScene !== "function") return "";
+        const translated = showTranslation && line.translation;
+        const narrationHtml = narrationText ? `<div style="${DLG_FONT}margin-top:4px;white-space:pre-wrap;">${narrationText}</div>` : "";
+        return buildDialogueScene(line, c, {
+            showName, nameColor: useCharColor ? c.color : "",
+            plain: line.text + (translated ? `\n${line.translation}` : ""),
+            html: quotedText + (translated ? `<div style="white-space:pre-wrap;opacity:0.65;">${renderDialogueField(line, "translation")}</div>` : ""),
+        }) + narrationHtml;
+    }
+
     if (mode === "log") {
         const avatarGap = 8;
         const leftOffset = showAvatar ? avatarSize + avatarGap : 0;
@@ -3157,6 +3172,21 @@ function renderDialogueLineList() {
         nameToggleRow.appendChild(document.createTextNode(noteMode ? "이 대사에 번호 표시" : "이 대사에 이름 표시"));
         // 전체에서 이름(번호)을 껐으면 대사별 스위치는 소용이 없으므로 보이지 않는다
         if (document.getElementById(noteMode ? "dlgNoteShowNum" : "dlgShowName")?.checked) cell.appendChild(nameToggleRow);
+
+        // 상자 모드: 시간 · 날짜 (비우면 안 보인다)
+        if (document.getElementById("dialogueMode")?.value === "scene" && typeof dialogueSceneHasTime === "function" && dialogueSceneHasTime()) {
+            const timeInput = document.createElement("input");
+            timeInput.type = "text";
+            timeInput.className = "dlc-scene-time";
+            timeInput.placeholder = "시간 (선택)";
+            timeInput.value = line.when || "";
+            timeInput.addEventListener("input", () => {
+                line.when = timeInput.value;
+                saveDialogueLinesToStorage();
+                updateCanvas();
+            });
+            cell.appendChild(timeInput);
+        }
 
         if (!noteMode && document.getElementById("dlgShowTranslation")?.checked !== false) {
             const transArea = document.createElement("textarea");

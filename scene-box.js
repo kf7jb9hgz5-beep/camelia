@@ -5,6 +5,7 @@
 // - 넣은 상자를 본문에서 누르면 다시 고칠 수 있다.
 // - 내용은 상자 자신의 data-scene에 적어 두고 모양은 거기서 그린다.
 //   → 되돌리기 · 새로고침 · 저장이 본문 HTML을 그대로 쓰므로 따로 관리할 것이 없다.
+// - 대사탭의 "상자" 방식도 같은 모양을 쓴다 (맨 아래 "대사를 상자로").
 // - .html-embed-block을 같이 달아서, 본문을 정리하는 코드가 속을 건드리지 않는다.
 // ==========================================================================
 (function () {
@@ -102,20 +103,21 @@
         return `rgb(${a.map((v, i) => Math.round(v * amount + b[i] * (1 - amount))).join(",")})`;
     }
 
-    function buildInner(d) {
+    // extra: 대사를 상자로 그릴 때만 { html: 서식까지 입힌 대사, nameKey, nameColor, icon, align, lineHeight, spacing }
+    function buildInner(d, extra = {}) {
         const size = num(d.size, TYPES[d.type].size, 8, 40);
-        const lh = Math.round(size * 1.65);
+        const lh = extra.lineHeight || Math.round(size * 1.65);
         const small = Math.max(8, Math.round(size * 0.8));
         const { paper, ink, line } = d;
         const soft = mix(ink, paper, 0.55);
         const has = (key) => String(d[key] || "").trim() !== "";
-        const esc = (key) => escapeHtml(d[key] || "");
-        const text = `white-space:pre-wrap;word-break:inherit;overflow-wrap:anywhere;`;
-        const base = `font-family:${d.font.replace(/"/g, "'")};font-size:${size}px;line-height:${lh}px;color:${ink};letter-spacing:0;text-indent:0;text-align:left;font-weight:400;`;
-        const body = richText(d.text, ink);
+        const esc = (key) => extra.nameColor && key === extra.nameKey ? `<span style="color:${extra.nameColor};">${escapeHtml(d[key] || "")}</span>` : escapeHtml(d[key] || "");
+        const text = `white-space:pre-wrap;word-break:inherit;overflow-wrap:anywhere;${extra.align ? `text-align:${extra.align};` : ""}`;
+        const base = `font-family:${d.font.replace(/"/g, "'")};font-size:${size}px;line-height:${lh}px;color:${ink};letter-spacing:${extra.spacing || 0};text-indent:0;text-align:left;font-weight:400;`;
+        const body = extra.html !== undefined ? extra.html : richText(d.text, ink);
 
         if (d.type === "alert") {
-            const icon = `<div style="position:relative;flex:none;width:36px;height:36px;border-radius:10px;background-color:${line};"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path d="M12.500 10h11a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H16l-4 4v-4.100a4 4 0 0 1-3.500-3.900v-5a4 4 0 0 1 4-4z" fill="${paper}"/></svg></div>`;
+            const icon = extra.icon || `<div style="position:relative;flex:none;width:36px;height:36px;border-radius:10px;background-color:${line};"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path d="M12.500 10h11a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H16l-4 4v-4.100a4 4 0 0 1-3.500-3.900v-5a4 4 0 0 1 4-4z" fill="${paper}"/></svg></div>`;
             const head = has("who") || has("when") ? `<div style="display:flex;justify-content:space-between;"><div style="font-weight:700;">${esc("who")}</div><div style="font-size:${small}px;color:${soft};white-space:nowrap;margin-left:10px;">${esc("when")}</div></div>` : "";
             return `<div style="${base}display:flex;align-items:center;background-color:${paper};border-radius:18px;padding:12px 15px;">${icon}<div style="flex:1;min-width:0;margin-left:12px;">${head}<div style="${text}">${body}</div></div></div>`;
         }
@@ -152,7 +154,7 @@
         }
         if (d.type === "envelope") {
             const flap = `<div style="position:absolute;left:0;right:0;top:0;height:42px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 42" preserveAspectRatio="none"><path d="M0 0L50 41L100 0" fill="none" stroke="${line}" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>`;
-            const stamp = has("stamp") ? `<div style="position:absolute;right:24px;top:54px;width:42px;height:50px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 50"><path d="M1 1H41V49H1Z" fill="none" stroke="${line}" stroke-width="2" stroke-dasharray="2 2"/><path d="M5 5H37V45H5Z" fill="${ink}"/></svg><div style="position:absolute;left:5px;right:5px;top:5px;height:40px;line-height:40px;overflow:hidden;text-align:center;font-family:${PRETENDARD};font-size:9px;color:${paper};white-space:nowrap;">${esc("stamp")}</div></div>` : "";
+            const stamp = has("stamp") || extra.stamp ? `<div style="position:absolute;right:24px;top:54px;width:42px;height:50px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 50"><path d="M1 1H41V49H1Z" fill="none" stroke="${line}" stroke-width="2" stroke-dasharray="2 2"/><path d="M5 5H37V45H5Z" fill="${ink}"/></svg><div style="position:absolute;left:5px;right:5px;top:5px;height:40px;line-height:40px;overflow:hidden;text-align:center;font-family:${PRETENDARD};font-size:9px;color:${paper};white-space:nowrap;">${esc("stamp")}</div></div>` : "";
             const people = [["from", "보내는 사람"], ["to", "받는 사람"]].filter(([key]) => has(key));
             const labelWidth = Math.round(small * 6.2);
             const address = people.length ? `<div style="border-top:1px solid ${line};margin-top:14px;padding-top:9px;font-size:${small + 1}px;line-height:${Math.round((small + 1) * 1.55)}px;color:${soft};">${people.map(([key, label]) => `<div style="display:flex;"><div style="flex:none;width:${labelWidth}px;">${label}</div><div>${esc(key)}</div></div>`).join("")}</div>` : "";
@@ -322,23 +324,28 @@
         pushHistory(immediate);
     }
 
+    function typeChip(key, onClick) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "scene-type";
+        chip.dataset.type = key;
+        const thumb = document.createElement("span");
+        thumb.className = "scene-type-thumb";
+        const inner = document.createElement("span");
+        inner.className = "scene-box";
+        inner.innerHTML = buildInner(defaultData(key));
+        thumb.appendChild(inner);
+        const name = document.createElement("span");
+        name.className = "scene-type-name";
+        name.textContent = TYPES[key].name;
+        chip.append(thumb, name);
+        chip.addEventListener("click", onClick);
+        return chip;
+    }
+
     function renderTypes(type) {
         if (!typeList.childElementCount) Object.keys(TYPES).forEach((key) => {
-            const chip = document.createElement("button");
-            chip.type = "button";
-            chip.className = "scene-type";
-            chip.dataset.type = key;
-            const thumb = document.createElement("span");
-            thumb.className = "scene-type-thumb";
-            const inner = document.createElement("span");
-            inner.className = "scene-box";
-            inner.innerHTML = buildInner(defaultData(key));
-            thumb.appendChild(inner);
-            const name = document.createElement("span");
-            name.className = "scene-type-name";
-            name.textContent = TYPES[key].name;
-            chip.append(thumb, name);
-            chip.addEventListener("click", () => {
+            typeList.appendChild(typeChip(key, () => {
                 const box = currentBox();
                 if (!box) { insertBox(key); return; }
                 // 이미 넣은 상자는 적어 둔 글을 그대로 두고 모양만 바꾼다
@@ -351,8 +358,7 @@
                     Object.assign(data, next);
                 }, true);
                 renderForm();
-            });
-            typeList.appendChild(chip);
+            }));
         });
         typeList.querySelectorAll(".scene-type").forEach((chip) => chip.classList.toggle("active", chip.dataset.type === type));
         const active = typeList.querySelector(".active");
@@ -512,5 +518,67 @@
         }
     });
 
+    // ==== 대사를 상자로 (대사탭 → 표시 방식 → 상자) ====
+    // 대사 하나가 상자 하나가 된다. 여기서는 모양만 고르고, 글씨는 폰트탭의 본문 설정을 그대로 따른다.
+    // 글자 꾸미기는 다른 표시 방식과 똑같이 본문 위 버튼으로 한다 (dialogue-format.js).
+    const NAME_KEY = { alert: "who", flip: "who", tape: "from", notes: "title", letter: "from", envelope: "from", report: "from", mail: "from" };
+    const store = document.getElementById("dlgScene");
+    const dlgTypes = document.getElementById("dlgSceneTypes");
+    const dialogueType = () => TYPES[store.value] ? store.value : "alert";
+
+    // 둘이서만 말하고 있으면 "받는 사람"은 상대방이다
+    function partnerName(line) {
+        const ids = [...new Set(dialogueLines.map((l) => l.charId))].filter((id) => id !== line.charId);
+        const other = ids.length === 1 && characters.find((c) => c.id === ids[0]);
+        return other ? other.name : "";
+    }
+
+    window.buildDialogueScene = function (line, c, { showName, nameColor, plain, html }) {
+        const type = dialogueType();
+        const d = defaultData(type);
+        const nameKey = NAME_KEY[type];
+        d[nameKey] = showName ? c.name : "";
+        d.text = plain;
+        if ("to" in d) d.to = partnerName(line);
+        if ("when" in d) d.when = line.when || "";
+        if (type === "mail") d.title = "";
+        if (type === "envelope") d.stamp = "";
+        if (type === "report") {
+            const at = dialogueLines.indexOf(line) + 1;
+            d.foot = `NO. ${String(at).padStart(2, "0")}`;
+            d.page = `PAGE ${at} / ${dialogueLines.length}`;
+        }
+
+        d.font = els.fontSelect.value;
+        d.size = parseFloat(els.fontSize.value) || 14;
+        d.ink = els.globalTextColor.value;
+        if (type === "flip" || type === "report") d.line = d.ink;
+        // 본문 글자가 밝은 색이면(어두운 배경) 흰 상자에서는 안 보이므로 상자를 어둡게 한다
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(d.ink.slice(i, i + 2), 16));
+        if (r * 0.299 + g * 0.587 + b * 0.114 > 150) {
+            d.paper = "#1f1f21";
+            if (["tape", "letter", "envelope", "mail"].includes(type)) d.line = "#55565a";
+            if (type === "alert") d.line = "#48494d";
+        }
+
+        const icon = type === "alert" && c.avatarData
+            ? `<i style="display:block;flex:none;width:36px;height:36px;border-radius:10px;background-size:cover;background-position:center;background-image:url(${getAvatarThumb(c.avatarData)});"></i>` : "";
+        const inner = buildInner(d, {
+            html, nameKey, nameColor, icon, align: line.align || els.alignH.value, stamp: type === "envelope",
+            lineHeight: parseFloat(els.lineHeight.value) || 18,
+            spacing: `${parseFloat(els.letterSpacing.value) || 0}px`,
+        });
+        return `<div class="dlg-scene" style="box-sizing:border-box;width:${d.width}%;margin:0 auto;padding:5px 0;text-indent:0;white-space:normal;">${inner}</div>`;
+    };
+    window.dialogueSceneHasTime = () => TYPES[dialogueType()].fields.some(([key]) => key === "when");
+
+    window.renderDialogueSceneTypes = function () {
+        if (!dlgTypes.childElementCount) Object.keys(TYPES).forEach((key) => {
+            dlgTypes.appendChild(typeChip(key, () => { store.value = key; syncDialogueModeUI(); }));
+        });
+        dlgTypes.querySelectorAll(".scene-type").forEach((chip) => chip.classList.toggle("active", chip.dataset.type === dialogueType()));
+    };
+
     refreshSceneBoxes();
+    if (document.getElementById("dialogueMode").value === "scene") syncDialogueModeUI();
 })();
