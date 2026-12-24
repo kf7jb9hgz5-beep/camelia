@@ -47,7 +47,7 @@
 
     var all = $('a.link_tit', box);
     $$(':scope > li', top).forEach(function (li) {
-      var a = $(':scope > a', li), subs = $$('ul a', li);
+      var a = $(':scope > a', li), subs = $$(':scope ul a', li);
       if (!a) return;
       if (subs.length) {
         loose = null;
@@ -70,7 +70,7 @@
   /* ---------- 목록 제목을 한 글자씩 넓게 펼치기 ---------- */
   $$('.spread').forEach(function (h) {
     var t = text(h);
-    if (!t || t.length > 14) return;
+    if (t.length < 4 || t.length > 14) return;
     h.setAttribute('aria-label', t);
     h.textContent = '';
     Array.from(t).forEach(function (c) {
