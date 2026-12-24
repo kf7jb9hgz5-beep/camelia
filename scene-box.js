@@ -119,7 +119,8 @@
         if (d.type === "alert") {
             const icon = extra.icon || `<div style="position:relative;flex:none;width:36px;height:36px;border-radius:10px;background-color:${line};"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path d="M12.500 10h11a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H16l-4 4v-4.100a4 4 0 0 1-3.500-3.900v-5a4 4 0 0 1 4-4z" fill="${paper}"/></svg></div>`;
             const head = has("who") || has("when") ? `<div style="display:flex;justify-content:space-between;"><div style="font-weight:700;">${esc("who")}</div><div style="font-size:${small}px;color:${soft};white-space:nowrap;margin-left:10px;">${esc("when")}</div></div>` : "";
-            return `<div style="${base}display:flex;align-items:center;background-color:${paper};border-radius:18px;padding:12px 15px;">${icon}<div style="flex:1;min-width:0;margin-left:12px;">${head}<div style="${text}">${body}</div></div></div>`;
+            // 사진 · 아이콘은 글이 길어져도 맨 위(이름 옆)에 둔다. 글이 사진보다 짧을 때만 글을 가운데로 맞춘다.
+            return `<div style="${base}display:flex;align-items:flex-start;background-color:${paper};border-radius:18px;padding:12px 15px;">${icon}<div style="flex:1;min-width:0;align-self:center;margin-left:12px;">${head}<div style="${text}">${body}</div></div></div>`;
         }
         if (d.type === "flip") {
             const bar = `height:${lh + 4}px;line-height:${lh + 4}px;padding:0 12px;display:flex;justify-content:space-between;white-space:nowrap;`;
