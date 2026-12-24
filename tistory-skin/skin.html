@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[##_page_title_##]</title>
+<link rel="alternate" type="application/rss+xml" title="[##_title_##]" href="[##_rss_url_##]">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;1,400&family=Monsieur+La+Doulaise&family=Noto+Serif+KR:wght@300;500&family=Cutive+Mono&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.0/dist/galmuri.css">
+<link rel="stylesheet" href="./style.css">
+<style>:root{--accent:[##_var_accent_##];--ink:[##_var_ink_##];--paper:[##_var_paper_##]}</style>
+</head>
+<body id="[##_body_id_##]">
+<s_t3>
+
+<!-- ───────────── HOME ───────────── -->
+<div class="home">
+  <p class="ghost" aria-hidden="true"><s_if_var_script-word>[##_var_script-word_##]</s_if_var_script-word><s_not_var_script-word>[##_title_##]</s_not_var_script-word></p>
+
+  <header class="corner tl"><h1><a href="/">[##_title_##]</a></h1></header>
+  <p class="corner tr">[##_desc_##]</p>
+  <p class="corner bl">Total [##_count_total_##]<br>Today [##_count_today_##]</p>
+  <p class="corner br"><a href="[##_rss_url_##]">RSS</a></p>
+
+  <div class="stage">
+    <s_if_var_home-image><img class="figure" src="[##_var_home-image_##]" alt="[##_title_##]"></s_if_var_home-image>
+    <s_not_var_home-image><canvas class="figure" data-figure="home" aria-hidden="true"></canvas></s_not_var_home-image>
+  </div>
+
+  <svg class="wires" aria-hidden="true"></svg>
+  <nav class="pins" aria-label="메뉴">
+      <s_if_var_b1-label><a class="pin" href="[##_var_b1-link_##]" data-pos="[##_var_b1-pos_##]"><i>1</i><b>[##_var_b1-label_##]</b></a></s_if_var_b1-label>
+      <s_if_var_b2-label><a class="pin" href="[##_var_b2-link_##]" data-pos="[##_var_b2-pos_##]"><i>2</i><b>[##_var_b2-label_##]</b></a></s_if_var_b2-label>
+      <s_if_var_b3-label><a class="pin" href="[##_var_b3-link_##]" data-pos="[##_var_b3-pos_##]"><i>3</i><b>[##_var_b3-label_##]</b></a></s_if_var_b3-label>
+      <s_if_var_b4-label><a class="pin" href="[##_var_b4-link_##]" data-pos="[##_var_b4-pos_##]"><i>4</i><b>[##_var_b4-label_##]</b></a></s_if_var_b4-label>
+      <s_if_var_b5-label><a class="pin" href="[##_var_b5-link_##]" data-pos="[##_var_b5-pos_##]"><i>5</i><b>[##_var_b5-label_##]</b></a></s_if_var_b5-label>
+      <s_if_var_b6-label><a class="pin" href="[##_var_b6-link_##]" data-pos="[##_var_b6-pos_##]"><i>6</i><b>[##_var_b6-label_##]</b></a></s_if_var_b6-label>
+      <s_if_var_b7-label><a class="pin" href="[##_var_b7-link_##]" data-pos="[##_var_b7-pos_##]"><i>7</i><b>[##_var_b7-label_##]</b></a></s_if_var_b7-label>
+  </nav>
+  <nav class="legend" aria-label="메뉴 목록">
+      <s_if_var_b1-label><a href="[##_var_b1-link_##]"><span>1</span><u></u><span>[##_var_b1-label_##]</span></a></s_if_var_b1-label>
+      <s_if_var_b2-label><a href="[##_var_b2-link_##]"><span>2</span><u></u><span>[##_var_b2-label_##]</span></a></s_if_var_b2-label>
+      <s_if_var_b3-label><a href="[##_var_b3-link_##]"><span>3</span><u></u><span>[##_var_b3-label_##]</span></a></s_if_var_b3-label>
+      <s_if_var_b4-label><a href="[##_var_b4-link_##]"><span>4</span><u></u><span>[##_var_b4-label_##]</span></a></s_if_var_b4-label>
+      <s_if_var_b5-label><a href="[##_var_b5-link_##]"><span>5</span><u></u><span>[##_var_b5-label_##]</span></a></s_if_var_b5-label>
+      <s_if_var_b6-label><a href="[##_var_b6-link_##]"><span>6</span><u></u><span>[##_var_b6-label_##]</span></a></s_if_var_b6-label>
+      <s_if_var_b7-label><a href="[##_var_b7-link_##]"><span>7</span><u></u><span>[##_var_b7-label_##]</span></a></s_if_var_b7-label>
+  </nav>
+
+  <!-- PROFILE -->
+  <section class="panel profile" id="profile">
+    <a class="close" href="#home">Close</a>
+    <p class="ghost" aria-hidden="true"><s_if_var_script-word>[##_var_script-word_##]</s_if_var_script-word><s_not_var_script-word>[##_title_##]</s_not_var_script-word></p>
+    <h2><s_if_var_profile-name>[##_var_profile-name_##]</s_if_var_profile-name><s_not_var_profile-name>[##_blogger_##]</s_not_var_profile-name></h2>
+    <div class="portrait">
+      <s_if_var_profile-image><img src="[##_var_profile-image_##]" alt=""></s_if_var_profile-image>
+      <s_not_var_profile-image><canvas data-figure="bust" aria-hidden="true"></canvas></s_not_var_profile-image>
+    </div>
+    <div class="about">
+      <p><s_if_var_profile-text>[##_var_profile-text_##]</s_if_var_profile-text><s_not_var_profile-text>[##_desc_##]</s_not_var_profile-text></p>
+      <p class="links">
+        <s_if_var_email><a href="mailto:[##_var_email_##]">[##_var_email_##]</a></s_if_var_email>
+        <s_if_var_link1-label><a href="[##_var_link1-url_##]">[##_var_link1-label_##]</a></s_if_var_link1-label>
+        <s_if_var_link2-label><a href="[##_var_link2-url_##]">[##_var_link2-label_##]</a></s_if_var_link2-label>
+      </p>
+    </div>
+  </section>
+
+  <!-- CATEGORY -->
+  <section class="panel bands" id="category">
+    <a class="close" href="#home">Close</a>
+    [##_category_list_##]
+  </section>
+
+  <!-- SEARCH -->
+  <section class="panel search" id="search">
+    <a class="close" href="#home">Close</a>
+    <s_search>
+      <label for="q">Search</label>
+      <input id="q" type="text" name="[##_search_name_##]" value="[##_search_text_##]" autocomplete="off" onkeypress="if (event.keyCode == 13) { [##_search_onclick_submit_##] }">
+      <button type="button" onclick="[##_search_onclick_submit_##]">Enter</button>
+    </s_search>
+  </section>
+</div>
+
+<!-- ───────────── INNER PAGES ───────────── -->
+<nav class="top" aria-label="메뉴">
+  <a href="/">[##_title_##]</a>
+  <s_if_var_b1-label><a href="[##_var_b1-link_##]">[##_var_b1-label_##]</a></s_if_var_b1-label>
+  <s_if_var_b2-label><a href="[##_var_b2-link_##]">[##_var_b2-label_##]</a></s_if_var_b2-label>
+  <s_if_var_b3-label><a href="[##_var_b3-link_##]">[##_var_b3-label_##]</a></s_if_var_b3-label>
+  <s_if_var_b4-label><a href="[##_var_b4-link_##]">[##_var_b4-label_##]</a></s_if_var_b4-label>
+  <s_if_var_b5-label><a href="[##_var_b5-link_##]">[##_var_b5-label_##]</a></s_if_var_b5-label>
+  <s_if_var_b6-label><a href="[##_var_b6-link_##]">[##_var_b6-label_##]</a></s_if_var_b6-label>
+  <s_if_var_b7-label><a href="[##_var_b7-link_##]">[##_var_b7-label_##]</a></s_if_var_b7-label>
+  <a class="menu" href="/">Menu</a>
+</nav>
+
+<main>
+  <s_list>
+  <section class="list" data-style="[##_list_style_##]">
+    <header>
+      <h1>[##_list_conform_##]</h1>
+      <p class="count">[##_list_count_##]</p>
+      <p class="views"><button type="button" data-view="index">Index</button><button type="button" data-view="photo">Photo</button></p>
+    </header>
+    <div class="rows">
+      <s_list_rep>
+      <a class="row" href="[##_list_rep_link_##]">
+        <span class="im"><s_list_rep_thumbnail><img loading="lazy" src="[##_list_rep_thumbnail_##]" alt=""></s_list_rep_thumbnail></span>
+        <span class="t">[##_list_rep_title_text_##]</span>
+        <span class="m">[##_list_rep_category_##]</span>
+        <span class="m">[##_list_rep_regdate_##]</span>
+      </a>
+      </s_list_rep>
+    </div>
+    <s_list_empty><p class="empty">아직 비어 있습니다.</p></s_list_empty>
+  </section>
+  </s_list>
+
+  <s_article_rep>
+    <s_index_article_rep>
+      <a class="row loose" href="[##_article_rep_link_##]">
+        <span class="im"><s_article_rep_thumbnail><img loading="lazy" src="[##_article_rep_thumbnail_url_##]" alt=""></s_article_rep_thumbnail></span>
+        <span class="t">[##_article_rep_title_##]</span>
+        <span class="m">[##_article_rep_category_##]</span>
+        <span class="m">[##_article_rep_simple_date_##]</span>
+      </a>
+    </s_index_article_rep>
+
+    <s_permalink_article_rep>
+    <article class="post">
+      <h1>[##_article_rep_title_##]</h1>
+      <dl class="card">
+        <div><dt>Date</dt><dd>[##_article_rep_simple_date_##]</dd></div>
+        <div><dt>Category</dt><dd><a href="[##_article_rep_category_link_##]">[##_article_rep_category_##]</a></dd></div>
+        <s_tag_label><div class="wide"><dt>Tag</dt><dd>[##_tag_label_rep_##]</dd></div></s_tag_label>
+        <s_ad_div><div class="wide"><dt>Admin</dt><dd><a href="[##_s_ad_m_link_##]">수정</a> <a href="#" onclick="[##_s_ad_s2_onclick_##]">[##_s_ad_s2_label_##]</a> <a href="#" onclick="[##_s_ad_d_onclick_##]">삭제</a></dd></div></s_ad_div>
+      </dl>
+      <div class="body">[##_article_rep_desc_##]</div>
+
+      <nav class="pn" aria-label="이전 글, 다음 글">
+        <s_article_prev><a href="[##_article_prev_link_##]"><small>Previous</small>[##_article_prev_title_##]</a></s_article_prev>
+        <s_article_next><a href="[##_article_next_link_##]"><small>Next</small>[##_article_next_title_##]</a></s_article_next>
+      </nav>
+
+      <s_article_related>
+      <section class="related">
+        <h2>[##_article_rep_category_##]</h2>
+        <ol><s_article_related_rep><li><a href="[##_article_related_rep_link_##]">[##_article_related_rep_title_##]</a></li></s_article_related_rep></ol>
+      </section>
+      </s_article_related>
+
+      <section class="comments">[##_comment_group_##]</section>
+    </article>
+    </s_permalink_article_rep>
+  </s_article_rep>
+
+  <s_notice_rep>
+    <article class="post notice">
+      <h1><a href="[##_notice_rep_link_##]">[##_notice_rep_title_##]</a></h1>
+      <dl class="card"><div><dt>Notice</dt><dd>[##_notice_rep_simple_date_##]</dd></div></dl>
+      <div class="body">[##_notice_rep_desc_##]</div>
+    </article>
+  </s_notice_rep>
+
+  <s_page_rep>
+    <article class="post">
+      <h1>[##_article_rep_title_##]</h1>
+      <div class="body">[##_article_rep_desc_##]</div>
+    </article>
+  </s_page_rep>
+
+  <s_article_protected>
+    <article class="post locked">
+      <h1>[##_article_rep_title_##]</h1>
+      <p>
+        <label for="[##_article_password_##]">비밀번호를 입력하면 열립니다.</label>
+        <input type="password" maxlength="16" id="[##_article_password_##]" name="[##_article_password_##]" value="" onkeydown="if (event.keyCode == 13) [##_article_dissolve_##]">
+        <button type="button" onclick="[##_article_dissolve_##]">Open</button>
+      </p>
+    </article>
+  </s_article_protected>
+
+  <s_tag>
+  <section class="tags">
+    <h1>Word search</h1>
+    <div class="grid" aria-hidden="true"></div>
+    <ul><s_tag_rep><li><a href="[##_tag_link_##]" class="[##_tag_class_##]">[##_tag_name_##]</a></li></s_tag_rep></ul>
+  </section>
+  </s_tag>
+
+  <s_guest>
+  <section class="guest">
+    <h1>Guest</h1>
+    [##_guestbook_group_##]
+  </section>
+  </s_guest>
+
+  <s_paging>
+  <nav class="paging" aria-label="페이지">
+    <a [##_prev_page_##] class="[##_no_more_prev_##]">Prev</a>
+    <span><s_paging_rep><a [##_paging_rep_link_##]>[##_paging_rep_link_num_##]</a></s_paging_rep></span>
+    <a [##_next_page_##] class="[##_no_more_next_##]">Next</a>
+  </nav>
+  </s_paging>
+</main>
+
+<script src="./images/script.js"></script>
+</s_t3>
+</body>
+</html>

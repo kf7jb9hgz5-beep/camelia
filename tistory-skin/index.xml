@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<skin>
+  <information>
+    <name>Figure</name>
+    <version>1.0</version>
+    <description><![CDATA[그림에 꽂힌 핀을 눌러 들어가는 포트폴리오형 스킨]]></description>
+    <license><![CDATA[개인 블로그용]]></license>
+  </information>
+  <author>
+    <name>Figure</name>
+    <homepage></homepage>
+    <email></email>
+  </author>
+  <default>
+    <entriesOnPage>1</entriesOnPage>
+    <entriesOnList>12</entriesOnList>
+    <showListOnCategory>1</showListOnCategory>
+    <tagsInCloud>30</tagsInCloud>
+    <sortInCloud>1</sortInCloud>
+    <expandComment>1</expandComment>
+    <contentWidth>640</contentWidth>
+    <liststyle>index</liststyle>
+  </default>
+  <liststyle>
+    <item>
+      <label>글 목록 (Index)</label>
+      <value>index</value>
+    </item>
+    <item>
+      <label>사진 목록 (Photo)</label>
+      <value>photo</value>
+    </item>
+  </liststyle>
+<variables>
+  <variablegroup name="기본">
+    <variable>
+      <name>script-word</name>
+      <label><![CDATA[배경 필기체 단어]]></label>
+      <description><![CDATA[비워두면 블로그 제목. 영문 권장.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>accent</name>
+      <label><![CDATA[포인트 색]]></label>
+      <description><![CDATA[]]></description>
+      <type>COLOR</type>
+      <option />
+      <default><![CDATA[#c9d0ea]]></default>
+    </variable>
+    <variable>
+      <name>ink</name>
+      <label><![CDATA[먹색 (글자/선)]]></label>
+      <description><![CDATA[]]></description>
+      <type>COLOR</type>
+      <option />
+      <default><![CDATA[#0b0b0c]]></default>
+    </variable>
+    <variable>
+      <name>paper</name>
+      <label><![CDATA[종이색 (배경)]]></label>
+      <description><![CDATA[]]></description>
+      <type>COLOR</type>
+      <option />
+      <default><![CDATA[#ffffff]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="홈 그림">
+    <variable>
+      <name>home-image</name>
+      <label><![CDATA[홈 그림]]></label>
+      <description><![CDATA[비워두면 인체 도판이 그려집니다. 정사각형 권장.]]></description>
+      <type>IMAGE</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="프로필">
+    <variable>
+      <name>profile-image</name>
+      <label><![CDATA[프로필 사진]]></label>
+      <description><![CDATA[]]></description>
+      <type>IMAGE</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>profile-name</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비워두면 블로그 필명을 씁니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>profile-text</name>
+      <label><![CDATA[소개글]]></label>
+      <description><![CDATA[비워두면 블로그 설명을 씁니다. 줄바꿈은 <br>]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>email</name>
+      <label><![CDATA[이메일]]></label>
+      <description><![CDATA[]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>link1-label</name>
+      <label><![CDATA[링크 1 이름]]></label>
+      <description><![CDATA[]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>link1-url</name>
+      <label><![CDATA[링크 1 주소]]></label>
+      <description><![CDATA[]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>link2-label</name>
+      <label><![CDATA[링크 2 이름]]></label>
+      <description><![CDATA[]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+    <variable>
+      <name>link2-url</name>
+      <label><![CDATA[링크 2 주소]]></label>
+      <description><![CDATA[]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="버튼 1">
+    <variable>
+      <name>b1-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[Profile]]></default>
+    </variable>
+    <variable>
+      <name>b1-link</name>
+      <label><![CDATA[연결 주소]]></label>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[#profile]]></default>
+    </variable>
+    <variable>
+      <name>b1-pos</name>
+      <label><![CDATA[위치]]></label>
+      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[48,15,-26,12]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="버튼 2">
+    <variable>
+      <name>b2-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[Index]]></default>
+    </variable>
+    <variable>
+      <name>b2-link</name>
+      <label><![CDATA[연결 주소]]></label>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[/category]]></default>
+    </variable>
+    <variable>
+      <name>b2-pos</name>
+      <label><![CDATA[위치]]></label>
+      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[38,53,-32,39]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="버튼 3">
+    <variable>
+      <name>b3-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[Photo]]></default>
+    </variable>
+    <variable>
+      <name>b3-link</name>
+      <label><![CDATA[연결 주소]]></label>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[/category#photo]]></default>
+    </variable>
+    <variable>
+      <name>b3-pos</name>
+      <label><![CDATA[위치]]></label>
+      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[54,17,126,14]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="버튼 4">
+    <variable>
+      <name>b4-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[Category]]></default>
+    </variable>
+    <variable>
+      <name>b4-link</name>
+      <label><![CDATA[연결 주소]]></label>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[#category]]></default>
+    </variable>
+    <variable>
+      <name>b4-pos</name>
+      <label><![CDATA[위치]]></label>
+      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[52,34,132,39]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="버튼 5">
+    <variable>
+      <name>b5-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[Tag]]></default>
+    </variable>
+    <variable>
+      <name>b5-link</name>
+      <label><![CDATA[연결 주소]]></label>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[/tag]]></default>
+    </variable>
+    <variable>
+      <name>b5-pos</name>
+      <label><![CDATA[위치]]></label>
+      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[45,66,-20,65]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="버튼 6">
+    <variable>
+      <name>b6-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[Guest]]></default>
+    </variable>
+    <variable>
+      <name>b6-link</name>
+      <label><![CDATA[연결 주소]]></label>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[/guestbook]]></default>
+    </variable>
+    <variable>
+      <name>b6-pos</name>
+      <label><![CDATA[위치]]></label>
+      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[55,81,124,66]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="버튼 7">
+    <variable>
+      <name>b7-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[Search]]></default>
+    </variable>
+    <variable>
+      <name>b7-link</name>
+      <label><![CDATA[연결 주소]]></label>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #search]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[#search]]></default>
+    </variable>
+    <variable>
+      <name>b7-pos</name>
+      <label><![CDATA[위치]]></label>
+      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[32,91,-12,88]]></default>
+    </variable>
+  </variablegroup>
+</variables>
+</skin>
