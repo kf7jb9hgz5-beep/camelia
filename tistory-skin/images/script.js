@@ -63,8 +63,26 @@ const stamp = (c, w, h, cell, tone) => {
 };
 const inkFont = (size, el) => `${size}px ${getComputedStyle(el).fontFamily}`, ruler = document.createElement('canvas').getContext('2d');
 const fontReady = el => document.fonts?.load(inkFont(40, el).split(',')[0], el.textContent).catch(() => {}) || Promise.resolve();
+// 배경에 크게 깔리는 블로그 이름은 두 줄로 나눈다: "/" 로 직접 나눈 곳 → 아래 낱말 앞 → 가운데에 가까운 띄어쓰기
+const BREAK_BEFORE = ['lovers'];
+const twoLines = t => {
+  if (t.includes('/')) return t.split('/').map(v => v.trim()).filter(Boolean);
+  const cut = BREAK_BEFORE.map(b => t.toLowerCase().lastIndexOf(b)).find(i => i > 0) ?? [...t.matchAll(/\s+/g)].map(m => m.index).sort((a, b) => Math.abs(a - t.length / 2) - Math.abs(b - t.length / 2))[0];
+  return cut ? [t.slice(0, cut).trim(), t.slice(cut).trim()] : [t];
+};
+// 줄마다 자리를 잰다. 첫 줄은 왼쪽, 마지막 줄은 오른쪽 끝에 맞춰 엇갈린다
+const setLines = (lines, size, el, slide = 1, lead = .74) => {
+  ruler.font = inkFont(size, el); const ms = lines.map(t => ruler.measureText(t)), ws = ms.map(m => m.actualBoundingBoxLeft + m.actualBoundingBoxRight), n = lines.length - 1, w = Math.max(...ws) * (n ? 1.08 : 1), up = ms[0].actualBoundingBoxAscent;
+  return { w, h: up + n * size * lead + ms[n].actualBoundingBoxDescent, draw: (g, x, y) => { g.font = inkFont(size, el); lines.forEach((t, i) => g.fillText(t, x + ms[i].actualBoundingBoxLeft + (n ? (w - ws[i]) * i / n * slide : 0), y + up + i * size * lead)); } };
+};
 // 안쪽 화면의 큰 필기체: 글자 자리는 그대로 두고 그 위에 망점을 찍는다
 const halftone = el => {
+  if (el.matches('.ghost')) {
+    const lines = el.lines ||= twoLines(el.textContent.trim()), W = innerWidth, wide = W > 760, one = setLines(lines, 100, el), size = Math.min(W * (wide ? .31 : .62), W * (wide ? .92 : 1.04) / one.w * 100), b = setLines(lines, size, el), cell = Math.max(3.6, Math.min(8, size / 52)), pad = cell * 2, w = Math.ceil(b.w + pad * 2), h = Math.ceil(b.h + pad * 2);
+    if (!(b.w > 0 && b.h > 0)) return;
+    const c = $('canvas', el) || document.createElement('canvas'), ink = mask(w, h, 1, g => b.draw(g, pad, pad)); el.replaceChildren(c); el.classList.add('dotted');
+    stamp(c, w, h, cell, (x, y) => ink(x, y, cell * .16) ** .75 * .62); c.style.cssText = `position:static;display:block;width:${w}px;height:${h}px`; return;
+  }
   el.style.fontSize = ''; const css = getComputedStyle(el), text = el.textContent.trim(), side = el.closest('.verso');
   let size = parseFloat(css.fontSize), m; const measure = () => { ruler.font = inkFont(size, el); m = ruler.measureText(text); };
   measure(); const room = side ? side.clientWidth - 34 - parseFloat(css.paddingLeft) : 0;
@@ -82,18 +100,14 @@ const halftone = el => {
 
 /* 홈과 링크 화면의 배경: 아래층은 가장자리로 갈수록 굵어지는 옅은 망점, 위층은 필기체를 찍은 망점 */
 const backdrop = (root, word) => {
-  const tones = ['shade', 'word'].map(n => { const c = document.createElement('canvas'); c.className = 'tone ' + n; c.setAttribute('aria-hidden', 'true'); return c; }), text = word.textContent.trim();
+  const tones = ['shade', 'word'].map(n => { const c = document.createElement('canvas'); c.className = 'tone ' + n; c.setAttribute('aria-hidden', 'true'); return c; }), lines = twoLines(word.textContent.trim());
   root.prepend(...tones);
   const print = () => {
     const w = root.clientWidth, h = root.clientHeight, wide = w > 760, cell = wide ? 9 : 6.5, tilt = parseFloat(getComputedStyle(word).rotate) || 0; if (!w || !h) return;
     // 글꼴마다 폭이 달라서, 이름이 화면을 살짝 넘치도록 크기를 맞춘다
-    ruler.font = inkFont(100, word); let m = ruler.measureText(text);
-    const span = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100 || 1, size = Math.max(w * .2, Math.min(w * (wide ? .52 : .95), (Math.abs(tilt) < 30 ? w * 1.16 : h * 1.06) / span));
-    ruler.font = inkFont(size, word); m = ruler.measureText(text);
-    const ink = mask(w, h, .5, g => {
-      g.translate(w / 2, h / 2); g.rotate(tilt * Math.PI / 180); g.font = inkFont(size, word);
-      g.fillText(text, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-    });
+    const flat = Math.abs(tilt) < 30, unit = setLines(lines, 100, word), many = lines.length > 1, fit = (flat ? w * (many ? .98 : 1.16) : h * (many ? .92 : 1.06)) / unit.w * 100;
+    const size = many ? Math.min(w * (wide ? .52 : .95), fit, (flat ? h * 1.02 : w * 1.5) / unit.h * 100) : Math.max(w * .2, Math.min(w * (wide ? .52 : .95), fit)), b = setLines(lines, size, word, flat ? 1 : .12);   // 휴대폰에서는 세워 놓으니 둘째 줄을 아래쪽에 붙인다
+    const ink = mask(w, h, .5, g => { g.translate(w / 2, h / 2); g.rotate(tilt * Math.PI / 180); b.draw(g, -b.w / 2, -b.h / 2); });
     stamp(tones[0], w, h, cell, (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); });
     stamp(tones[1], w, h, cell * .78, (x, y) => ink(x, y, 2.8) ** .65 * .52);
   };
