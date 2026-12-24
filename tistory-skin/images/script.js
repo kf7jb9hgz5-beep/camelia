@@ -382,12 +382,14 @@ if (loose.length && !$('.list') && !home) {
 const list = $('.list');
 if (list) {
   const rows = $('.rows', list), items = $$('.row', rows), plate = $('.plate', list), big = $('.plate img', list);
-  const show = r => { const im = $('img', r); if (im) { big.src = im.src; plate.hidden = false; } plate.classList.toggle('none', !im); };
+  const face = $('.profile .plate > *');   // 사진이 없는 글에는 프로필 그림을 대신 건다 (사진 목록에서만 보인다)
+  const show = r => { const im = $('img:not(.stand)', r); if (im) { big.src = im.src; plate.hidden = false; } plate.classList.toggle('none', !im); };
   items.forEach((r, i) => {
-    r.dataset.no = i + 1; if (!$('img', r)) r.classList.add('bare');
+    r.dataset.no = i + 1;
+    if (!$('img', r)) { const c = face?.cloneNode(true), im = $('.im', r); if (c && im) { c.classList.add('stand'); im.append(c); } else r.classList.add('bare'); }
     r.addEventListener('pointerenter', () => show(r)); r.addEventListener('focus', () => show(r));
   });
-  const first = items.find(r => $('img', r)); if (first) show(first);
+  const first = items.find(r => $('img:not(.stand)', r)); if (first) show(first);
   const view = v => {
     list.dataset.view = v; body.classList.toggle('strip', v === 'photo');
     $$('.paging a[href]').forEach(a => { a.hash = v === 'photo' ? 'photo' : ''; });

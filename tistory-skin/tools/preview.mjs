@@ -41,5 +41,5 @@ function render(id, o) {
 }
 const W = (n, s) => { const left = s.match(/\[##.*?##\]|<\/?s_[\w-]+/g); if (left) console.error(n, 'unresolved:', [...new Set(left)]); fs.writeFileSync(`${out}/${n}.html`, s); };
 W('index', render('tt-body-index', {})); W('list', render('tt-body-category', { list: posts, name: 'Index' }));
-W('photo', render('tt-body-category', { list: posts.filter(p => p.im), name: 'Photo', style: 'photo' })); W('post', render('tt-body-page', { post: 1 }));
+W('photo', render('tt-body-category', { list: posts.map((p, i) => [1, 4, 5].includes(i) ? { ...p, im: '' } : p), name: 'Photo', style: 'photo' })); W('post', render('tt-body-page', { post: 1 }));
 W('tag', render('tt-body-tag', { tags: 1 })); W('guest', render('tt-body-guestbook', { guest: 1 }));

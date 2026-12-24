@@ -160,6 +160,7 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .strip .im{position:relative;display:block;height:var(--h,52svh)}
 .strip .im img{display:block;height:100%;width:auto;max-width:62vw;object-fit:cover}
 .strip .bare .im{aspect-ratio:3/4;background:var(--accent)}
+.strip .im .grain{height:100%;width:calc(var(--h,52svh)*.8)}
 .strip .t{margin-top:24px;width:0;min-width:100%}
 .strip .m{display:none}
 .strip .row:nth-child(6n+2){--h:27svh;align-self:flex-end}
