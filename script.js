@@ -3478,66 +3478,214 @@ onClick("btnRedo", redoEdit);
 const isDialogueMarker = (node) => !!(node && node.nodeType === 1 && node.classList.contains("dlg-editor-marker"));
 const hasBodyContent = (fragment) => !!fragment.textContent.replace(/[\u200b\n]/g, "") || !!fragment.querySelector("img, hr, [contenteditable='false']");
 
-// 선택 양 끝에 걸린 대사를 뺀 범위. 뺄 것이 없으면 null
-function rangeWithoutEdgeDialogues(range) {
+// 대사 글이 처음부터 끝까지 선택됐는가 (살짝 걸린 것은 아니다)
+function coversDialogue(range, marker) {
+    const inner = document.createRange();
+    inner.selectNodeContents(marker.querySelector(".dlg-marker-content") || marker);
+    const all = inner.toString();
+    if (range.compareBoundaryPoints(Range.START_TO_START, inner) > 0) inner.setStart(range.startContainer, range.startOffset);
+    if (range.compareBoundaryPoints(Range.END_TO_END, inner) < 0) inner.setEnd(range.endContainer, range.endOffset);
+    return inner.toString() === all;
+}
+
+// 선택이 닿은 문단과 블록들: { node, marker } 대사 / { node, solid } 사진 · 상자 등 / { node, blank } 빈 줄 / { node, cut } 글 (cut = 그 문단에서 선택된 만큼)
+function partsOfSelection(range) {
     const parts = [];
     let wholeBody = true;
     Array.from(els.editor.childNodes).forEach((node) => {
         const whole = document.createRange();
         whole.selectNode(node);
-        const touches = range.intersectsNode(node);
-        if (isDialogueMarker(node)) {
-            if (touches && range.compareBoundaryPoints(Range.END_TO_START, whole) < 0 && range.compareBoundaryPoints(Range.START_TO_END, whole) > 0) parts.push({ marker: true });
-            else wholeBody = false;
+        const touches = range.compareBoundaryPoints(Range.END_TO_START, whole) < 0 && range.compareBoundaryPoints(Range.START_TO_END, whole) > 0;
+        const marker = isDialogueMarker(node);
+        if (marker || (node.nodeType === 1 && (node.contentEditable === "false" || node.nodeName === "IMG" || node.nodeName === "HR"))) {
+            if (touches) parts.push(marker ? { node, marker } : { node, solid: true });
+            if (!touches || (marker && !coversDialogue(range, node))) wholeBody = false;
             return;
         }
         const inner = document.createRange();
         inner.selectNodeContents(node);
-        if (!hasBodyContent(inner.cloneContents())) return;
+        if (!hasBodyContent(inner.cloneContents())) { if (touches) parts.push({ node, blank: true }); return; }
         if (!touches) { wholeBody = false; return; }
         const cut = inner.cloneRange();
         if (range.compareBoundaryPoints(Range.START_TO_START, inner) > 0) cut.setStart(range.startContainer, range.startOffset);
         if (range.compareBoundaryPoints(Range.END_TO_END, inner) < 0) cut.setEnd(range.endContainer, range.endOffset);
         if (!hasBodyContent(cut.cloneContents())) { wholeBody = false; return; }
         if (cut.toString() !== inner.toString()) wholeBody = false;
-        parts.push({ cut });
+        parts.push({ node, cut });
     });
-    const texts = parts.filter((x) => x.cut);
-    if (wholeBody || !texts.length || (!parts[0].marker && !parts[parts.length - 1].marker)) return null;
-    const next = range.cloneRange();
-    if (parts[0].marker) next.setStart(texts[0].cut.startContainer, texts[0].cut.startOffset);
-    if (parts[parts.length - 1].marker) { const last = texts[texts.length - 1].cut; next.setEnd(last.endContainer, last.endOffset); }
-    return next;
+    return { parts, wholeBody };
 }
 
-let deletingBesideDialogue = false;
-els.editor.addEventListener("beforeinput", (e) => {
-    if (deletingBesideDialogue || !e.cancelable || !/^delete/.test(e.inputType) || e.inputType === "deleteByDrag") return;
+// 선택한 만큼만 직접 지운다.
+// ⚠️ 브라우저의 지우기에 맡기면 뒤 문단을 끌어올려 합치면서 대사 글자 칸의 글까지 본문으로 꺼내 온다
+// (그 뒤 대사 블록은 다시 그려지므로, 같은 대사가 지문처럼 하나 더 생겼다).
+function deleteBodyRange(range) {
+    const { parts, wholeBody } = partsOfSelection(range);
     const selection = window.getSelection();
-    if (!selection.rangeCount || !els.editor.querySelector(".dlg-editor-marker")) return;
-    const range = selection.getRangeAt(0);
-    if (!els.editor.contains(range.commonAncestorContainer)) return;
-
-    if (!range.collapsed) {
-        const next = rangeWithoutEdgeDialogues(range);
-        if (!next) return;
-        e.preventDefault();
-        selection.setBaseAndExtent(next.startContainer, next.startOffset, next.endContainer, next.endOffset);
-        deletingBesideDialogue = true;
-        try { document.execCommand("delete"); } finally { deletingBesideDialogue = false; }
+    const placeCaret = (node, offset) => selection.collapse(node, offset);
+    const isBlock = (node) => node.nodeType === 1 && /^(DIV|P|H[1-6]|BLOCKQUOTE|UL|OL)$/.test(node.nodeName);
+    const newLine = () => { const line = document.createElement("div"); line.appendChild(document.createElement("br")); return line; };
+    if (wholeBody && parts.length) {
+        els.editor.replaceChildren(newLine());
+        placeCaret(els.editor.firstChild, 0);
         return;
     }
+    // 글을 골랐다면 양 끝에 걸린 대사 · 빈 줄은 남긴다
+    if (parts.some((x) => x.cut)) {
+        while (parts[0].marker || parts[0].blank) parts.shift();
+        while (parts[parts.length - 1].marker || parts[parts.length - 1].blank) parts.pop();
+    }
+    if (!parts.length) return;
+    const texts = parts.filter((x) => x.cut);
+    const first = texts[0], last = texts[texts.length - 1];
+    if (!first) {
+        // 대사 · 사진 · 빈 줄만 골랐을 때: 그 자리에 빈 줄이 없으면 하나 둔다
+        const next = parts[parts.length - 1].node.nextSibling;
+        parts.forEach((x) => x.node.remove());
+        let home = next && isBlock(next) && next.contentEditable !== "false" ? next : null;
+        if (!home) { home = newLine(); els.editor.insertBefore(home, next); }
+        placeCaret(home, 0);
+        return;
+    }
+    parts.forEach((x) => {
+        if (x !== first && x !== last) x.node.remove();
+        else if (x.node.nodeType === 3) x.node.deleteData(x.cut.startOffset, x.cut.toString().length);
+        else x.cut.deleteContents();
+    });
+    // 커서 자리를 표시해 두고, 여러 문단에 걸쳤으면 남은 글을 한 문단으로 잇는다
+    const mark = document.createElement("span");
+    if (first.node.nodeType === 3) first.node.splitText(Math.min(first.cut.startOffset, first.node.length)).before(mark);
+    else { const at = first.cut.cloneRange(); at.collapse(true); at.insertNode(mark); }
+    if (last !== first && isBlock(first.node) && isBlock(last.node)) {
+        first.node.append(...last.node.childNodes);
+        last.node.remove();
+    }
+    const home = mark.parentNode;
+    const block = first.node.nodeType === 3 ? null : first.node;
+    if (block ? !block.textContent && !block.querySelector("img, br, [contenteditable='false']") : !mark.previousSibling?.nodeValue && !mark.nextSibling?.nodeValue) {
+        // 다 지웠으면 빈 줄로 남긴다
+        const line = newLine();
+        if (block && isBlock(block)) { block.replaceChildren(line.firstChild); placeCaret(block, 0); }
+        else if (block) { block.replaceWith(line); placeCaret(line, 0); }
+        else {
+            [mark.previousSibling, mark.nextSibling].forEach((n) => { if (n && n.nodeType === 3) n.remove(); });
+            mark.replaceWith(line);
+            placeCaret(line, 0);
+        }
+        return;
+    }
+    const before = mark.previousSibling, after = mark.nextSibling, index = Array.prototype.indexOf.call(home.childNodes, mark);
+    mark.remove();
+    if (after && after.nodeType === 3) placeCaret(after, 0);
+    else if (before && before.nodeType === 3) placeCaret(before, before.length);
+    else placeCaret(home, index);
+}
+
+const bodyChanged = () => els.editor.dispatchEvent(new Event("input", { bubbles: true }));
+const topBlockOf = (node) => { while (node && node.parentNode !== els.editor) node = node.parentNode; return node; };
+
+// 커서로 한 글자씩 지울 때는 브라우저에 맡기되(한글 조합 때문), 대사 글이 딸려 나오면 되돌리고 그 글자만 지운다
+let beforeNativeDelete = null; // { html, index, s, e }
+function rememberBeforeDelete(e, block) {
+    const near = [block.previousSibling, block.nextSibling, block.previousSibling?.previousSibling, block.nextSibling?.nextSibling];
+    if (!near.some(isDialogueMarker)) return;
+    const target = e.getTargetRanges?.()[0];
+    const all = document.createRange();
+    all.selectNodeContents(block);
+    const offsetOf = (node, offset, fallback) => {
+        if (!node || !block.contains(node)) return fallback;
+        const r = all.cloneRange();
+        r.setEnd(node, offset);
+        return r.toString().length;
+    };
+    beforeNativeDelete = {
+        html: els.editor.innerHTML,
+        index: Array.prototype.indexOf.call(els.editor.childNodes, block),
+        s: target ? offsetOf(target.startContainer, target.startOffset, 0) : 0,
+        e: target ? offsetOf(target.endContainer, target.endOffset, all.toString().length) : 0,
+    };
+}
+els.editor.addEventListener("input", () => {
+    const saved = beforeNativeDelete;
+    beforeNativeDelete = null;
+    if (!saved) return;
+    const markers = Array.from(els.editor.querySelectorAll(".dlg-editor-marker"));
+    const count = (saved.html.match(/class="dlg-editor-marker"/g) || []).length;
+    const intact = markers.length === count && markers.every((m) => !m.__drawnHTML || m.__drawnHTML === m.innerHTML)
+        && !Array.from(els.editor.querySelectorAll("[data-dlg], .dlg-marker-content")).some((el) => !markerOf(el));
+    if (intact) return;
+    els.editor.innerHTML = saved.html;
+    const block = els.editor.childNodes[saved.index];
+    if (!block) return;
+    const range = document.createRange();
+    range.selectNodeContents(block);
+    range.collapse(true);
+    let at = 0, started = false;
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    for (let n = block.nodeType === 3 ? block : walker.nextNode(); n; n = walker.nextNode()) {
+        if (!started && saved.s <= at + n.length) { range.setStart(n, saved.s - at); started = true; }
+        if (saved.e <= at + n.length) { range.setEnd(n, saved.e - at); break; }
+        at += n.length;
+    }
+    if (range.collapsed) window.getSelection().collapse(range.startContainer, range.startOffset);
+    else deleteBodyRange(range);
+}, true);
+
+// 대사까지 걸친 선택 위에 붙여넣을 때도 고른 본문만 먼저 지운다
+els.editor.addEventListener("paste", () => {
+    const range = currentEditorRange();
+    if (range && !range.collapsed && partsOfSelection(range).parts.some((x) => x.marker)) deleteBodyRange(range);
+}, true);
+
+// 선택이 대사 칸에 걸치면 사파리가 지우기 신호(beforeinput)를 보내지 않을 때가 있어서, 키를 누른 순간 처리한다
+els.editor.addEventListener("keydown", (e) => {
+    if ((e.key !== "Backspace" && e.key !== "Delete") || e.isComposing) return;
+    const range = currentEditorRange();
+    if (!range || range.collapsed || markerOf(range.commonAncestorContainer) || !partsOfSelection(range).parts.some((x) => x.marker)) return;
+    e.preventDefault();
+    pushHistory(true);
+    deleteBodyRange(range);
+    bodyChanged();
+});
+
+els.editor.addEventListener("beforeinput", (e) => {
+    beforeNativeDelete = null;
+    if (!e.cancelable || !els.editor.querySelector(".dlg-editor-marker")) return;
+    // 직접 지운 것은 브라우저의 실행 취소가 모르므로 ↺ 버튼과 같은 기록을 쓴다
+    if (e.inputType === "historyUndo" || e.inputType === "historyRedo") {
+        e.preventDefault();
+        if (e.inputType === "historyUndo") undoEdit(); else redoEdit();
+        return;
+    }
+    const range = currentEditorRange();
+    if (!range || e.inputType === "deleteByDrag") return;
+    const deleting = /^delete/.test(e.inputType);
+    const selection = window.getSelection();
+
+    if (!range.collapsed) {
+        const typing = e.inputType === "insertText" || e.inputType === "insertParagraph" || e.inputType === "insertLineBreak";
+        if (!deleting && !(typing && partsOfSelection(range).parts.some((x) => x.marker))) return;
+        e.preventDefault();
+        pushHistory(true);
+        deleteBodyRange(range);
+        if (e.inputType === "insertText" && e.data) document.execCommand("insertText", false, e.data);
+        else if (typing) document.execCommand(e.inputType === "insertParagraph" ? "insertParagraph" : "insertLineBreak");
+        bodyChanged();
+        return;
+    }
+    if (!deleting) return;
 
     // 커서만 있을 때: 지우는 쪽 바로 옆이 대사면 대사는 두고, 비어 있는 줄만 정리한다
     const forward = /Forward$/.test(e.inputType);
     const near = (node) => forward ? node.nextSibling : node.previousSibling;
-    let block = range.startContainer;
-    if (block === els.editor) {
+    if (range.startContainer === els.editor) {
         if (isDialogueMarker(els.editor.childNodes[forward ? range.startOffset : range.startOffset - 1])) e.preventDefault();
         return;
     }
-    while (block.parentNode !== els.editor) block = block.parentNode;
-    if (isDialogueMarker(block) || !isDialogueMarker(near(block))) return;
+    const block = topBlockOf(range.startContainer);
+    if (!block || isDialogueMarker(block)) return;
+    rememberBeforeDelete(e, block);
+    if (!isDialogueMarker(near(block))) return;
     const side = document.createRange();
     side.selectNodeContents(block);
     const empty = !hasBodyContent(side.cloneContents()) && (block.nodeType === 3 || block.querySelectorAll("br").length <= 1);
@@ -3548,6 +3696,7 @@ els.editor.addEventListener("beforeinput", (e) => {
         if (hasBodyContent(rest) || rest.querySelectorAll("br").length > (forward ? 1 : 0)) return;
     }
     e.preventDefault();
+    beforeNativeDelete = null;
     const other = forward ? block.previousSibling : block.nextSibling;
     if (!empty || !other || other.nodeType !== 1 || other.contentEditable === "false") return;
     block.remove();
@@ -3556,7 +3705,7 @@ els.editor.addEventListener("beforeinput", (e) => {
     caret.collapse(!forward);
     selection.removeAllRanges();
     selection.addRange(caret);
-    els.editor.dispatchEvent(new Event("input", { bubbles: true }));
+    bodyChanged();
 });
 
 els.editor.addEventListener("keydown", function (e) {
