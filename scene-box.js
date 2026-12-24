@@ -527,9 +527,8 @@
         const now = currentEditorRange();
         const range = now && !now.collapsed ? now : saved || now;
         toolbarSavedRange = null;
-        const tapped = tappedDialogueId && (!range || range.collapsed) && els.editor.querySelector(`.dlg-editor-marker[data-line-id="${tappedDialogueId}"]`);
         openPanel(null);
-        insertAt = tapped ? [tapped, 0, tapped, 0] : range ? [range.startContainer, range.startOffset, range.endContainer, range.endOffset] : null;
+        insertAt = range ? [range.startContainer, range.startOffset, range.endContainer, range.endOffset] : null;
     });
     document.getElementById("btnSceneBoxClose").addEventListener("click", closePanel);
     els.editor.addEventListener("click", (e) => {

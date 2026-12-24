@@ -3199,7 +3199,6 @@ html {
 /* ---- 대사 블록: 본문창에서 글자 드래그 선택이 막히지 않게 ---- */
 #textEditor .dlg-editor-marker .dlg-marker-content {
     outline: none;
-    caret-color: transparent; /* 선택만 되고 글은 안 써지는 칸 */
     -webkit-user-select: text;
     user-select: text;
 }
@@ -3209,21 +3208,6 @@ html {
     user-select: none;
 }
 
-
-/* 손가락으로 고른 대사 글자 표시 (dialogue-pick.js) */
-.dlg-pick-layer {
-    position: absolute;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 5;
-}
-
-.dlg-pick-layer i {
-    position: absolute;
-    border-radius: 2px;
-    background-color: var(--accent-color);
-    opacity: 0.28;
-}
 
 /* ---- HTML 배경 ---- */
 #bgHtmlLayer {

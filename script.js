@@ -1449,7 +1449,6 @@ function restoreBackgroundBlurAfterCapture() {
 const SELECTION_GRACE_MS = 700;
 let toolbarSavedRange = null;
 let lastEditorSelection = null; // { range, lostAt }
-let tappedDialogueId = null;    // 드래그 없이 톡 누른 대사 → 버튼을 누르면 그 대사 전체에 적용한다
 
 function currentEditorRange() {
     const selection = window.getSelection();
@@ -1470,21 +1469,18 @@ document.querySelector(".editor-toolbar")?.addEventListener("pointerdown", () =>
     else toolbarSavedRange = range ? range.cloneRange() : null;
 }, true);
 
-function setTappedDialogue(lineId) {
-    if (tappedDialogueId !== (lineId || null)) window.clearDialoguePick?.();
-    tappedDialogueId = lineId || null;
-    let style = document.getElementById("tappedDialogueStyle");
-    if (!style) {
-        style = document.createElement("style");
-        style.id = "tappedDialogueStyle";
-        document.head.appendChild(style);
-    }
-    // 블록에 클래스를 붙이면 되돌리기 기록 · 캔버스에 섞이므로 규칙만 바꾼다
-    style.textContent = tappedDialogueId ? `#textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content{outline:1.5px dashed var(--accent-color);outline-offset:3px;border-radius:4px;}
-@media (pointer: coarse) { #textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content, #textEditor .dlg-editor-marker[data-line-id="${tappedDialogueId}"] .dlg-marker-content * { touch-action:pan-y; } }` : "";
-}
-// 누르기 · 쓸기로 고르는 부분은 dialogue-pick.js
-els.editor.addEventListener("input", () => setTappedDialogue(null));
+// ---- 대사 글자 칸 ----
+// 글자 칸(.dlg-marker-content)은 편집 가능으로 두어 본문과 똑같이 선택된다 (편집 불가면 아이폰에서 일부만 선택되지 않는다).
+// 글은 대사 목록(line)에서 그려지므로, 여기서 직접 고쳐지는 것만 막는다.
+["beforeinput", "paste", "cut", "drop", "keydown"].forEach((type) => els.editor.addEventListener(type, (e) => {
+    if (type === "keydown" && e.key !== "Enter") return;
+    const range = currentEditorRange();
+    const inside = type === "drop" ? markerOf(e.target) : range && markerOf(range.startContainer) && markerOf(range.startContainer) === markerOf(range.endContainer);
+    if (!inside) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (type !== "keydown") showToast("대사 글은 [대사] 탭의 목록에서 고칠 수 있어요.");
+}, true));
 
 // 본문에 선택(또는 커서)이 없으면 안내하고 null을 돌려준다
 function requireEditorRange(message) {
@@ -1497,12 +1493,6 @@ function requireEditorRange(message) {
     };
     if ((!range || range.collapsed) && toolbarSavedRange && els.editor.contains(toolbarSavedRange.commonAncestorContainer)) use(toolbarSavedRange);
     toolbarSavedRange = null;
-    // 드래그한 글자가 없으면 눌러서 고른 대사 (dialogue-pick.js). 화면 선택이 안 잡혀도 고른 범위를 그대로 돌려준다
-    const picked = tappedDialogueId && (!range || range.collapsed) && window.getPickedDialogueRange?.();
-    if (picked) {
-        use(picked);
-        return picked;
-    }
     if (!range) showToast(message || "먼저 본문에서 글자를 드래그해 선택해 주세요.");
     return range;
 }
@@ -2823,9 +2813,8 @@ function buildDialogueMarkerInnerHTML(line) {
         + `<button type="button" onclick="moveDialogueMarker('${line.id}','up')" style="border:1px solid #ddd;background:#fff;border-radius:4px;font-size:11px;line-height:1;padding:3px 7px;color:#888;">▲</button>`
         + `<button type="button" onclick="moveDialogueMarker('${line.id}','down')" style="border:1px solid #ddd;background:#fff;border-radius:4px;font-size:11px;line-height:1;padding:3px 7px;color:#888;">▼</button>`
         + `</div>`;
-    // 글자 칸만 편집 가능으로 두면 휴대폰에서도 본문처럼 톡톡 · 꾹 눌러 선택된다.
-    // 실제로 고쳐지는 것은 dialogue-pick.js가 막는다. inputmode="none": 눌러도 키보드가 올라오지 않는다.
-    return `${controls}<div class="dlg-marker-content" contenteditable="true" inputmode="none" spellcheck="false">${wrapDialogueBlock(line, buildDialogueBlockHTML(line))}</div>`;
+    // 글자 칸은 본문과 똑같이 선택되도록 편집 가능으로 둔다. 직접 고쳐지는 것은 위 "대사 글자 칸"에서 막는다.
+    return `${controls}<div class="dlg-marker-content" contenteditable="true" spellcheck="false">${wrapDialogueBlock(line, buildDialogueBlockHTML(line))}</div>`;
 }
 
 // ==== 대사 블록 드래그로 순서 바꾸기 ====
@@ -4141,7 +4130,7 @@ function normalizeParagraphs(container) {
                 const markerClone = node.cloneNode(true);
                 markerClone.removeAttribute("contenteditable");
                 const content = markerClone.querySelector(".dlg-marker-content");
-                if (content) ["contenteditable", "inputmode", "spellcheck"].forEach((name) => content.removeAttribute(name));
+                if (content) ["contenteditable", "spellcheck"].forEach((name) => content.removeAttribute(name));
                 paragraphs.push(markerClone);
                 paragraphAligns.push(null);
                 paragraphIndents.push(false);
