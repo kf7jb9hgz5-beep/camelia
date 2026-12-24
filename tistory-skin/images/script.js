@@ -73,7 +73,10 @@ const twoLines = t => {
 // 줄마다 자리를 잰다. 첫 줄은 왼쪽, 마지막 줄은 오른쪽 끝에 맞춰 엇갈린다
 const setLines = (lines, size, el, slide = 1, lead = .74) => {
   ruler.font = inkFont(size, el); const ms = lines.map(t => ruler.measureText(t)), ws = ms.map(m => m.actualBoundingBoxLeft + m.actualBoundingBoxRight), n = lines.length - 1, w = Math.max(...ws) * (n ? 1.08 : 1), up = ms[0].actualBoundingBoxAscent;
-  return { w, h: up + n * size * lead + ms[n].actualBoundingBoxDescent, draw: (g, x, y) => { g.font = inkFont(size, el); lines.forEach((t, i) => g.fillText(t, x + ms[i].actualBoundingBoxLeft + (n ? (w - ws[i]) * i / n * slide : 0), y + up + i * size * lead)); } };
+  const h = up + n * size * lead + ms[n].actualBoundingBoxDescent;
+  // 가운데를 기준으로 기울였을 때 글씨가 가장 아래로 내려오는 거리
+  const low = a => Math.max(...ms.map((m, i) => { const x = (n ? (w - ws[i]) * i / n * slide : 0) - w / 2, y = up + i * size * lead + m.actualBoundingBoxDescent - h / 2; return Math.max(x * Math.sin(a), (x + ws[i]) * Math.sin(a)) + y * Math.cos(a); }));
+  return { w, h, low, draw: (g, x, y) => { g.font = inkFont(size, el); lines.forEach((t, i) => g.fillText(t, x + ms[i].actualBoundingBoxLeft + (n ? (w - ws[i]) * i / n * slide : 0), y + up + i * size * lead)); } };
 };
 // 안쪽 화면의 큰 필기체: 글자 자리는 그대로 두고 그 위에 망점을 찍는다
 const halftone = el => {
@@ -107,7 +110,8 @@ const backdrop = (root, word) => {
     // 글꼴마다 폭이 달라서, 이름이 화면을 살짝 넘치도록 크기를 맞춘다
     const flat = Math.abs(tilt) < 30, unit = setLines(lines, 100, word), many = lines.length > 1, fit = (flat ? w * (many ? wide ? .98 : 1.06 : 1.16) : h * (many ? .92 : 1.06)) / unit.w * 100;
     const size = many ? Math.min(w * (wide ? .52 : .95), fit, (flat ? h * 1.02 : w * 1.5) / unit.h * 100) : Math.max(w * .2, Math.min(w * (wide ? .52 : .95), fit)), b = setLines(lines, size, word, flat ? wide ? 1 : .72 : .12);
-    const ink = mask(w, h, .5, g => { g.translate(w / 2, h * (many && !wide ? .57 : .5)); g.rotate(tilt * Math.PI / 180); b.draw(g, -b.w / 2, -b.h / 2); });
+    const mid = !many ? h * .5 : wide ? Math.max(h * .5, h * .95 - b.low(tilt * Math.PI / 180)) : h * .57;   // 두 줄 이름의 높이: PC는 바닥에서 5% 띄우고, 휴대폰은 .57 지점
+    const ink = mask(w, h, .5, g => { g.translate(w / 2, mid); g.rotate(tilt * Math.PI / 180); b.draw(g, -b.w / 2, -b.h / 2); });
     stamp(tones[0], w, h, cell, (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); });
     stamp(tones[1], w, h, cell * (wide ? .78 : .66), (x, y) => ink(x, y, wide ? 2.8 : 1.6) ** .65 * .52);
   };
