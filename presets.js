@@ -56,6 +56,7 @@ function getPresetSnapshot() {
         gradMode: document.querySelector('input[name="gradMode"]:checked')?.value || "2",
         fontSelect: els.fontSelect.value,
         dialogueMode: document.getElementById("dialogueMode")?.value,
+        dlgScene: document.getElementById("dlgScene")?.value,
         dlgNameSuffix: els.dlgNameSuffix?.value,
         dlgQuoteStyle: els.dlgQuoteStyle?.value,
         dlgShowAvatar: els.dlgShowAvatar?.checked,
@@ -171,6 +172,7 @@ function applyPresetSnapshot(data) {
             modeGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.value === data.dialogueMode));
         }
     }
+    { const el = document.getElementById("dlgScene"); if (el && data.dlgScene != null) el.value = data.dlgScene; }
     if (els.dlgNameSuffix) els.dlgNameSuffix.value = data.dlgNameSuffix ?? els.dlgNameSuffix.value;
     if (els.dlgQuoteStyle) els.dlgQuoteStyle.value = data.dlgQuoteStyle ?? els.dlgQuoteStyle.value;
     if (els.dlgShowAvatar) els.dlgShowAvatar.checked = data.dlgShowAvatar ?? els.dlgShowAvatar.checked;

@@ -4018,7 +4018,8 @@ html.theme-violet .canvas-header {
     font-weight: 400;
     font-display: swap;
 }
-.scene-box svg {
+.scene-box svg,
+.dlg-scene svg {
     position: absolute;
     left: 0;
     top: 0;
@@ -4078,6 +4079,37 @@ html.theme-violet .canvas-header {
     border-radius: 14px;
     background: var(--bg-card);
     cursor: pointer;
+}
+/* 대사탭에서는 여덟 가지를 한 번에 보여 준다 */
+#dlgSceneTypes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+#dlgSceneTypes .scene-type {
+    width: auto;
+    min-width: 0;
+}
+.dlg-scene-area {
+    margin-top: 12px;
+}
+.scene-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    font-size: 13px;
+    color: var(--text-main);
+}
+.dlc-scene-time {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 6px;
+    padding: 9px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-size: 16px; /* 아이폰 자동 확대 방지 */
 }
 .scene-type.active {
     border-color: var(--accent-color);

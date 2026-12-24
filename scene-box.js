@@ -5,6 +5,7 @@
 // - 넣은 상자를 본문에서 누르면 다시 고칠 수 있다.
 // - 내용은 상자 자신의 data-scene에 적어 두고 모양은 거기서 그린다.
 //   → 되돌리기 · 새로고침 · 저장이 본문 HTML을 그대로 쓰므로 따로 관리할 것이 없다.
+// - 대사탭의 "상자" 방식도 같은 모양을 쓴다 (맨 아래 "대사를 상자로").
 // - .html-embed-block을 같이 달아서, 본문을 정리하는 코드가 속을 건드리지 않는다.
 // ==========================================================================
 (function () {
@@ -102,20 +103,21 @@
         return `rgb(${a.map((v, i) => Math.round(v * amount + b[i] * (1 - amount))).join(",")})`;
     }
 
-    function buildInner(d) {
+    // extra: 대사를 상자로 그릴 때만 { html: 서식까지 입힌 대사, nameKey, nameColor, icon, align }
+    function buildInner(d, extra = {}) {
         const size = num(d.size, TYPES[d.type].size, 8, 40);
         const lh = Math.round(size * 1.65);
         const small = Math.max(8, Math.round(size * 0.8));
         const { paper, ink, line } = d;
         const soft = mix(ink, paper, 0.55);
         const has = (key) => String(d[key] || "").trim() !== "";
-        const esc = (key) => escapeHtml(d[key] || "");
-        const text = `white-space:pre-wrap;word-break:inherit;overflow-wrap:anywhere;`;
+        const esc = (key) => extra.nameColor && key === extra.nameKey ? `<span style="color:${extra.nameColor};">${escapeHtml(d[key] || "")}</span>` : escapeHtml(d[key] || "");
+        const text = `white-space:pre-wrap;word-break:inherit;overflow-wrap:anywhere;${extra.align ? `text-align:${extra.align};` : ""}`;
         const base = `font-family:${d.font.replace(/"/g, "'")};font-size:${size}px;line-height:${lh}px;color:${ink};letter-spacing:0;text-indent:0;text-align:left;font-weight:400;`;
-        const body = richText(d.text, ink);
+        const body = extra.html !== undefined ? extra.html : richText(d.text, ink);
 
         if (d.type === "alert") {
-            const icon = `<div style="position:relative;flex:none;width:36px;height:36px;border-radius:10px;background-color:${line};"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path d="M12.500 10h11a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H16l-4 4v-4.100a4 4 0 0 1-3.500-3.900v-5a4 4 0 0 1 4-4z" fill="${paper}"/></svg></div>`;
+            const icon = extra.icon || `<div style="position:relative;flex:none;width:36px;height:36px;border-radius:10px;background-color:${line};"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path d="M12.500 10h11a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H16l-4 4v-4.100a4 4 0 0 1-3.500-3.900v-5a4 4 0 0 1 4-4z" fill="${paper}"/></svg></div>`;
             const head = has("who") || has("when") ? `<div style="display:flex;justify-content:space-between;"><div style="font-weight:700;">${esc("who")}</div><div style="font-size:${small}px;color:${soft};white-space:nowrap;margin-left:10px;">${esc("when")}</div></div>` : "";
             return `<div style="${base}display:flex;align-items:center;background-color:${paper};border-radius:18px;padding:12px 15px;">${icon}<div style="flex:1;min-width:0;margin-left:12px;">${head}<div style="${text}">${body}</div></div></div>`;
         }
@@ -322,23 +324,28 @@
         pushHistory(immediate);
     }
 
+    function typeChip(key, onClick) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "scene-type";
+        chip.dataset.type = key;
+        const thumb = document.createElement("span");
+        thumb.className = "scene-type-thumb";
+        const inner = document.createElement("span");
+        inner.className = "scene-box";
+        inner.innerHTML = buildInner(defaultData(key));
+        thumb.appendChild(inner);
+        const name = document.createElement("span");
+        name.className = "scene-type-name";
+        name.textContent = TYPES[key].name;
+        chip.append(thumb, name);
+        chip.addEventListener("click", onClick);
+        return chip;
+    }
+
     function renderTypes(type) {
         if (!typeList.childElementCount) Object.keys(TYPES).forEach((key) => {
-            const chip = document.createElement("button");
-            chip.type = "button";
-            chip.className = "scene-type";
-            chip.dataset.type = key;
-            const thumb = document.createElement("span");
-            thumb.className = "scene-type-thumb";
-            const inner = document.createElement("span");
-            inner.className = "scene-box";
-            inner.innerHTML = buildInner(defaultData(key));
-            thumb.appendChild(inner);
-            const name = document.createElement("span");
-            name.className = "scene-type-name";
-            name.textContent = TYPES[key].name;
-            chip.append(thumb, name);
-            chip.addEventListener("click", () => {
+            typeList.appendChild(typeChip(key, () => {
                 const box = currentBox();
                 if (!box) { insertBox(key); return; }
                 // 이미 넣은 상자는 적어 둔 글을 그대로 두고 모양만 바꾼다
@@ -351,8 +358,7 @@
                     Object.assign(data, next);
                 }, true);
                 renderForm();
-            });
-            typeList.appendChild(chip);
+            }));
         });
         typeList.querySelectorAll(".scene-type").forEach((chip) => chip.classList.toggle("active", chip.dataset.type === type));
         const active = typeList.querySelector(".active");
@@ -374,6 +380,37 @@
         b.textContent = text;
         b.addEventListener("click", onClick);
         return b;
+    }
+
+    // 글꼴 · 크기 · 너비 · 색 칸 (본문 상자와 대사탭이 같이 쓴다)
+    function appendStyleFields(target, def, data, change, read) {
+        const font = document.createElement("select");
+        font.add(new Option("기본", def.font));
+        document.querySelectorAll("#selFontFamily option:not([disabled])").forEach((o) => { if (o.value !== def.font) font.add(new Option(o.textContent, o.value)); });
+        font.value = data.font;
+        font.addEventListener("change", () => change((d) => { d.font = font.value; }, true));
+        target.appendChild(field("글꼴", font, true));
+
+        [["size", "글자 크기", 8, 40], ["width", "너비 (%)", 30, 100]].forEach(([key, label, min, max]) => {
+            const input = document.createElement("input");
+            Object.assign(input, { type: "number", inputMode: "numeric", min, max, value: data[key] });
+            input.dataset.key = key;
+            input.addEventListener("input", () => { if (parseFloat(input.value) >= min) change((d) => { d[key] = num(input.value, def[key], min, max); }); });
+            input.addEventListener("change", () => { input.value = read()[key]; });
+            target.appendChild(field(label, input));
+        });
+
+        const colors = document.createElement("div");
+        colors.className = "scene-colors wide";
+        [["paper", "바탕색"], ["ink", "글자색"], ["line", def.lineLabel]].forEach(([key, label]) => {
+            const input = document.createElement("input");
+            input.type = "color";
+            input.value = data[key];
+            input.dataset.key = key;
+            input.addEventListener("input", () => change((d) => { d[key] = input.value; }));
+            colors.appendChild(field(label, input));
+        });
+        target.appendChild(colors);
     }
 
     function renderForm() {
@@ -421,33 +458,7 @@
             form.appendChild(row);
         });
 
-        const font = document.createElement("select");
-        font.add(new Option("기본", def.font));
-        document.querySelectorAll("#selFontFamily option:not([disabled])").forEach((o) => { if (o.value !== def.font) font.add(new Option(o.textContent, o.value)); });
-        font.value = data.font;
-        font.addEventListener("change", () => commit((d) => { d.font = font.value; }, true));
-        form.appendChild(field("글꼴", font, true));
-
-        [["size", "글자 크기", 8, 40], ["width", "너비 (%)", 30, 100]].forEach(([key, label, min, max]) => {
-            const input = document.createElement("input");
-            Object.assign(input, { type: "number", inputMode: "numeric", min, max, value: data[key] });
-            input.dataset.key = key;
-            input.addEventListener("input", () => { if (parseFloat(input.value) >= min) commit((d) => { d[key] = num(input.value, def[key], min, max); }); });
-            input.addEventListener("change", () => { input.value = readBox(currentBox())[key]; });
-            form.appendChild(field(label, input));
-        });
-
-        const colors = document.createElement("div");
-        colors.className = "scene-colors wide";
-        [["paper", "바탕색"], ["ink", "글자색"], ["line", def.lineLabel]].forEach(([key, label]) => {
-            const input = document.createElement("input");
-            input.type = "color";
-            input.value = data[key];
-            input.dataset.key = key;
-            input.addEventListener("input", () => commit((d) => { d[key] = input.value; }));
-            colors.appendChild(field(label, input));
-        });
-        form.appendChild(colors);
+        appendStyleFields(form, def, data, commit, () => readBox(currentBox()));
 
         const move = (down) => {
             const target = currentBox();
@@ -512,5 +523,105 @@
         }
     });
 
+    // ==== 대사를 상자로 (대사탭 → 표시 방식 → 상자) ====
+    // 대사 하나가 상자 하나가 된다. 이름과 글은 대사에서 오고, 나머지 칸 · 색 · 글꼴은 모양마다 한 벌씩
+    // #dlgScene에 적어 둔다: { type, styles: { alert: {…}, notes: {…} } }  (설정 · 프리셋이 이 값을 그대로 저장한다)
+    const NAME_KEY = { alert: "who", flip: "who", tape: "from", notes: "title", letter: "from", envelope: "from", report: "from", mail: "from" };
+    const store = document.getElementById("dlgScene");
+    const dlgTypes = document.getElementById("dlgSceneTypes");
+    const dlgForm = document.getElementById("dlgSceneForm");
+
+    let parsedFrom = null, parsed = null;
+    function readStore() {
+        if (parsedFrom === store.value) return parsed;
+        let value = null;
+        try { value = JSON.parse(store.value); } catch (e) { /* 아직 고른 적 없음 */ }
+        parsedFrom = store.value;
+        parsed = { type: value && TYPES[value.type] ? value.type : "alert", styles: (value && value.styles) || {} };
+        return parsed;
+    }
+    function sceneData() {
+        const { type, styles } = readStore();
+        const data = defaultData(type);
+        // 예시로 들어 있던 "너에게 · 메일 제목" 같은 글은 대사에 어울리지 않으므로 비워 둔다
+        if ("to" in data) data.to = "";
+        if (type === "mail") data.title = "";
+        return Object.assign(data, { photo: true }, styles[type]);
+    }
+    function changeScene(change) {
+        const { type, styles } = readStore();
+        const data = sceneData();
+        change(data);
+        [NAME_KEY[type], "text", "type"].forEach((key) => delete data[key]);
+        store.value = JSON.stringify({ type, styles: Object.assign({}, styles, { [type]: data }) });
+        updateCanvas();
+    }
+
+    // 둘이서만 말하고 있으면 "받는 사람"은 상대방이다
+    function partnerName(line) {
+        const ids = [...new Set(dialogueLines.map((l) => l.charId))].filter((id) => id !== line.charId);
+        const other = ids.length === 1 && characters.find((c) => c.id === ids[0]);
+        return other ? other.name : "";
+    }
+
+    window.buildDialogueScene = function (line, c, { showName, nameColor, plain, html }) {
+        const d = sceneData();
+        const nameKey = NAME_KEY[d.type];
+        d[nameKey] = showName ? c.name : "";
+        d.text = plain;
+        if (d.to === "") d.to = partnerName(line);
+        if (line.when && "when" in d) d.when = line.when;
+        const icon = d.type === "alert" && d.photo && c.avatarData
+            ? `<i style="display:block;flex:none;width:36px;height:36px;border-radius:10px;background-size:cover;background-position:center;background-image:url(${getAvatarThumb(c.avatarData)});"></i>` : "";
+        const width = num(d.width, 100, 30, 100);
+        return `<div class="dlg-scene" style="box-sizing:border-box;width:${width}%;margin:0 auto;padding:5px 0;text-indent:0;white-space:normal;">${buildInner(d, { html, nameKey, nameColor, icon, align: line.align })}</div>`;
+    };
+    // 지금 모양의 공통 시간. 시간 칸이 없는 모양이면 null
+    window.dialogueSceneTime = () => { const d = sceneData(); return "when" in d ? d.when : null; };
+
+    window.renderDialogueSceneForm = function () {
+        const data = sceneData();
+        const def = TYPES[data.type];
+        if (!dlgTypes.childElementCount) Object.keys(TYPES).forEach((key) => {
+            dlgTypes.appendChild(typeChip(key, () => {
+                store.value = JSON.stringify({ type: key, styles: readStore().styles });
+                syncDialogueModeUI();
+            }));
+        });
+        dlgTypes.querySelectorAll(".scene-type").forEach((chip) => chip.classList.toggle("active", chip.dataset.type === data.type));
+        dlgForm.textContent = "";
+        def.fields.forEach(([key, label]) => {
+            if (key === "text" || key === NAME_KEY[data.type]) return;
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = data[key] || "";
+            input.dataset.key = key;
+            input.placeholder = key === "to" ? "비우면 상대 이름" : "비우면 안 보여요";
+            input.addEventListener("input", () => changeScene((d) => { d[key] = input.value; }));
+            if (key === "when") input.addEventListener("change", renderDialogueLineList); // 대사마다 적는 시간 칸의 안내 글
+            dlgForm.appendChild(field(label, input));
+        });
+        appendStyleFields(dlgForm, def, data, changeScene, sceneData);
+        const row = document.createElement("div");
+        row.className = "scene-row wide";
+        if (data.type === "alert") {
+            const label = document.createElement("label");
+            label.className = "scene-check";
+            const check = document.createElement("input");
+            check.type = "checkbox";
+            check.checked = data.photo;
+            check.dataset.key = "photo";
+            check.addEventListener("change", () => changeScene((d) => { d.photo = check.checked; }));
+            label.append(check, "아이콘 자리에 프로필 사진");
+            row.appendChild(label);
+        }
+        row.appendChild(smallButton("처음 색 · 글꼴로", () => {
+            changeScene((d) => STYLE_KEYS.forEach((key) => { d[key] = def[key]; }));
+            renderDialogueSceneForm();
+        }));
+        dlgForm.appendChild(row);
+    };
+
     refreshSceneBoxes();
+    if (document.getElementById("dialogueMode").value === "scene") syncDialogueModeUI();
 })();
