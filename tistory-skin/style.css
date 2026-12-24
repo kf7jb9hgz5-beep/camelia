@@ -104,7 +104,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .net{position:absolute;inset:0;width:100%;height:100%}
 .net path{fill:none;stroke:var(--ink);stroke-width:1;transition:stroke-width .2s}.net path.on{stroke-width:3}.net .halo{stroke:var(--paper);stroke-width:7}
 .net circle{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}.net .dot{fill:var(--ink);stroke:none;transition:scale .35s cubic-bezier(.2,1.6,.4,1)}
-.net .node{cursor:pointer}.net .curl{fill:var(--ink);stroke:none}.net .ball{fill:var(--ink);stroke:none}.net .frill{transition:scale .6s cubic-bezier(.3,1.8,.4,1)}.net .on .frill{scale:1.22}.net .node.on .dot{scale:2}
+.net .node{cursor:pointer}.net .line{fill:none}.net .rings{transition:rotate .7s cubic-bezier(.3,1.3,.4,1)}.net .on .rings{rotate:90deg}.net .node.on .dot{scale:2}
 .net text{font:500 12px var(--sans);text-anchor:middle;fill:var(--ink)}
 .linkset a{position:absolute;z-index:1;translate:-50%;text-align:center;white-space:nowrap;line-height:1.15;text-shadow:0 0 4px var(--paper),0 0 4px var(--paper),0 0 7px var(--paper),0 0 7px var(--paper)}
 .linkset b{display:block;font-weight:500;font-size:clamp(17px,1.65vw,25px);letter-spacing:-.045em;transition:scale .25s}

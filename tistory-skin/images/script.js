@@ -277,26 +277,17 @@ if (set) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'net'); svg.setAttribute('aria-hidden', 'true'); set.prepend(svg);
   const COLS = [[], [1], [1, 1], [1, 2], [1, 2, 1], [2, 1, 2], [2, 2, 2], [2, 3, 2], [3, 2, 3], [3, 3, 3], [3, 4, 3]][links.length] || [3, 4, 3];
   const TIPS = COLS[0] === 1 ? [8] : COLS[0] === 2 ? [4, 8] : [4, 8, 6];                  // 선이 뻗어 나오는 문양의 오른쪽 끝점
-  // 점에 붙는 작은 장식: 문양과 같은 말린 선. 고리의 반지름을 100으로 본 [시작 각도, 길이, 처음 도는 각, 감기는 각, 감김 속도, 굵기, 끝점]
-  const curl = ([h, L, a, b, p, W, end], turn, m) => {
-    const N = 56, l = [], q = []; let x = 0, y = -100, t = h * Math.PI / 180; const c = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180), spin = (x, y) => [(x * m * c - y * s).toFixed(1), (x * m * s + y * c).toFixed(1)].join(' ');
-    for (let i = 0; i <= N; i++) {
-      const u = i / N, w = 1.6 + W * Math.sin(Math.PI * Math.min(1, u ** .8)) ** 1.5; l.push(spin(x - Math.sin(t) * w, y + Math.cos(t) * w)); q.push(spin(x + Math.sin(t) * w, y - Math.cos(t) * w));
-      if (i < N) { t += (a + b * u ** p) * Math.PI / 180 / N; x += Math.cos(t) * L / N; y += Math.sin(t) * L / N; }
-    }
-    const [ex, ey] = spin(x, y).split(' '); return `<path class="curl" d="M${l.join('L')}L${q.reverse().join('L')}Z"/><circle class="ball" cx="${ex}" cy="${ey}" r="${end}"/>`;
-  };
-  const HORN = [-64, 430, -20, 1330, 2.5, 6, 10], HEART = [-88, 430, 130, 980, 2.2, 6, 10], SWEEP = [-14, 480, -72, 1340, 2.6, 6, 10], BUD = [-85, 230, 120, 620, 1.6, 4, 8], DROP = [-40, 330, -30, 1000, 2.2, 5, 9];
-  const pair = (c, turn) => curl(c, turn, 1) + curl(c, turn, -1), FRILLS = [
-    pair(SWEEP, 0) + pair(HEART, 180), pair(HEART, 0) + pair(DROP, 180),
-    pair(HEART, 0) + pair(BUD, 180) + pair(BUD, 90) + pair(BUD, -90), pair(HORN, 0) + pair(BUD, 180),
-  ];
   let yaw = 0, pitch = 0, gy = 0, gp = 0, raf = 0, held = 0, t0 = 0, S = 0, cx = 0, cy = 0, r = 0, wide = true, first = [], leads = [];
+  // 점 하나는 살짝 어긋나게 겹친 고리 두 개. 겹친 방향이 번갈아 바뀐다
+  const rings = n => {
+    const k = r * (wide ? .3 : .2), q = r * .86, at = [`cx="${-k}"`, `cx="${k}"`];
+    return `<g transform="rotate(${n % 2 ? -45 : 45})"><g class="rings">${at.map(c => `<circle ${c} r="${q}"/>`).join('')}${at.map(c => `<circle class="line" ${c} r="${q}"/>`).join('')}</g></g>`;
+  };
   const lay = () => {
     const W = set.clientWidth, R = Math.round, list = links.length * 31 + 26; if (!W) return; wide = W > 760;
     set.style.minHeight = wide ? '' : 64 + W * .5 + 60 + (COLS.length - 1) * 70 + 56 + list + 'px';   // 링크가 많으면 화면이 길어진다
     const H = set.clientHeight;
-    r = wide ? Math.max(15, Math.min(26, H * (Math.max(...COLS) > 3 ? .0235 : .029))) : 14;
+    r = wide ? Math.max(18, Math.min(28, H * .032)) : 17;
     const area = wide ? { x0: W * .54, x1: W * .885, y0: H * .16, y1: H * .79 } : { x0: 56, x1: W - 56, y0: 64 + W * .5 + 60, y1: H - list - 56 };
     S = wide ? Math.min(H * .64, W * .35) : W * .5; cx = wide ? W * .245 : W / 2; cy = wide ? H * .53 : 64 + S / 2;
     const nodes = [], most = Math.max(...COLS, 1);
@@ -308,9 +299,9 @@ if (set) {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = nodes.flatMap(a => nodes.filter(b => b.c === a.c + 1).map(b => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.n}" data-b="${b.n}"/>`)).join('')
       + (wide ? first.map(a => `<g class="lead"><path class="halo"/><path data-a="${a.n}"/><circle r="9"/><circle class="dot" r="4"/></g>`).join('') : '')
-      + nodes.map(a => `<g class="node" data-n="${a.n}" transform="translate(${a.x} ${a.y})"><g class="frill"><g transform="scale(${r / 100})">${FRILLS[(a.n - 1) % 4]}</g></g><circle class="edge" r="${r}"/>${wide ? `<circle r="${r * .8}"/><circle class="dot" r="${r * .26}"/>` : `<text y="4.5">${a.n}</text>`}</g>`).join('');
+      + nodes.map(a => `<g class="node" data-n="${a.n}" transform="translate(${a.x} ${a.y})">${rings(a.n)}${wide ? `<circle class="dot" r="${r * .2}"/>` : `<text y="4.5">${a.n}</text>`}</g>`).join('');
     leads = $$('.lead', svg);
-    links.forEach((a, i) => { const p = nodes[i]; a.style.cssText = wide && p ? `left:${p.x}px;top:${p.y - r}px;padding-top:${r * 3.75}px` : ''; });
+    links.forEach((a, i) => { const p = nodes[i]; a.style.cssText = wide && p ? `left:${p.x}px;top:${p.y - r}px;padding-top:${r * 2 + 13}px` : ''; });
     set.classList.toggle('few', links.length < 6);
     bust.style.cssText = `left:${cx - S / 2}px;top:${cy - S / 2}px;width:${S}px;height:${S}px`; draw();
   };
