@@ -1,5 +1,5 @@
 /* Filigree: Tistory skin */
-:root{--big:2.1;--dot:#cbccd1;--sans:"Inter Tight","Pretendard Variable",Pretendard,sans-serif;--mono:"Cutive Mono","Pretendard Variable",Pretendard,monospace;--script:"Mea Culpa","Pretendard Variable",cursive;--pad:24px}
+:root{--big:1.9;--dot:#cbccd1;--sans:"Inter Tight","Pretendard Variable",Pretendard,sans-serif;--mono:"Cutive Mono","Pretendard Variable",Pretendard,monospace;--script:"Mea Culpa","Pretendard Variable",cursive;--pad:24px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
@@ -30,7 +30,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .pin i{width:44px;height:44px;margin:-22px;color:transparent;font-size:0}
 .pin i::before{content:"";position:absolute;inset:12px;border:1.5px solid var(--ink);border-radius:50%;background:var(--paper);transition:inset .35s cubic-bezier(.2,1.6,.4,1)}
 .pin i::after{content:"";position:absolute;inset:18px;border-radius:50%;background:var(--ink)}
-.pin b{font:400 clamp(13px,1.08vw,17px)/1 var(--sans);letter-spacing:-.015em;margin-top:-.56em;white-space:nowrap}
+.pin b{font:400 clamp(17px,1.5vw,24px)/1 var(--sans);letter-spacing:-.03em;margin-top:-.56em;white-space:nowrap}
 .pin:hover i::before,.pin:focus-visible i::before{inset:3px;background:var(--accent)}
 .pin.hot b{font-family:var(--script);letter-spacing:0;scale:var(--big)}
 .pin:focus-visible{outline:0}
@@ -221,7 +221,7 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .pins{position:absolute;left:0;top:0;z-index:2}
   .pin i{font:500 11px/44px var(--sans);text-align:center;color:var(--ink);font-style:normal;z-index:0}
   .pin i::before{inset:9px;z-index:-1}.pin i::after{display:none}
-  .legend{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:block;font-size:13px;line-height:15px;letter-spacing:-.01em}
+  .legend{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:block;font-size:15px;line-height:17px;letter-spacing:-.015em}
   .legend a{display:flex;align-items:baseline;gap:8px;padding:7px 0}
   .legend span:first-child{min-width:.8em}.legend u{flex:1;border-bottom:1px dotted;text-decoration:none}
   .editing .legend{display:none}
