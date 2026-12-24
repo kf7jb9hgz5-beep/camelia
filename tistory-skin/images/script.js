@@ -53,9 +53,9 @@ const mask = (w, h, q, draw) => {
   const px = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
   return (x, y, r) => { let sum = 0; for (const [a, b] of [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r]]) { const X = Math.round((x + a) * q), Y = Math.round((y + b) * q); if (X >= 0 && Y >= 0 && X < W && Y < H) sum += px[(Y * W + X) * 4 + 3]; } return sum / 1275; };
 };
-const stamp = (c, w, h, cell, tone) => {
+const stamp = (c, w, h, cell, tone, color = dotColor()) => {
   const dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr;
-  const k = c.getContext('2d'); k.scale(dpr, dpr); k.fillStyle = dotColor(); k.beginPath();
+  const k = c.getContext('2d'); k.scale(dpr, dpr); k.fillStyle = color; k.beginPath();
   for (let r = 0, y = 0; y < h + cell; r++, y = r * cell / 2) for (let x = r % 2 ? cell / 2 : 0; x < w + cell; x += cell) {
     const R = cell * .5 * Math.sqrt(tone(x, y)); if (R > .15) { k.moveTo(x + R, y); k.arc(x, y, R, 0, 7); }
   }
@@ -65,8 +65,11 @@ const inkFont = (size, el) => `${size}px ${getComputedStyle(el).fontFamily}`, ru
 const fontReady = el => document.fonts?.load(inkFont(40, el).split(',')[0], el.textContent).catch(() => {}) || Promise.resolve();
 // 안쪽 화면의 큰 필기체: 글자 자리는 그대로 두고 그 위에 망점을 찍는다
 const halftone = el => {
-  const css = getComputedStyle(el), size = parseFloat(css.fontSize), text = el.textContent.trim(), cell = Math.max(3.6, Math.min(8, size / 52));
-  ruler.font = inkFont(size, el); const m = ruler.measureText(text), pad = cell * 2;
+  el.style.fontSize = ''; const css = getComputedStyle(el), text = el.textContent.trim(), side = el.closest('.verso');
+  let size = parseFloat(css.fontSize), m; const measure = () => { ruler.font = inkFont(size, el); m = ruler.measureText(text); };
+  measure(); const room = side ? side.clientWidth - 34 - parseFloat(css.paddingLeft) : 0;
+  if (room > 0 && m.actualBoundingBoxRight > room) { size *= room / m.actualBoundingBoxRight; el.style.fontSize = size + 'px'; measure(); }   // 긴 이름은 왼쪽 면 안에 들어오게
+  const cell = Math.max(3.6, Math.min(8, size / 52)), pad = cell * 2;
   const l = m.actualBoundingBoxLeft + pad, t = m.actualBoundingBoxAscent + pad, w = Math.ceil(l + m.actualBoundingBoxRight + pad), h = Math.ceil(t + m.actualBoundingBoxDescent + pad);
   if (!text || !(w > 0 && h > 0)) return;
   let c = $('canvas', el); if (!c) { c = document.createElement('canvas'); el.append(c); el.classList.add('dotted'); }
@@ -74,6 +77,7 @@ const halftone = el => {
   stamp(c, w, h, cell, (x, y) => ink(x, y, cell * .16) ** .75 * .62);
   const base = (size - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
   if (el.closest('.verso') && css.position === 'absolute') el.style.bottom = Math.max(0, base + m.actualBoundingBoxDescent - size) + 16 + 'px';   // 글꼴마다 다른 아래 꼬리가 잘리지 않게
+  if (el.closest('.linkpage')) el.style.margin = `${size / 2 - base - (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2}px 0 0 ${(m.width - m.actualBoundingBoxRight + m.actualBoundingBoxLeft) / 2}px`;   // 획이 뻗은 만큼 보정해 눈으로 보는 가운데에
   c.style.cssText = `width:${w}px;height:${h}px;left:${parseFloat(css.paddingLeft) - l}px;top:${parseFloat(css.paddingTop) + base - t}px`;
 };
 
@@ -130,7 +134,7 @@ if (home) {
       g.fillText(text, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
     });
     stamp(tones[0], w, h, cell, (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); });
-    stamp(tones[1], w, h, cell, (x, y) => ink(x, y, 2.8) ** .65 * .52);
+    stamp(tones[1], w, h, cell * .78, (x, y) => ink(x, y, 2.8) ** .65 * .52);
   };
   let later = 0; print(); fontReady(word).then(print);
   addEventListener('resize', () => { clearTimeout(later); later = setTimeout(() => fontReady(word).then(print), 120); });
@@ -254,19 +258,79 @@ if (source) {
   source.remove(); cross.append(clues, board);
 }
 
-/* ── 링크 모음: 고리를 엮은 목걸이 ─────────────────
-   긴 고리 하나가 링크 하나. 사이는 작은 고리로 채워서 링크가 몇 개든 한 바퀴가 이어집니다. */
-const chain = $('.chain');
-if (chain) {
-  const links = $$('a', chain), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('aria-hidden', 'true'); chain.prepend(svg);
+/* ── 링크 모음 ─────────────────────────────
+   스킨 편집의 "링크 화면 > 모양"에 따라 다섯 가지로 놓인다: chain, sentence, sticker, strip, moon */
+const set = $('.linkset');
+if (set) {
+  const page = set.parentElement, links = $$('a', set), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('aria-hidden', 'true'); set.prepend(svg);
   links.forEach(a => {
     const raw = a.getAttribute('href').trim(), note = $('small', a);
     if (raw && !/^([a-z][a-z\d+.-]*:|[/#])/i.test(raw)) a.href = 'https://' + raw;      // https:// 를 빠뜨려도 열리게
     if (/^[/#]/.test(raw)) a.removeAttribute('target');
     if (!note.textContent.trim() && /^https?:$/.test(a.protocol)) note.textContent = a.hostname.replace(/^www\./, '');
+    a.draggable = false;
   });
-  const string = () => {
-    const w = chain.clientWidth, h = chain.clientHeight; if (!w || !h) return;
+  const fit = (b, min) => { const f = b.clientWidth / b.scrollWidth; if (f < 1) b.style.fontSize = Math.max(min, parseFloat(getComputedStyle(b).fontSize) * f) + 'px'; };
+
+  /* 크기가 다른 원들을 화면 안에 서로 밀어내며 놓는다 */
+  const pack = (w, h, top, fill, cap) => {
+    const n = links.length, H = h - top - 24, size = [1, .74, .9, .66, .97, .72, .84, .64, .92, .7], unit = Math.min(cap, H * .42, w * .4, Math.sqrt(w * H * fill / Math.PI / size.slice(0, n).reduce((a, v) => a + v * v, 0)));
+    const cols = Math.max(1, Math.round(Math.sqrt(n * w / H))), rows = Math.ceil(n / cols);
+    const c = links.map((_, i) => { const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols); return { r: unit * size[i % 10], x: w * (i % cols + .5) / inRow + (row % 2 ? 1 : -1) * w * .05, y: top + H * (row + .5) / rows + Math.sin(i * 2.4) * H * .1 }; });
+    for (let k = 0; k < 400; k++) {
+      c.forEach((p, i) => c.forEach((q, j) => { if (j <= i) return; const dx = q.x - p.x || .1, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, o = (p.r + q.r) * 1.04 - d; if (o > 0) { const f = o / d / 2; p.x -= dx * f; p.y -= dy * f; q.x += dx * f; q.y += dy * f; } }));
+      c.forEach(p => { p.x = Math.max(p.r + 10, Math.min(w - p.r - 10, p.x)); p.y = Math.max(top + p.r, Math.min(h - 16 - p.r, p.y)); });
+    }
+    return c;
+  };
+  const seat = (a, { x, y, r }) => { a.style.cssText += `left:${x}px;top:${y}px;width:${r * 2}px;height:${r * 2}px`; };
+
+  /* 2. 큰 글자 한 문단: 화면을 꽉 채우는 크기를 찾는다 */
+  const sentence = () => {
+    let lo = 18, hi = 420; const box = set.getBoundingClientRect(), probe = links.at(-1); if (!probe) return;
+    for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set.style.fontSize = m + 'px'; set.scrollHeight <= set.clientHeight + 1 && set.scrollWidth <= set.clientWidth && links.every(a => $('b', a).getBoundingClientRect().right <= box.right - 4) ? lo = m : hi = m; }
+    set.style.fontSize = lo + 'px'; const last = probe.getBoundingClientRect().bottom - box.top; set.style.lineHeight = 1.02 * Math.max(1, Math.min(1.14, set.clientHeight / last));
+  };
+
+  /* 3. 스티커: 검정, 흰색, 망점 세 가지로 찍은 도형. 끌어서 옮길 수 있다 */
+  const star = (n, inner, q = '') => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n - Math.PI / 2, r = i % 2 ? inner : 50; return `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; });
+  const SHAPES = [
+    ['M50 97C46 80 1 60 1 28 1 11 13 3 27 3 39 3 48 11 50 25 52 11 61 3 73 3 87 3 99 11 99 28 99 60 54 80 50 97Z', 43],
+    ['M' + star(18, 42).join('L') + 'Z', 50], ['M1 50a49 34 0 1 0 98 0a49 34 0 1 0 -98 0Z', 50],
+    ['M50 0C55 33 67 45 100 50 67 55 55 67 50 100 45 67 33 55 0 50 33 45 45 33 50 0Z', 50, 1.34], ['M12 99V44C12 18 28 1 50 1S88 18 88 44V99Z', 56],
+    ['M1 50a49 49 0 1 0 98 0a49 49 0 1 0 -98 0Z', 50], ['M' + star(8, 36).join('L') + 'Z', 50, 1.12], ['M2 22H98V78H2Z', 50],
+  ];
+  const sticker = (w, h) => pack(w, h, 84, .5, 150).forEach((p, i) => {
+    const a = links[i], [d, y, grow = 1] = SHAPES[i % 8], kind = ['ink', 'line', 'dots'][[0, 1, 0, 2, 1, 0, 1, 2, 0, 1][i % 10]];
+    p.r *= grow; seat(a, p); a.className = kind; a.style.setProperty('--y', y + '%'); a.style.setProperty('--turn', [-9, 7, -5, 10, 4, -12, 8, -6, 5, -8][i % 10] + 'deg');
+    a.insertAdjacentHTML('afterbegin', `<svg viewBox="-2 -2 104 104" aria-hidden="true"><defs><pattern id="d${i}" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="1.7" cy="1.7" r="1.02"/></pattern></defs><path d="${d}"${kind === 'dots' ? ` style="fill:url(#d${i})"` : ''}/></svg>`);
+    $('b', a).style.fontSize = Math.max(12, Math.min(24, p.r / grow * .19)) + 'px'; fit($('b', a), 10);
+  });
+  let grab = null, front = 1;
+  set.addEventListener('pointerdown', e => { const a = e.target.closest('a'); if (page.dataset.look !== 'sticker' || !a || e.button) return; grab = { a, x: e.clientX, y: e.clientY, l: parseFloat(a.style.left), t: parseFloat(a.style.top), far: false }; a.style.zIndex = ++front; });
+  addEventListener('pointermove', e => { if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (Math.hypot(dx, dy) > 5) grab.far = true; if (grab.far) { grab.a.style.left = grab.l + dx + 'px'; grab.a.style.top = grab.t + dy + 'px'; } });
+  let moved = false; ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { moved = !!grab?.far; grab = null; }));
+  set.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false; } });   // 끌어 옮긴 뒤에는 링크가 열리지 않게
+
+  /* 4. 계단 세로 띠 */
+  const strip = (w, h) => {
+    const n = links.length, H = set.clientHeight, one = set.clientWidth / n;
+    links.forEach((a, i) => {
+      const b = $('b', a); b.style.fontSize = Math.min(one * .6, 118) + 'px'; const len = b.offsetHeight, room = H - 36; if (len > room * .8) b.style.fontSize = parseFloat(b.style.fontSize) * room * .8 / len + 'px';
+      b.style.top = 18 + (n > 1 ? i / (n - 1) : 0) * Math.max(0, room - b.offsetHeight) + 'px'; a.classList.toggle('low', i < n / 2);
+    });
+  };
+
+  /* 5. 하프톤 달: 빛이 드는 방향이 저마다 다른 구 */
+  const moon = (w, h) => pack(w, h, 84, .62, 205).forEach((p, i) => {
+    const a = links[i], c = document.createElement('canvas'), D = Math.ceil(p.r * 2), t = i * 2.4 + .6, lx = Math.cos(t) * .42, ly = Math.sin(t) * .42, cell = Math.max(4.2, Math.min(8, p.r / 21));
+    seat(a, p); a.prepend(c);
+    stamp(c, D, D, cell, (x, y) => { const u = x / p.r - 1, v = y / p.r - 1, d = Math.hypot(u, v); return d > .985 ? 0 : .02 + .8 * soft((Math.hypot(u - lx, v - ly) - .62) * 1.25); }, getComputedStyle(set).color);
+    $('b', a).style.fontSize = Math.max(12, Math.min(30, p.r * .17)) + 'px'; a.style.setProperty('--dx', lx * 62 + '%'); a.style.setProperty('--dy', ly * 62 + '%'); fit($('b', a), 10);
+  });
+
+  /* 1. 체인 목걸이: 긴 고리 하나가 링크 하나. 사이는 작은 고리로 채워 몇 개든 한 바퀴가 이어진다 */
+  const chain = (w, h) => {
     const wide = w > 760, tall = wide ? 66 : 48, small = wide ? 26 : 19, wire = wide ? 7 : 5.5, over = wide ? 18 : 14, n = links.length;
     const top = 88 + tall / 2, end = h - (wide ? 34 : 22) - tall / 2, cx = w / 2, cy = (top + end) / 2, ry = Math.max(120, (end - top) / 2), rx = Math.min(w / 2 - (wide ? 90 : 36), ry * 1.75);
     // 길이를 잰 둥근 길. 위 가운데에서 시작해 시계 방향으로 돈다
@@ -295,9 +359,15 @@ if (chain) {
       a.style.cssText = `left:${x}px;top:${y}px;width:${len - wire - 2}px;height:${high - wire - 2}px;rotate:${r}deg`;
       const b = $('b', a); b.style.fontSize = ''; const f = b.clientWidth / b.scrollWidth; if (f < 1) b.style.fontSize = Math.max(11, parseFloat(getComputedStyle(b).fontSize) * f) + 'px';
     });
-    chain.classList.add('strung');
   };
-  string(); ['resize', 'hashchange'].forEach(e => addEventListener(e, string)); document.fonts?.ready.then(string);
+
+  const LOOKS = { chain, sentence, sticker, strip, moon };
+  const lay = () => {
+    links.forEach(a => { a.removeAttribute('style'); a.removeAttribute('class'); $$('svg, canvas', a).forEach(e => e.remove()); [...a.children].forEach(e => e.removeAttribute('style')); });
+    svg.innerHTML = ''; set.removeAttribute('style'); LOOKS[page.dataset.look] || (page.dataset.look = 'chain');
+    const w = set.clientWidth, h = set.clientHeight; if (w && h && (links.length || page.dataset.look === 'chain')) LOOKS[page.dataset.look](w, h);
+  };
+  lay(); addEventListener('resize', lay); document.fonts?.ready.then(lay);
 }
 
 /* ── 필기체로 쓸 수 없는 글자(한글 등)는 큰 글씨에서 뺀다 ── */

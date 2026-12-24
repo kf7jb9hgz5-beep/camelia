@@ -47,7 +47,7 @@
       <description><![CDATA[큰 필기체 글씨에 쓰입니다.]]></description>
       <type>SELECT</type>
       <option><![CDATA[[{"name":"mea-culpa","label":"1. Mea Culpa (장식 많은 정통 캘리그래피)","value":"Mea Culpa"},{"name":"ballet","label":"2. Ballet (소용돌이가 큰 발레 필기체)","value":"Ballet"},{"name":"pinyon-script","label":"3. Pinyon Script (청첩장 같은 동판 필기체)","value":"Pinyon Script"},{"name":"windsong","label":"4. WindSong (옆으로 길게 눕는 손글씨)","value":"WindSong"},{"name":"herr-von-muellerhoff","label":"5. Herr Von Muellerhoff (빠르게 쓴 서명)","value":"Herr Von Muellerhoff"},{"name":"send-flowers","label":"6. Send Flowers (굵기가 일정한 둥근 선)","value":"Send Flowers"},{"name":"unifrakturcook","label":"7. UnifrakturCook (블랙레터)","value":"UnifrakturCook"},{"name":"kolker-brush","label":"8. Kolker Brush (거친 붓)","value":"Kolker Brush"}]]]></option>
-      <default><![CDATA[Mea Culpa]]></default>
+      <default><![CDATA[Ballet]]></default>
     </variable>
     <variable>
       <name>accent</name>
@@ -148,6 +148,16 @@
       <type>STRING</type>
       <option />
       <default><![CDATA[]]></default>
+    </variable>
+  </variablegroup>
+  <variablegroup name="링크 화면">
+    <variable>
+      <name>link-look</name>
+      <label><![CDATA[모양]]></label>
+      <description><![CDATA[Link 버튼을 눌렀을 때 나오는 화면]]></description>
+      <type>SELECT</type>
+      <option><![CDATA[[{"name":"chain","label":"1. 체인 목걸이","value":"chain"},{"name":"sentence","label":"2. 큰 글자 한 문단","value":"sentence"},{"name":"sticker","label":"3. 끌어 옮기는 스티커","value":"sticker"},{"name":"strip","label":"4. 계단 세로 띠","value":"strip"},{"name":"moon","label":"5. 하프톤 달","value":"moon"}]]]></option>
+      <default><![CDATA[chain]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="링크 모음 1">
