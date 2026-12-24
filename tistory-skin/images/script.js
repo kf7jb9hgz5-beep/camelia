@@ -113,7 +113,7 @@ const backdrop = (root, word) => {
     const mid = !many ? h * .5 : wide ? Math.max(h * .5, h * .95 - b.low(tilt * Math.PI / 180)) : h * .57;   // 두 줄 이름의 높이: PC는 바닥에서 5% 띄우고, 휴대폰은 .57 지점
     const ink = mask(w, h, .5, g => { g.translate(w / 2, mid); g.rotate(tilt * Math.PI / 180); b.draw(g, -b.w / 2, -b.h / 2); });
     stamp(tones[0], w, h, cell, (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); });
-    const dot = wide ? 15 : 9.5;   // 필기체 망점의 굵기: 클수록 글자가 흐려진다
+    const dot = wide ? 11.5 : 7.5;   // 필기체 망점의 굵기: 클수록 글자가 흐려진다
     stamp(tones[1], w, h, dot, (x, y) => ink(x, y, dot * .42) ** .8 * .5);
   };
   let later = 0; print(); fontReady(word).then(print);
