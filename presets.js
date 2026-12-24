@@ -157,6 +157,10 @@ function applyPresetSnapshot(data) {
         if (radio) radio.checked = true;
     }
 
+    // 목록에서 뺀 서체(맑은고딕)로 저장된 프리셋은 프리텐다드로 연다. 그대로 넣으면 서체 칸이 비어 버린다.
+    ["fontSelect", "headingTitleFont", "headingSubtitleFont"].forEach((key) => {
+        if (/맑은 고딕|Malgun/.test(data[key] || "")) data[key] = "'Pretendard', sans-serif";
+    });
     els.fontSelect.value = data.fontSelect ?? els.fontSelect.value;
     if (data.dialogueMode) {
         const modeHidden = document.getElementById("dialogueMode");
