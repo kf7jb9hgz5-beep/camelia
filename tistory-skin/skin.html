@@ -99,14 +99,16 @@
     </nav>
   </section>
 
-  <!-- ARCHIVE : "Archive" 카테고리에 쓴 글의 문단 하나가 문장 하나로 들어온다 -->
-  <section class="panel archive" id="archive" data-from="/category/Archive">
+  <!-- ARCHIVE : "Archive" 카테고리에 쓴 글의 문단 하나가 문장 하나로 들어온다.
+       노래는 그 글에 붙여넣은 유튜브 링크, 또는 아래 data-song 에 적은 유튜브 주소 -->
+  <section class="panel archive" id="archive" data-from="/category/Archive" data-song="">
     <p class="ghost" aria-hidden="true"></p>
     <a class="owner" href="#menu">[##_title_##]</a>
-    <a class="disc" href="#menu" aria-label="메뉴로"><canvas></canvas><svg aria-hidden="true"></svg></a>
+    <a class="disc" href="#menu" aria-label="메뉴로"><span class="platter"><canvas></canvas><svg aria-hidden="true"></svg></span></a>
     <div class="jacket">
-      <p class="rpm" aria-hidden="true">33⅓ rpm</p>
+      <p class="rpm"><span aria-hidden="true">33⅓ rpm</span> <button type="button" hidden>play</button></p>
       <h2>Archive</h2>
+      <div class="tv" hidden></div>
       <div class="tracks"><p>불러오는 중</p></div>
       <div class="foot"><span class="side"></span><svg aria-hidden="true"></svg><span class="flip"></span></div>
     </div>
