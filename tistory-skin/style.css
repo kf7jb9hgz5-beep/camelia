@@ -111,6 +111,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .few b{font-size:clamp(14px,1.3vw,20px)}
 .linkset small{display:block;width:max-content;margin:auto;font:10.5px/1.6 var(--mono);opacity:.65}
 .linkset a small{transition:opacity .2s}.linkset a.on small{opacity:0}.linkset a.on b{translate:0 .35em;font-family:var(--script);letter-spacing:0;scale:var(--big)}
+.linkset a.plain.on b{translate:0 .15em;font-family:inherit;scale:1.35}
 .linkset a:focus-visible{outline:0}
 
 .search{text-align:center;align-content:center;font-size:16px}

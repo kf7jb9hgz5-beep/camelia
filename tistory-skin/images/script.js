@@ -304,51 +304,79 @@ if (set) {
     if (raw && !/^([a-z][a-z\d+.-]*:|[/#])/i.test(raw)) a.href = 'https://' + raw;      // https:// 를 빠뜨려도 열리게
     if (/^[/#]/.test(raw)) a.removeAttribute('target');
     if (!note.textContent.trim() && /^https?:$/.test(a.protocol)) note.textContent = a.hostname.replace(/^www\./, '');
-    a.dataset.n = i + 1;
+    a.dataset.n = i + 1; a.classList.toggle('plain', !/\p{L}/u.test($('b', a).textContent));      // 필기체는 숫자가 아주 작아서, 숫자뿐인 이름은 바꾸지 않는다
   });
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'net'); svg.setAttribute('aria-hidden', 'true'); set.prepend(svg);
-  const COLS = [[], [1], [1, 1], [1, 2], [1, 2, 1], [2, 1, 2], [2, 2, 2], [2, 3, 2], [3, 2, 3], [3, 3, 3], [3, 4, 3]][links.length] || (n => {      // 열 개가 넘으면 가운데 줄을 늘린다
-    const mid = n < 12 ? 1 : n < 15 ? 2 : 3, rest = n - 6; return [3, ...Array.from({ length: mid }, (_, i) => Math.floor((rest + i) / mid)), 3];
-  })(links.length);
-  const TIPS = COLS[0] === 1 ? [8] : COLS[0] === 2 ? [4, 8] : [4, 8, 6];                  // 선이 뻗어 나오는 문양의 오른쪽 끝점
-  let yaw = 0, pitch = 0, gy = 0, gp = 0, raf = 0, held = 0, t0 = 0, S = 0, cx = 0, cy = 0, r = 0, wide = true, first = [], leads = [];
+  let TIPS = [];                  // 선이 뻗어 나오는 문양의 오른쪽 끝점
+  let yaw = 0, pitch = 0, gy = 0, gp = 0, raf = 0, held = 0, t0 = 0, S = 0, cx = 0, cy = 0, wide = true, first = [], leads = [];
   // 점 하나는 동그라미 안의 동그라미
-  const rings = () => `<circle r="${r}"/><circle class="inner" r="${r * (wide ? .64 : .76)}"/>`;
+  const rings = r => `<circle r="${r}"/><circle class="inner" r="${r * (wide ? .64 : .76)}"/>`;
   // 이름이 놓인 자리에서는 선을 끊는다
   let spots = [], gaps = [];
   const gap = (i, on) => {
     const p = spots[i], g = gaps[i]; if (!g) return; if (!wide || !p) { g.setAttribute('d', ''); return; }
-    const b = $('b', links[i]), t = $('small', links[i]), k = swash(b), half = Math.max(b.offsetWidth / 2, t.offsetWidth / 2 * !!t.textContent.trim()) + 7;
+    const b = $('b', links[i]), t = $('small', links[i]), k = swash(b), half = Math.max(b.offsetWidth / 2, t.offsetWidth / 2 * !!t.textContent.trim()) + 7, r = p.r;
     const l = on ? Math.max(half, k.w * k.big / 2 + k.l + 6) : half, q = on ? Math.max(half, k.r - k.w * k.big / 2 + 6) : half, y = p.y + r;
     // 동그라미 밑에서 좁게 시작해 글자 폭으로 벌어진다
     g.setAttribute('d', `M${p.x - r * .7} ${y - r * .3}H${p.x + r * .7}L${p.x + q} ${y + 9}V${y + 17 + b.offsetHeight + t.offsetHeight + (on ? 4 : 0)}H${p.x - l}V${y + 9}Z`);
   };
+  // 별자리처럼 흩어놓는다. 여러 벌을 만들어 겹치지 않으면서 줄이 맞지 않는 것을 고른다 (링크 수와 화면이 같으면 늘 같은 모양)
+  const SIZE = [1.3, .74, 1, .84, 1.16, .68, .94, 1.24, .78, 1.06];
+  const near = (a, b) => { const up = a.y < b.y ? a : b; return [(a.w + b.w) / 2 + (wide ? 22 : 16) - Math.abs(a.x - b.x), a.r + b.r + up.h + 16 - Math.abs(a.y - b.y)]; };
+  const scatter = (box, base) => {
+    const N = links.length, W = box.x1 - box.x0, H = box.y1 - box.y0; let best, top = -1e9;
+    for (let seed = 1; seed <= 90; seed++) {
+      let q = seed * 7919 + N * 104729; const rnd = () => { q = (q * 48271) % 2147483647; return q / 2147483647; };
+      const pts = links.map((a, i) => {
+        const r = base * SIZE[(i + seed) % SIZE.length], note = $('small', a), w = wide ? Math.max(r * 2, $('b', a).offsetWidth, note.textContent.trim() ? note.offsetWidth : 0) : r * 2;
+        return { x: box.x0 + rnd() * W, y: box.y0 + rnd() * H, r, w, h: wide ? 13 + a.offsetHeight - (parseFloat(a.style.paddingTop) || 0) : 0 };
+      });
+      const hold = p => { const m = wide ? Math.max(0, p.w / 2 - 70) : 0; p.x = Math.max(box.x0 + m, Math.min(box.x1 - m, p.x)); p.y = Math.max(box.y0, Math.min(box.y1, p.y)); };
+      let bad = 0;
+      for (let k = 0; k < 70; k++) {
+        bad = 0;
+        pts.forEach((a, i) => { for (let j = 0; j < i; j++) {
+          const b = pts[j], [dx, dy] = near(a, b); if (dx <= 0 || dy <= 0) continue; bad += Math.min(dx, dy);
+          if (dx < dy) { const t = (a.x < b.x ? -1 : 1) * dx * .52; a.x += t; b.x -= t; } else { const t = (a.y < b.y ? -1 : 1) * dy * .52; a.y += t; b.y -= t; }
+        } });
+        pts.forEach(hold); if (bad < 1) break;
+      }
+      let mark = -bad * 20;
+      pts.forEach((a, i) => { for (let j = 0; j < i; j++) { const b = pts[j]; mark -= Math.max(0, 1 - Math.abs(a.x - b.x) / (W * .07)) + Math.max(0, 1 - Math.abs(a.y - b.y) / (H * .07)); } });   // 가로세로로 줄이 맞으면 감점
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y), span = N > 1 ? (Math.max(...xs) - Math.min(...xs)) / W + (Math.max(...ys) - Math.min(...ys)) / H : 0;
+      mark += Math.min(span, 1.8) * 4; if (mark > top) { top = mark; best = pts; }
+    }
+    if (!wide) best.sort((a, b) => a.y - b.y);
+    return best.map((p, i) => ({ ...p, n: i + 1, x: Math.round(p.x), y: Math.round(p.y) }));
+  };
   const lay = () => {
-    const W = set.clientWidth, R = Math.round, list = links.length * 31 + 26; if (!W) return; wide = W > 760;
-    set.style.minHeight = wide ? '' : 64 + W * .5 + 60 + (COLS.length - 1) * 70 + 56 + list + 'px';   // 링크가 많으면 화면이 길어진다
+    const W = set.clientWidth, R = Math.round, list = links.length * 31 + 26; if (!W) return; wide = W > 760; set.classList.toggle('few', links.length < 6);
+    set.style.minHeight = wide ? '' : 64 + W * .5 + 52 + 90 + links.length * 20 + 56 + list + 'px';   // 링크가 많으면 화면이 길어진다
     const H = set.clientHeight;
-    r = wide ? Math.max(18, Math.min(28, H * .032)) : 17;
-    const area = wide ? { x0: W * .54, x1: W * .885, y0: H * .16, y1: H * .79 } : { x0: 56, x1: W - 56, y0: 64 + W * .5 + 60, y1: H - list - 56 };
+    const area = wide ? { x0: W * .51, x1: W * .9, y0: H * .13, y1: H * .81 } : { x0: 44, x1: W - 44, y0: 64 + W * .5 + 52, y1: H - list - 56 };
     S = wide ? Math.min(H * .64, W * .35) : W * .5; cx = wide ? W * .245 : W / 2; cy = wide ? H * .53 : 64 + S / 2;
-    const nodes = [], most = Math.max(...COLS, 1);
-    COLS.forEach((c, i) => { for (let j = 0; j < c; j++) {
-      const u = COLS.length > 1 ? i / (COLS.length - 1) : .5, v = most > 1 ? (j + (most - c) / 2) / (most - 1) : .5;
-      nodes.push({ n: nodes.length + 1, c: i, x: R(area.x0 + (area.x1 - area.x0) * (wide ? u : v)), y: R(area.y0 + (area.y1 - area.y0) * (wide ? v : u)) });
-    } });
-    first = nodes.filter(a => a.c === 0);
+    const nodes = links.length ? scatter(area, wide ? Math.max(17, Math.min(28, H * .031)) : 18) : [];
+    // 셋 사이에 더 가까운 점이 없을 때만 둘을 잇는다
+    const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), edges = nodes.flatMap((a, i) => nodes.slice(i + 1).filter(b => !nodes.some(c => c !== a && c !== b && Math.max(far(a, c), far(b, c)) < far(a, b))).map(b => [a, b]));
+    // 문양에서 나온 선은 왼쪽이 비어 있는 점으로만 간다
+    first = [];
+    [...nodes].sort((a, b) => a.x - b.x).forEach(a => {
+      if (first.length < Math.min(3, Math.ceil(nodes.length / 2)) && !first.some(b => Math.abs(a.y - b.y) < 60) && !nodes.some(b => b.x < a.x && a.y > b.y - b.r - 12 && a.y < b.y + b.r + b.h + 8)) first.push(a);
+    });
+    first.sort((a, b) => a.y - b.y); TIPS = [[], [8], [4, 6], [4, 8, 6]][first.length];
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = `<mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${links.map(() => '<path class="gap" style="fill:#000;stroke:none"/>').join('')}</mask><g mask="url(#gaps)">` + nodes.flatMap(a => nodes.filter(b => b.c === a.c + 1).map(b => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.n}" data-b="${b.n}"/>`)).join('') + '</g>'
+    svg.innerHTML = `<mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${links.map(() => '<path class="gap" style="fill:#000;stroke:none"/>').join('')}</mask><g mask="url(#gaps)">` + edges.map(([a, b]) => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.n}" data-b="${b.n}"/>`).join('') + '</g>'
       + (wide ? first.map(a => `<g class="lead"><path class="halo"/><path data-a="${a.n}"/><circle r="9"/><circle class="dot" r="4"/></g>`).join('') : '')
-      + nodes.map(a => `<g class="node" data-n="${a.n}" transform="translate(${a.x} ${a.y})">${rings()}${wide ? `<circle class="dot" r="${r * .2}"/>` : `<text y="4.5">${a.n}</text>`}</g>`).join('');
+      + nodes.map(a => `<g class="node" data-n="${a.n}" transform="translate(${a.x} ${a.y})">${rings(a.r)}${wide ? `<circle class="dot" r="${a.r * .2}"/>` : `<text y="4.5">${a.n}</text>`}</g>`).join('');
     leads = $$('.lead', svg);
-    links.forEach((a, i) => { const p = nodes[i]; a.style.cssText = wide && p ? `left:${p.x}px;top:${p.y - r}px;padding-top:${r * 2 + 13}px` : ''; });
-    set.classList.toggle('few', links.length < 6); spots = nodes; gaps = $$('.gap', svg); links.forEach((a, i) => gap(i, false));
+    links.forEach((a, i) => { const p = nodes[i]; a.style.cssText = wide && p ? `left:${p.x}px;top:${p.y - p.r}px;padding-top:${p.r * 2 + 13}px` : ''; });
+    spots = nodes; gaps = $$('.gap', svg); links.forEach((a, i) => gap(i, false));
     bust.style.cssText = `left:${cx - S / 2}px;top:${cy - S / 2}px;width:${S}px;height:${S}px`; draw();
   };
   const draw = () => {
     ornament(bustArt, { yaw, pitch });
     leads.forEach((g, i) => {
-      const e = project(PATHS[TIPS[i]].pts.at(-1), yaw, pitch), x = cx + e[0] * S / 1240, y = cy + e[1] * S / 1240, a = first[i], end = a.x - r, k = Math.min(end - 12, x + Math.abs(a.y - y) + 26), k0 = Math.max(x, k - Math.abs(a.y - y));
+      const e = project(PATHS[TIPS[i]].pts.at(-1), yaw, pitch), x = cx + e[0] * S / 1240, y = cy + e[1] * S / 1240, a = first[i], end = a.x - a.r, k = Math.min(end - 12, x + Math.abs(a.y - y) + 26), k0 = Math.max(x, k - Math.abs(a.y - y));
       const d = `M${x.toFixed(1)} ${y.toFixed(1)}H${k0.toFixed(1)}L${k.toFixed(1)} ${a.y}H${end}`; [g.children[0], g.children[1]].forEach(p => p.setAttribute('d', d));
       [g.children[2], g.children[3]].forEach(c => { c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); });
     });
