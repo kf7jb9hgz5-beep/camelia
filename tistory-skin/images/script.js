@@ -518,9 +518,18 @@ if (list) {
   }
   // 사진은 자르지 않고 원본 비율대로 건다
   const ratio = (img, box) => { const set = () => img.naturalWidth && box.style.setProperty('--r', (img.naturalWidth / img.naturalHeight).toFixed(4)); if (img.complete) set(); img.addEventListener('load', set); };
-  const rows = $('.rows', list), items = $$('.row', rows), plate = $('.plate', list), big = $('.plate img', list); ratio(big, plate);
+  const rows = $('.rows', list), items = $$('.row', rows), plate = $('.plate', list);
   const face = $('.profile .plate > *');   // 사진이 없는 글에는 프로필 그림을 대신 건다 (사진 목록에서만 보인다)
-  const show = r => { const im = $('img:not(.stand)', r); if (im) { big.src = im.src; plate.hidden = false; } plate.classList.toggle('none', !im); };
+  // 미리보기는 다 불러온 사진만 건다. 사진과 틀의 비율이 한 번에 바뀌고, 그사이 다른 줄로 옮겨 갔으면 걸지 않는다
+  const shots = new Map(), shot = src => {
+    if (!shots.has(src)) { const m = new Image(); m.alt = ''; m.src = src; shots.set(src, m.decode().then(() => m, () => null)); }
+    return shots.get(src);
+  };
+  let now = 0;
+  const show = r => {
+    const im = $('img:not(.stand)', r), turn = ++now; plate.classList.add('none'); if (!im) return;
+    shot(im.src).then(m => { if (!m || turn !== now) return; plate.style.setProperty('--r', (m.naturalWidth / m.naturalHeight).toFixed(4)); $('img', plate).replaceWith(m); plate.hidden = false; plate.classList.remove('none'); });
+  };
   items.forEach((r, i) => {
     r.dataset.no = i + 1;
     if (!$('img', r)) { const c = face?.cloneNode(true), im = $('.im', r); if (c && im) { c.classList.add('stand'); im.append(c); } else r.classList.add('bare'); }
@@ -528,12 +537,15 @@ if (list) {
     r.addEventListener('pointerenter', () => show(r)); r.addEventListener('focus', () => show(r));
   });
   const first = items.find(r => $('img:not(.stand)', r)); if (first) show(first);
+  // 커서를 대기 전에 나머지 사진도 하나씩 불러둔다
+  const stock = async () => { for (const r of items) { if (list.dataset.view === 'photo') return; const im = $('img:not(.stand)', r); if (im) await shot(im.src); } };
   const view = v => {
     list.dataset.view = v; body.classList.toggle('strip', v === 'photo');
     $$('.paging a[href]').forEach(a => { a.hash = v === 'photo' ? 'photo' : ''; });
   };
   const pick = () => view(location.hash === '#photo' || list.dataset.style === 'photo' && location.hash !== '#index' ? 'photo' : 'index');
   pick(); addEventListener('hashchange', pick);
+  if (matchMedia('(hover:hover)').matches) { if (document.readyState === 'complete') stock(); else addEventListener('load', stock); }
   // 사진: 세로 휠로 옆으로 넘긴다
   rows.addEventListener('wheel', e => {
     if (list.dataset.view !== 'photo' || innerWidth <= 760 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
