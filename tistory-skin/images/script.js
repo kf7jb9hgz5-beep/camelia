@@ -385,7 +385,6 @@ if (source) {
   };
   const by = v => done.filter(w => w.v === v).sort((a, b) => a.no - b.no);
   col('Down', by(true)); col('Across', by(false)); col('Etc.', words.filter(w => !done.includes(w)));
-  const all = $('.link_tit', source); if (all) { all.className = 'all'; cross.append(all); }
   source.remove(); cross.append(clues, board);
 }
 

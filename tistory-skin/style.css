@@ -83,11 +83,10 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .clues h2{font:inherit;font-weight:500;margin-bottom:8px}
 .clues a{display:block;padding:4px 0}.clues small{font:12px/1 var(--mono)}
 .clues a.on{background:linear-gradient(90deg,var(--accent),#0000)}
-.all .c_cnt{margin-left:.5em}.board[hidden]{display:none}
-.all{position:absolute;left:var(--pad);bottom:16px;padding:8px 0;z-index:2}.all:hover{background:var(--accent)}
+.board[hidden]{display:none}
 @media(min-width:761px){
 .cross{display:flex;flex-direction:column;padding:82px var(--pad) 16px}.cross .clues{position:relative;left:auto;top:auto;flex:none;align-content:flex-start;order:1}
-.cross .all{position:relative;left:auto;bottom:auto;order:2;margin-top:auto;align-self:flex-start;translate:0 0}.cross .clues{padding-bottom:22px}
+.cross .clues{padding-bottom:22px}
 }
 .board{--u:min(68px,calc(58vw/var(--c)),calc((100svh - 170px)/var(--r)));position:absolute;left:64%;top:calc(50% + 28px);translate:-50% -50%;display:grid;grid-template-columns:repeat(var(--c),var(--u));grid-template-rows:repeat(var(--r),var(--u))}
 .board svg{position:absolute;left:50%;top:50%;width:max(calc(var(--c)*var(--u)*.94),calc(var(--r)*var(--u)*.86));height:max(calc(var(--r)*var(--u)*1.06),calc(var(--c)*var(--u)*.9));max-height:calc(100svh - 110px);translate:-50% -50%;fill:var(--ink)}
@@ -275,17 +274,17 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .linkset a{position:relative;translate:none;display:flex;align-items:baseline;gap:8px;padding:7px 0;line-height:17px;letter-spacing:-.02em;text-align:left}
   .linkset a::before{content:attr(data-n);min-width:.8em;font-size:13px}.linkset b,.few b{order:2;margin:0;font-size:13px;letter-spacing:-.01em}
   .linkset small{order:1;flex:1;width:auto;margin:0;height:0;overflow:hidden;border-bottom:1px dotted;opacity:1}.linkset a.on b{scale:1;translate:none;font-family:inherit}.linkset a.on small{opacity:1}
-  .cross{padding:92px var(--pad) 40px}
+  .cross{padding:84px var(--pad) 14px}
   .archive{--r:42vw;--x:50vw;--y:calc(66px + 42vw)}
   .jacket{position:relative;right:auto;top:auto;width:auto;height:auto;margin:calc(66px + 59.6vw) 16px 44px;padding:14px 16px;box-shadow:0 -8px 30px #0000000d}
   .jacket h2{font-size:21vw;margin:6px 0 14px}
   .tracks{display:block;font-size:15px}.tracks button{height:42px;line-height:42px}.tracks>p{padding-bottom:30px}
   .foot{margin-top:16px}
   .band{padding:12px 16px 14px}.band p{font-size:16px}
-  .board{--u:min(40px,calc((100vw - 36px)/var(--c)));position:relative;left:auto;top:auto;translate:none;width:max-content;margin:26px auto 60px}
+  .board{--u:min(40px,calc((100vw - 36px)/var(--c)));position:relative;left:auto;top:auto;translate:none;width:max-content;margin:22px auto 34px}
   .board svg{max-height:none;width:calc(var(--c)*var(--u)*.96)}
   .clues{position:static;width:auto;gap:22px}.clues a{padding:7px 0}
-  .cross{display:flex;flex-direction:column}.board{order:1}.clues{order:2}.all{position:static;order:3;margin-top:34px}
+  .cross{display:flex;flex-direction:column}.board{order:1}.clues{order:2}
   .links{flex-wrap:wrap;gap:0 20px}
   main::before{display:none}
   .top{position:sticky;top:0;z-index:6;height:76px;background:linear-gradient(var(--paper) 70%,#0000)}
