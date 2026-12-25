@@ -41,6 +41,7 @@
       <s_if_var_b5-label><a class="pin" href="[##_var_b5-link_##]" data-pos="[##_var_b5-pos_##]"><i>5</i><b>[##_var_b5-label_##]</b></a></s_if_var_b5-label>
       <s_if_var_b6-label><a class="pin" href="[##_var_b6-link_##]" data-pos="[##_var_b6-pos_##]"><i>6</i><b>[##_var_b6-label_##]</b></a></s_if_var_b6-label>
       <s_if_var_b7-label><a class="pin" href="[##_var_b7-link_##]" data-pos="[##_var_b7-pos_##]"><i>7</i><b>[##_var_b7-label_##]</b></a></s_if_var_b7-label>
+      <a class="pin" href="#archive" data-pos="38.8,80.2,-30,80.2"><i>8</i><b>Archive</b></a>
   </nav>
   <nav class="legend" aria-label="메뉴 목록">
       <s_if_var_b1-label><a href="[##_var_b1-link_##]"><span>1</span><u></u><span>[##_var_b1-label_##]</span></a></s_if_var_b1-label>
@@ -50,6 +51,7 @@
       <s_if_var_b5-label><a href="[##_var_b5-link_##]"><span>5</span><u></u><span>[##_var_b5-label_##]</span></a></s_if_var_b5-label>
       <s_if_var_b6-label><a href="[##_var_b6-link_##]"><span>6</span><u></u><span>[##_var_b6-label_##]</span></a></s_if_var_b6-label>
       <s_if_var_b7-label><a href="[##_var_b7-link_##]"><span>7</span><u></u><span>[##_var_b7-label_##]</span></a></s_if_var_b7-label>
+      <a href="#archive"><span>8</span><u></u><span>Archive</span></a>
   </nav>
 
   <!-- PROFILE -->
@@ -95,6 +97,22 @@
       <s_if_var_l9-label><a href="[##_var_l9-url_##]" target="_blank" rel="noopener"><b>[##_var_l9-label_##]</b><small>[##_var_l9-note_##]</small></a></s_if_var_l9-label>
       <s_if_var_l10-label><a href="[##_var_l10-url_##]" target="_blank" rel="noopener"><b>[##_var_l10-label_##]</b><small>[##_var_l10-note_##]</small></a></s_if_var_l10-label>
     </nav>
+  </section>
+
+  <!-- ARCHIVE : "Archive" 카테고리에 쓴 글의 문단 하나가 문장 하나로 들어온다 -->
+  <section class="panel archive" id="archive" data-from="/category/Archive">
+    <p class="ghost" aria-hidden="true"></p>
+    <a class="owner" href="#menu">[##_title_##]</a>
+    <a class="disc" href="#menu" aria-label="메뉴로"><canvas></canvas><svg aria-hidden="true"></svg></a>
+    <div class="jacket">
+      <p class="rpm" aria-hidden="true">33⅓ rpm</p>
+      <h2>Archive</h2>
+      <div class="tracks"><p>불러오는 중</p></div>
+      <div class="foot"><span class="side"></span><svg aria-hidden="true"></svg><span class="flip"></span></div>
+    </div>
+    <div class="band" hidden></div>
+    <!-- 글 대신 여기에 직접 적어도 된다: <p>문장 - 출처</p> -->
+    <div class="said" hidden></div>
   </section>
 
   <!-- SEARCH -->

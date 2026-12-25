@@ -23,11 +23,13 @@ const body = `<p data-ke-size="size16">커피를 한 잔 내리고 식을 때까
 <h3 data-ke-size="size23">인쇄</h3>
 <p data-ke-size="size16">한 가지 먹으로만 찍었다. 종이의 흰색이 두 번째 잉크 역할을 한다. 그 위에 아주 옅은 연보라를 한 번 더 지나가게 했는데, 가까이에서는 거의 보이지 않고 멀어질수록 드러난다.</p>`;
 
+const SAID = ['너는 꼭 비 오는 날에만 전화하더라. - 메모', '좋아하는 건 숨겨도 티가 나.', '끝난 게 아니라 조용해진 거야.', '밤에 쓴 말은 아침에 지우기로 했다. 그래서 내 서랍에는 아침을 넘긴 문장이 몇 개 없다. - 일기', '가지 마, 는 너무 늦게 배운 말이었다.', '우리 둘 다 거짓말을 잘 못했지.<br>그래서 아무 말도 안 하는 쪽을 골랐고,<br>그게 제일 큰 거짓말이 됐다. - 대사', '돌아보면 지는 거라고 했잖아.', '이름을 부르면 사라질 것 같아서.', '다음에도 모르는 척해줘. - 대사', '그날 이후로 창문을 열어두고 잔다.', '오늘은 아무도 안 찾아줬으면.', '잘 지내냐는 말은 반칙이야.', '한 번만 더 거짓말해봐. 이번에는 끝까지 속아줄 테니까. - 대사', '겨울에는 손부터 그리워진다.', '나만 아는 계절이 하나 있다.', '미안하다는 말 대신 불을 껐다.', '넌 늘 문 앞에서 제일 오래 서 있더라.', '잊었다는 말을 세 번이나 했다.'];
 const pick = (s, k, on) => s.replace(new RegExp(`<${k}>([\\s\\S]*?)</${k}>`, 'g'), (_, x) => on ? (typeof on === 'function' ? on(x) : x) : '');
 const fill = (s, o) => s.replace(/\[##_([\w-]+?)_##\]/g, (m, k) => k in o ? o[k] : m);
 function render(id, o) {
   let s = skin.replace(/<\/?s_t3>/g, '');
   for (const k in vars) { s = pick(s, 's_if_var_' + k, vars[k] && vars[k] !== 'false'); s = pick(s, 's_not_var_' + k, !vars[k] || vars[k] === 'false'); s = s.replaceAll(`[##_var_${k}_##]`, vars[k]); }
+  s = s.replace('<div class="said" hidden></div>', `<div class="said" hidden>${SAID.map(t => `<p>${t}</p>`).join('')}</div>`);
   s = pick(s, 's_search', true);
   s = pick(s, 's_link_rep', r => [['Instagram', 'https://www.instagram.com'], ['Behance', 'https://www.behance.net']].map(([a, b]) => fill(r, { link_site: a, link_url: b })).join(''));
   s = pick(s, 's_list', o.list && (x => fill(pick(pick(x, 's_list_empty', false), 's_list_rep', r => o.list.map(p => fill(pick(r, 's_list_rep_thumbnail', !!p.im), { list_rep_link: 'post.html', list_rep_thumbnail_url: p.im, list_rep_title_text: p.t, list_rep_category: p.c, list_rep_regdate: p.d })).join('')), { list_conform: o.name, list_count: o.list.length, list_style: o.style || 'index' })));

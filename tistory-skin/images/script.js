@@ -53,9 +53,9 @@ const mask = (w, h, q, draw) => {
   const px = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
   return (x, y, r) => { let sum = 0; for (const [a, b] of [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r]]) { const X = Math.round((x + a) * q), Y = Math.round((y + b) * q); if (X >= 0 && Y >= 0 && X < W && Y < H) sum += px[(Y * W + X) * 4 + 3]; } return sum / 1275; };
 };
-const stamp = (c, w, h, cell, tone) => {
+const stamp = (c, w, h, cell, tone, tint = dotColor()) => {
   const dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr;
-  const k = c.getContext('2d'); k.scale(dpr, dpr); k.fillStyle = dotColor(); k.beginPath();
+  const k = c.getContext('2d'); k.scale(dpr, dpr); k.fillStyle = tint; k.beginPath();
   for (let r = 0, y = 0; y < h + cell; r++, y = r * cell / 2) for (let x = r % 2 ? cell / 2 : 0; x < w + cell; x += cell) {
     const R = cell * .5 * Math.sqrt(tone(x, y)); if (R > .15) { k.moveTo(x + R, y); k.arc(x, y, R, 0, 7); }
   }
@@ -214,6 +214,86 @@ if (home) {
   const focus = () => location.hash === '#search' && $('#q')?.focus({ preventScroll: true });
   focus(); addEventListener('hashchange', focus);
   addEventListener('keydown', e => { if (e.key === 'Escape' && $('.panel:target')) location.hash = 'menu'; });
+}
+
+/* ── 아카이브: 재킷에서 반쯤 나온 레코드 ─────────────────────
+   "Archive" 카테고리의 글을 읽어 문단 하나를 문장 하나로 싣는다. 재킷에는 한 줄로 줄여 적고,
+   커서를 올리거나 누르면 문장 길이만큼 긴 띠가 펼쳐진다. */
+const vault = home && $('.archive');
+if (vault) {
+  const disc = $('.disc', vault), tracks = $('.tracks', vault), band = $('.band', vault), side = $('.side', vault), flip = $('.flip', vault);
+  const shelf = $$('.cross .tt_category a').find(a => /^(archive|아카이브)$/i.test(([...a.childNodes].find(c => c.nodeType === 3 && c.textContent.trim()) || a).textContent.trim()))?.href || vault.dataset.from;
+  // 도안은 위아래 길이가 달라 중심이 21.8 만큼 내려가 있다. 그만큼 올려 원의 한가운데에 맞춘다
+  const middle = (svg, bold) => { ornament(svg, { bold }); svg.setAttribute('viewBox', '-620 -598.2 1240 1240'); };
+  middle($('svg', disc), 1.4); middle($('.foot svg', vault), 2); backdrop(vault, $('.ghost', vault));
+
+  const press = () => {
+    const D = disc.clientWidth, r = D / 2, c = $('canvas', disc); if (!D) return;
+    stamp(c, D, D, innerWidth > 760 ? 8 : 5.5, (x, y) => {
+      const X = x - r, Y = y - r, d = Math.hypot(X, Y) / r, a = Math.atan2(Y, X); if (d > .97 || d < .38) return 0;
+      return (.6 + .4 * Math.cos(d * 84)) * (.16 + .84 * Math.abs(Math.sin(a + .75)) ** 2.4) * .95 * soft((.97 - d) / .05) * soft((d - .38) / .05);
+    }, '#a9abb2');
+  };
+
+  const text = el => { const c = el.cloneNode(true); $$('script,style', c).forEach(e => e.remove()); $$('br', c).forEach(e => e.replaceWith('\n')); return c.textContent.replace(/[\u00a0\u200b\ufeff]/g, ' ').split('\n').map(v => v.trim()).join('\n').trim(); };
+  // "문장 - 출처" 처럼 끝에 줄표를 달면 출처로 떼어 적는다
+  const line = t => { const m = t.match(/^([\s\S]*\S)\s+[-–—]\s+([^\n]{1,40})$/); return m ? { t: m[1], by: m[2] } : { t, by: '' }; };
+  const BLOCK = 'p,li,blockquote,h1,h2,h3,h4,h5,h6,pre';
+  const read = body => {
+    const root = $('.contents_style', body) || body, ps = $$(BLOCK, root).filter(e => !$(BLOCK, e) && !e.closest('.container_postbtn,.another_category,figure'));
+    return (ps.length ? ps.map(text) : text(root).split('\n')).filter(Boolean).map(line);
+  };
+  const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html'); };
+  const load = async () => {
+    const said = $('.said', vault); if (said.children.length) return read(said);
+    const urls = new Set(), bodies = [];
+    for (let n = 1; n <= 5; n++) {
+      const doc = await get(shelf + (shelf.includes('?') ? '&' : '?') + 'page=' + n).catch(e => { if (n > 1 || e === 404) return null; throw e; }); if (!doc || doc.body.id !== 'tt-body-category') break;
+      const had = urls.size, rows = $$('main .row', doc); rows.forEach(a => urls.add(a.getAttribute('href')));
+      if (!rows.length && n === 1) bodies.push(...$$('.post .body', doc)); if (urls.size === had) break;
+    }
+    const docs = await Promise.all([...urls].slice(0, 40).map(u => get(u).catch(() => null)));
+    return [...bodies, ...docs.flatMap(d => d ? $$('.post .body', d) : [])].flatMap(read);
+  };
+
+  let all = null, page = 0, per = 0, held = null;
+  const close = () => { held = null; band.hidden = true; band.classList.remove('held'); $('.on', tracks)?.classList.remove('on'); };
+  const open = (b, s) => {
+    close(); b.classList.add('on'); band.replaceChildren(Object.assign(document.createElement('p'), { textContent: s.t }));
+    if (s.by) band.append(Object.assign(document.createElement('small'), { textContent: s.by }));
+    band.hidden = false; band.scrollTop = 0; const r = $('span', b).getBoundingClientRect(), w = band.offsetWidth, h = band.offsetHeight, m = innerWidth > 760 ? 24 : 14, pad = parseFloat(getComputedStyle(band).paddingLeft) + 1;
+    band.style.left = Math.max(m, Math.min(r.left - pad, innerWidth - w - m)) + 'px'; band.style.top = Math.max(m, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - m)) + 'px';
+  };
+  const print = () => {
+    if (!all) return; close();
+    const wide = innerWidth > 760, most = wide ? Math.max(3, Math.floor(tracks.clientHeight / 35)) * 2 : 16, pages = Math.ceil(all.length / most) || 1;
+    if (per && per !== most) page = Math.floor(page * per / most); per = most; page %= pages;
+    const now = all.slice(page * per, (page + 1) * per), cut = now.length > 5 ? Math.ceil(now.length / 2) : now.length, abc = i => String.fromCharCode(65 + (page * 2 + i) % 26);
+    tracks.replaceChildren(...(all.length ? [now.slice(0, cut), now.slice(cut)] : []).filter(v => v.length).map((v, i) => {
+      const ol = document.createElement('ol');
+      v.forEach((s, j) => {
+        const li = document.createElement('li'), b = document.createElement('button'), no = document.createElement('i'), t = document.createElement('span'); b.type = 'button'; no.textContent = abc(i) + (j + 1); t.textContent = s.t.replace(/\n+/g, ' '); b.append(no, t); li.append(b); ol.append(li);
+        b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !held) open(b, s); }); b.addEventListener('pointerleave', () => { if (!held) close(); });
+        b.addEventListener('focus', () => { if (b.matches(':focus-visible') && !held) open(b, s); }); b.addEventListener('blur', () => { if (!held) close(); });
+        b.addEventListener('click', e => { e.stopPropagation(); if (held === b) return close(); open(b, s); held = b; band.classList.add('held'); });
+      });
+      return ol;
+    }));
+    tracks.classList.toggle('one', cut === now.length);
+    if (!all.length) tracks.append(Object.assign(document.createElement('p'), { textContent: '아직 비어 있습니다.' }));
+    side.textContent = all.length ? 'Side ' + abc(0) + (cut < now.length ? ', ' + abc(1) : '') : '';
+    flip.replaceChildren(); if (pages > 1) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `next ${page + 1}/${pages}`; b.onclick = () => { page = (page + 1) % pages; print(); }; flip.append(b); } else if (all.length) flip.textContent = 'Total ' + all.length;
+  };
+  let begun = false;
+  const enter = () => {
+    close(); if (location.hash !== '#archive') return; press(); print(); if (begun) return; begun = true;
+    load().then(v => { all = v; print(); }, () => { begun = false; tracks.replaceChildren(Object.assign(document.createElement('p'), { textContent: '문장을 불러오지 못했습니다. 새로고침해 주세요.' })); });
+  };
+  enter(); addEventListener('hashchange', enter); let later = 0, lastW = innerWidth;
+  addEventListener('resize', () => { if (innerWidth <= 760 && innerWidth === lastW) return; lastW = innerWidth; clearTimeout(later); later = setTimeout(() => { if (location.hash === '#archive') { press(); print(); } }, 120); });   // 휴대폰 주소창이 접힐 때는 그대로 둔다
+  band.addEventListener('click', () => { if (matchMedia('(hover:none)').matches) close(); });
+  vault.addEventListener('scroll', close, { passive: true }); vault.addEventListener('click', e => { if (held && !band.contains(e.target)) { close(); if (e.target.closest('.disc')) e.preventDefault(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !band.hidden) { e.stopPropagation(); close(); } }, true);
 }
 
 /* ── 카테고리: 십자말풀이 ─────────────────────
