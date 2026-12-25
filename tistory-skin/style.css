@@ -21,7 +21,7 @@ button{cursor:pointer}
 .corner h1{font:500 12px/1.2 var(--sans);letter-spacing:-.01em}
 .tl{left:var(--pad);top:var(--pad);max-width:40vw}.tr{right:var(--pad);top:var(--pad);max-width:260px;text-align:right}
 .bl{left:var(--pad);bottom:var(--pad)}.br{right:var(--pad);bottom:var(--pad)}
-.stage{position:absolute;left:50%;top:50%;width:min(87svh,72vw);aspect-ratio:1;translate:-50% -50%}
+.stage{position:absolute;left:50%;top:50%;width:min(75svh,62vw);aspect-ratio:1;translate:-50% -50%}
 svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .figure{display:block;width:100%;height:100%;object-fit:contain;overflow:visible}
 .wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:var(--ink);stroke-width:1}
@@ -47,7 +47,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .mark{position:absolute;z-index:3;left:calc(50% + 9svh);top:calc(50% - 20svh);font-size:11px;line-height:1.2;white-space:nowrap}
 .figure{transition:scale 1.3s cubic-bezier(.7,0,.15,1)}
 .home>.word,.home>.corner,.wires,.pins,.legend{transition:opacity .7s .7s,visibility 0s .7s}
-.home:not(.open) .figure{scale:.3}
+.home:not(.open) .figure{scale:.348}
 .home{touch-action:pan-y}.panel{touch-action:auto}
 .home:not(.open)>.word,.home:not(.open)>.corner,.home:not(.open) .wires,.home:not(.open) .pins,.home:not(.open) .legend{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .open .enter,.open .mark{display:none}
