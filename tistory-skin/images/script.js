@@ -219,8 +219,8 @@ if (home) {
 /* ── 아카이브: 재킷에서 반쯤 나온 레코드 ─────────────────────
    "Archive" 카테고리의 글을 읽어 문단 하나를 문장 하나로 싣는다. 재킷에는 한 줄로 줄여 적고,
    커서를 올리거나 누르면 문장 길이만큼 긴 띠가 펼쳐진다. */
-// Archive 로 쓰는 카테고리인지 이름으로 알아본다 (상위/하위 로 적힌 이름과 Archieve, Archives, 아카이브 도 된다)
-const isArchive = t => /^(ar?ch?ie?ve?s?|아카이브)$/i.test(t.split('/').pop().replace(/[^\p{L}]/gu, ''));
+// Archive 로 쓰는 카테고리인지 이름으로 알아본다 (Archive 또는 아카이브. 상위/하위 로 적혀도 된다)
+const isArchive = t => /^(archive|아카이브)$/i.test(t.split('/').pop().replace(/[^\p{L}]/gu, ''));
 const vault = home && $('.archive');
 if (vault) {
   const disc = $('.disc', vault), tracks = $('.tracks', vault), band = $('.band', vault), side = $('.side', vault), flip = $('.flip', vault);
@@ -263,8 +263,12 @@ if (vault) {
   const open = (b, s) => {
     close(); b.classList.add('on'); band.replaceChildren(Object.assign(document.createElement('p'), { textContent: s.t }));
     if (s.by) band.append(Object.assign(document.createElement('small'), { textContent: s.by }));
-    band.hidden = false; band.scrollTop = 0; const r = $('span', b).getBoundingClientRect(), w = band.offsetWidth, h = band.offsetHeight, m = innerWidth > 760 ? 24 : 14, pad = parseFloat(getComputedStyle(band).paddingLeft) + 1;
-    band.style.left = Math.max(m, Math.min(r.left - pad, innerWidth - w - m)) + 'px'; band.style.top = Math.max(m, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - m)) + 'px';
+    band.hidden = false; band.scrollTop = 0;
+    // 재킷을 벗어나지 않고, 줄이 있던 자리에서 첫 줄이 그대로 겹치며 아래로 펼쳐진다
+    const r = $('span', b).getBoundingClientRect(), k = band.parentElement.querySelector('.jacket').getBoundingClientRect(), css = getComputedStyle(band), pad = parseFloat(css.paddingLeft) + 1, lead = parseFloat(css.paddingTop) + 1 + parseFloat(getComputedStyle(band.firstChild).lineHeight) / 2, edge = 8;
+    band.style.maxWidth = k.right - edge - ($('span', tracks).getBoundingClientRect().left - pad) + 'px';
+    const w = band.offsetWidth, h = band.offsetHeight, low = (innerWidth > 760 ? Math.min(k.bottom, innerHeight) : innerHeight) - edge;
+    band.style.left = Math.max(k.left + edge, Math.min(r.left - pad, k.right - edge - w)) + 'px'; band.style.top = Math.max(edge, Math.min(r.top + r.height / 2 - lead, low - h)) + 'px';
   };
   const print = () => {
     if (!all) return; close();
