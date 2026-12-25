@@ -115,6 +115,7 @@ const backdrop = (root, word) => {
     stamp(tones[0], w, h, cell, (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); });
     const dot = wide ? 11.5 : 7.5;   // 필기체 망점의 굵기: 클수록 글자가 흐려진다
     stamp(tones[1], w, h, dot, (x, y) => ink(x, y, dot * .42) ** .8 * .5);
+    root.ink = ink; root.dispatchEvent(new Event('inked'));      // 필기체가 깔린 자리를 다른 곳에서도 볼 수 있게
   };
   let later = 0; print(); fontReady(word).then(print);
   addEventListener('resize', () => { clearTimeout(later); later = setTimeout(() => fontReady(word).then(print), 120); });
@@ -127,7 +128,13 @@ const swash = el => {
 };
 const swashReady = el => document.fonts?.load('40px ' + getComputedStyle(el).getPropertyValue('--script').split(',')[0], el.textContent).catch(() => {}) || Promise.resolve();
 
-$$('.pin b, .linkset b').forEach(b => { if (!/[a-z]/i.test(b.textContent)) b.style.setProperty('--big', 1.2); });   // 한글 이름은 필기체가 없으니 조금만 커진다
+// 글자마다 필기체의 크기가 들쭉날쭉해서, 보이는 크기(폭과 높이의 평균)가 모두 rate 배로 커지도록 배율을 따로 잡는다
+const even = (b, rate, room) => {
+  const cs = getComputedStyle(b), t = b.textContent, z = parseFloat(cs.fontSize), size = font => { ruler.font = `${font[0]} ${z}px ${cs.getPropertyValue(font[1])}`; const m = ruler.measureText(t); return [m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent]; };
+  const a = size([500, '--sans']), q = size([400, '--script']); if (!(a[0] * a[1] * q[0] * q[1])) return;
+  const big = /[a-z\d]/i.test(t) ? rate / Math.sqrt(q[0] / a[0] * q[1] / a[1]) : rate * .6;      // 한글은 필기체가 없어 획이 굵으니 덜 키운다
+  b.style.setProperty('--big', Math.min(big, room / q[0]).toFixed(3));
+};
 
 const body = document.body, home = body.id === 'tt-body-index';
 
@@ -144,6 +151,7 @@ if (home) {
     const [X, Y] = project(e, yaw, pitch); return [pct(X), pct(Y)];
   };
   const measure = () => {
+    pins.forEach(p => even(p.lastElementChild, 2.6, innerWidth * .3));
     const h = root.getBoundingClientRect(), s = stage.getBoundingClientRect();
     box = { x: s.left - h.left, y: s.top - h.top, s: s.width, w: h.width, wide: innerWidth > 760, lab: hot < 0 || !box ? pins.map(p => p.lastElementChild.offsetWidth) : box.lab, ink: pins.map(p => swash(p.lastElementChild)) };
   };
@@ -391,7 +399,7 @@ if (set) {
     if (raw && !/^([a-z][a-z\d+.-]*:|[/#])/i.test(raw)) a.href = 'https://' + raw;      // https:// 를 빠뜨려도 열리게
     if (/^[/#]/.test(raw)) a.removeAttribute('target');
     if (!note.textContent.trim() && /^https?:$/.test(a.protocol)) note.textContent = a.hostname.replace(/^www\./, '');
-    a.dataset.n = i + 1; a.classList.toggle('plain', !/\p{L}/u.test($('b', a).textContent));      // 필기체는 숫자가 아주 작아서, 숫자뿐인 이름은 바꾸지 않는다
+    a.dataset.n = i + 1;
   });
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'net'); svg.setAttribute('aria-hidden', 'true'); set.prepend(svg);
   let TIPS = [];                  // 선이 뻗어 나오는 문양의 오른쪽 끝점
@@ -399,7 +407,8 @@ if (set) {
   // 점 하나는 동그라미 안의 동그라미
   const rings = r => `<circle r="${r}"/><circle class="inner" r="${r * (wide ? .64 : .76)}"/>`;
   // 이름은 선과 다른 이름을 피해 동그라미의 위, 아래, 옆, 모서리 중 빈 쪽에 놓는다. 커서를 올려 필기체로 커졌을 때의 폭까지 따진다
-  const SIDES = [['b', 0, 1], ['r', 1, 0], ['l', -1, 0], ['u', 0, -1], ['b r', 1, 1], ['b l', -1, 1], ['u r', 1, -1], ['u l', -1, -1]];
+  // [글자가 뻗는 쪽, 세로 자리, 동그라미의 어디에 맞추나, 값(클수록 덜 고른다)]
+  const SIDES = [['', 1, 0, 0], ['l', 1, 1, 1], ['r', 1, -1, 1.5], ['l', 1, 2.4, 2], ['r', 1, -2.4, 2], ['l', 1, 4, 3], ['r', 1, -4, 3], ['r', 0, 1, 3], ['l', 0, -1, 4], ['', -1, 0, 6], ['l', -1, 1, 7], ['r', -1, -1, 7.5], ['l', -1, 2.4, 8], ['r', -1, -2.4, 8], ['r', 1, 0, 9], ['l', 1, 0, 9], ['r', -1, 0, 11], ['l', -1, 0, 11]].flatMap(v => [0, 12, 24].map(d => [...v, d]));
   const inside = (b, [x0, y0, x1, y1]) => {      // 선이 상자 안을 지나는 길이
     let a = 0, z = 1; const dx = x1 - x0, dy = y1 - y0;
     for (const [p, q] of [[-dx, x0 - b[0]], [dx, b[2] - x0], [-dy, y0 - b[1]], [dy, b[3] - y0]]) { if (!p) { if (q < 0) return 0; } else if (p < 0) a = Math.max(a, q / p); else z = Math.min(z, q / p); }
@@ -409,21 +418,24 @@ if (set) {
   const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
   const label = (nodes, lines, W, H) => {
     const size = links.map(a => {
-      const b = $('b', a), t = $('small', a), f = parseFloat(getComputedStyle(b).fontSize), k = swash(b), lh = f * 1.15, m = ruler.measureText(b.textContent), plain = a.classList.contains('plain');
+      const b = $('b', a), t = $('small', a), f = parseFloat(getComputedStyle(b).fontSize), k = swash(b), lh = f * 1.15, m = ruler.measureText(b.textContent);
       const base = (lh - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent - lh / 2;
-      return plain ? { w: b.offsetWidth, lh, f, note: t.textContent.trim() ? t.offsetWidth : 0, kw: b.offsetWidth * 1.35, l: 0, r: b.offsetWidth * 1.35, up: lh * .675, down: lh * .675 }
-        : { w: b.offsetWidth, lh, f, note: t.textContent.trim() ? t.offsetWidth : 0, kw: k.w * k.big, l: k.l, r: k.r, up: (m.actualBoundingBoxAscent - base) * k.big, down: (m.actualBoundingBoxDescent + base) * k.big };
+      return { w: b.offsetWidth, lh, note: t.textContent.trim() ? t.offsetWidth : 0, kw: k.w * k.big, l: k.l, r: k.r, up: (m.actualBoundingBoxAscent - base) * k.big, down: (m.actualBoundingBoxDescent + base) * k.big };
     });
-    const options = nodes.map((p, i) => SIDES.map(([side, sx, sy], n) => {
-      const z = size[i], w = Math.max(z.w, z.note), h = z.lh + (z.note ? 17 : 0), corner = sx && sy, ox = corner ? p.r * .74 + 5 : p.r + 10, oy = corner ? p.r * .74 + 3 : p.r + 10;
-      const x = p.x + sx * ox, y = p.y + sy * oy, top = sy > 0 ? y : sy < 0 ? y - h : y - h / 2, x0 = sx > 0 ? x : sx < 0 ? x - w : x - w / 2;
-      const mid = top + z.lh / 2 + (sy < 0 ? 0 : z.f * .35), o = sx > 0 ? x : sx < 0 ? x - z.kw : x - z.kw / 2;
-      return { side, x, y, cost: [0, 3, 4, 6, 8, 9, 10, 11][n], box: [x0, top, x0 + w, top + h], ink: [o - z.l, mid - z.up, o + z.r, mid + z.down] };
+    const word = page.ink, cover = b => { if (!word) return 0; let v = 0; for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) v += word(b[0] + (b[2] - b[0]) * (i + .5) / 12, b[1] + (b[3] - b[1]) * (j + .5) / 5, 3); return v / 60; };
+    const options = nodes.map((p, i) => SIDES.map(([al, sy, at, cost, far]) => {
+      const z = size[i], w = Math.max(z.w, z.note), h = z.lh + (z.note ? 17 : 0), sx = al === 'r' ? 1 : al === 'l' ? -1 : 0, corner = sy && sx && !at;
+      const x = !sy ? p.x + sx * (p.r + 10 + far) : corner ? p.x + sx * (p.r * .74 + 5 + far * .7) : p.x + at * p.r, y = p.y + sy * (corner ? p.r * .74 + 3 + far * .7 : p.r + 10 + far);
+      const top = sy > 0 ? y : sy < 0 ? y - h : y - h / 2, x0 = sx > 0 ? x : sx < 0 ? x - w : x - w / 2, kw = z.l + z.r, kh = z.up + z.down;
+      // 커진 필기체도 같은 모서리에서 뻗어 나가 동그라미를 덮지 않는다
+      const kx = sx > 0 ? x : sx < 0 ? x - kw : x - kw / 2, ky = sy > 0 ? y - 2 : sy < 0 ? y + 2 - kh : y - kh / 2, box = [x0, top, x0 + w, top + h], ink = [kx, ky, kx + kw, ky + kh];
+      const from = sx > 0 ? x : sx < 0 ? x - z.kw : x - z.kw / 2;
+      return { side: `${sy > 0 ? 'b' : sy < 0 ? 'u' : ''} ${al}`, x, y, cost: cost + far * .35 + cover(box) * 60 + cover(ink) * 170, box, ink, hx: kx + z.l - from, hy: ky + z.up - top - z.lh / 2 };
     }));
     const price = (o, i, pick) => {
       const box = grow(o.box, 3), ink = grow(o.ink, 3); let c = o.cost;
       lines.forEach(([l, k]) => { const a = inside(box, l), b = inside(ink, l); c += k * ((a ? 60 + a * 3 : 0) + (b ? 25 + b : 0)); });
-      nodes.forEach((q, j) => { const ring = [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]; if (j !== i) c += both(box, ring) + both(ink, ring) * .5; else c += both(o.ink, ring) * .15; });
+      nodes.forEach((q, j) => { const ring = [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]; if (j !== i) c += both(box, ring) + both(ink, ring) * .5; });
       pick.forEach((q, j) => { if (j !== i) c += both(box, q.box) + (both(ink, q.box) + both(box, q.ink)) * .15; });
       for (const b of [box, ink]) c += Math.max(0, 14 - b[0], b[2] - W + 14, 14 - b[1], b[3] - H + 14) * 20;
       return c;
@@ -474,6 +486,7 @@ if (set) {
     return [nodes, edges];
   };
   const lay = () => {
+    links.forEach(a => even($('b', a), 3.5, innerWidth * .24));
     const W = set.clientWidth, R = Math.round, list = links.length * 31 + 14; if (!W) return; wide = W > 760; set.classList.toggle('few', links.length < 6);
     set.style.minHeight = wide ? '' : 74 + W * .44 + (decks(links.length) * 1.34 - .34) * 140 + 40 + list + 'px';   // 링크가 많으면 화면이 길어진다
     const H = set.clientHeight;
@@ -497,7 +510,7 @@ if (set) {
       // 문양이 돌면 선도 조금씩 움직이므로 좌우로 돌았을 때의 자리까지 비워둔다
       const lines = edges.map(([a, b]) => [[a.x, a.y, b.x, b.y], 1]);
       first.forEach((a, i) => [0, -.45, .45].forEach(t => { const v = route(a, i, t, 0); for (let n = 2; n < v.length; n += 2) lines.push([[v[n - 2], v[n - 1], v[n], v[n + 1]], t ? .4 : 1]); }));
-      label(nodes, lines, W, H).forEach((o, i) => { links[i].style.cssText = `left:${o.x.toFixed(1)}px;top:${o.y.toFixed(1)}px`; links[i].classList.add(...o.side.split(' ')); });
+      label(nodes, lines, W, H).forEach((o, i) => { links[i].style.cssText = `left:${o.x.toFixed(1)}px;top:${o.y.toFixed(1)}px;min-width:${o.box[2] - o.box[0]}px;--hx:${o.hx.toFixed(1)}px;--hy:${o.hy.toFixed(1)}px`; links[i].classList.add(...o.side.split(' ').filter(Boolean)); });
     }
     bust.style.cssText = `left:${cx - S / 2}px;top:${cy - S / 2}px;width:${S}px;height:${S}px`; draw();
   };
@@ -519,10 +532,11 @@ if (set) {
     raf = here() && !document.hidden && (touch || Math.abs(gy - yaw) + Math.abs(gp - pitch) > .002) ? requestAnimationFrame(frame) : 0;
   };
   const wake = () => { if (here() && !still) raf ||= requestAnimationFrame(frame); };
-  lay(); addEventListener('resize', lay); document.fonts?.ready.then(lay); document.fonts?.addEventListener?.('loadingdone', lay); links.forEach(a => swashReady(a)); addEventListener('hashchange', wake); addEventListener('visibilitychange', wake); wake();
+  lay(); addEventListener('resize', lay); page.addEventListener('inked', lay); document.fonts?.ready.then(lay); document.fonts?.addEventListener?.('loadingdone', lay); links.forEach(a => swashReady(a)); addEventListener('hashchange', wake); addEventListener('visibilitychange', wake); wake();
   addEventListener('pointermove', e => { if (!here()) return; held = performance.now(); gy = (e.clientX / innerWidth - .5) * 1.7; gp = (e.clientY / innerHeight - .5) * -.3; wake(); });
   // 점, 이름, 이어진 선이 함께 켜진다
   const light = i => {
+    page.classList.toggle('dim', !!i);      // 가는 획이 망점에 먹히지 않게 배경 글자를 잠시 옅게
     $$('[data-n]', set).forEach(e => e.classList.toggle('on', +e.dataset.n === i));
     $$('[data-a]', svg).forEach(e => e.classList.toggle('on', !!i && (+e.dataset.a === i || +e.dataset.b === i)));
   };
