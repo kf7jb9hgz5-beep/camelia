@@ -219,10 +219,12 @@ if (home) {
 /* ── 아카이브: 재킷에서 반쯤 나온 레코드 ─────────────────────
    "Archive" 카테고리의 글을 읽어 문단 하나를 문장 하나로 싣는다. 재킷에는 한 줄로 줄여 적고,
    커서를 올리거나 누르면 문장 길이만큼 긴 띠가 펼쳐진다. */
+// Archive 로 쓰는 카테고리인지 이름으로 알아본다 (상위/하위 로 적힌 이름과 Archieve, Archives, 아카이브 도 된다)
+const isArchive = t => /^(ar?ch?ie?ve?s?|아카이브)$/i.test(t.split('/').pop().replace(/[^\p{L}]/gu, ''));
 const vault = home && $('.archive');
 if (vault) {
   const disc = $('.disc', vault), tracks = $('.tracks', vault), band = $('.band', vault), side = $('.side', vault), flip = $('.flip', vault);
-  const shelf = $$('.cross .tt_category a').find(a => /^(archive|아카이브)$/i.test(([...a.childNodes].find(c => c.nodeType === 3 && c.textContent.trim()) || a).textContent.trim()))?.href || vault.dataset.from;
+  const shelf = $$('.cross .tt_category a').find(a => isArchive(([...a.childNodes].find(c => c.nodeType === 3 && c.textContent.trim()) || a).textContent))?.href || vault.dataset.from;
   // 도안은 위아래 길이가 달라 중심이 21.8 만큼 내려가 있다. 그만큼 올려 원의 한가운데에 맞춘다
   const middle = (svg, bold) => { ornament(svg, { bold }); svg.setAttribute('viewBox', '-620 -598.2 1240 1240'); };
   middle($('svg', disc), 1.4); middle($('.foot svg', vault), 2); backdrop(vault, $('.ghost', vault));
@@ -380,7 +382,8 @@ if (set) {
   const page = set.parentElement, links = $$('a', set), bust = $('.bust', page), bustArt = $('svg', bust), touch = matchMedia('(hover:none)').matches;
   backdrop(page, $('.ghost', page));
   links.forEach((a, i) => {
-    const raw = a.getAttribute('href').trim(), note = $('small', a);
+    const raw = a.getAttribute('href').replace(/[\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff\ufffc]/g, '').trim(), note = $('small', a);   // 복사할 때 딸려 온 보이지 않는 글자는 뺀다
+    if (raw !== a.getAttribute('href')) a.href = raw;
     if (raw && !/^([a-z][a-z\d+.-]*:|[/#])/i.test(raw)) a.href = 'https://' + raw;      // https:// 를 빠뜨려도 열리게
     if (/^[/#]/.test(raw)) a.removeAttribute('target');
     if (!note.textContent.trim() && /^https?:$/.test(a.protocol)) note.textContent = a.hostname.replace(/^www\./, '');
@@ -505,9 +508,8 @@ if (loose.length && !$('.list') && !home) {
 const list = $('.list');
 if (list) {
   // Archive 에 모아둔 글은 글 목록과 사진 목록에 섞지 않는다. Archive 카테고리를 직접 열었을 때와 검색 결과에서는 그대로 보인다
-  const kept = t => /^\s*(.*\/)?\s*(archive|아카이브)\s*$/i.test(t);
-  if (!/^tt-body-search$/.test(body.id) && !kept($('h1', list).textContent)) {
-    const all = $$('.row', list), hide = all.filter(r => kept($('.m', r)?.textContent.replace(/^\s*,/, '').replace(/,[^,]*$/, '') || '')); hide.forEach(r => r.remove());
+  if (!/^tt-body-search$/.test(body.id) && !isArchive($('h1', list).textContent)) {
+    const all = $$('.row', list), hide = all.filter(r => isArchive($('.m', r)?.textContent.replace(/^\s*,/, '').replace(/,[^,]*$/, '') || '')); hide.forEach(r => r.remove());
     if (hide.length && hide.length === all.length) $('.rows', list).insertAdjacentHTML('beforeend', '<p class="empty">아직 비어 있습니다.</p>');
   }
   // 사진은 자르지 않고 원본 비율대로 건다
