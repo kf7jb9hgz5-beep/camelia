@@ -128,13 +128,12 @@ const swash = el => {
 };
 const swashReady = el => document.fonts?.load('40px ' + getComputedStyle(el).getPropertyValue('--script').split(',')[0], el.textContent).catch(() => {}) || Promise.resolve();
 
-// 글자마다 필기체의 크기가 들쭉날쭉해서, 보이는 크기(폭과 높이의 평균)가 모두 rate 배로 커지도록 배율을 따로 잡는다
-const even = (b, rate, room) => {
-  const cs = getComputedStyle(b), t = b.textContent, z = parseFloat(cs.fontSize), size = font => { ruler.font = `${font[0]} ${z}px ${cs.getPropertyValue(font[1])}`; const m = ruler.measureText(t); return [m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent]; };
-  const a = size([500, '--sans']), q = size([400, '--script']); if (!(a[0] * a[1] * q[0] * q[1])) return;
-  const big = /[a-z\d]/i.test(t) ? rate / Math.sqrt(q[0] / a[0] * q[1] / a[1]) : rate * .6;      // 한글은 필기체가 없어 획이 굵으니 덜 키운다
-  b.style.setProperty('--big', Math.min(big, room / q[0]).toFixed(3));
-};
+// 필기체는 이름마다 같은 배율(--big)로 커진다. 숫자만 있는 이름은 숫자 모양이 또렷한 필기체를 쓰고, 한글 이름은 필기체가 없으니 조금만 커진다
+$$('.pin b, .linkset b').forEach(b => {
+  const t = b.textContent, big = parseFloat(getComputedStyle(b).getPropertyValue('--big')) || 1; if (/[a-z]/i.test(t)) return;
+  const number = /\d/.test(t) && !/\p{L}/u.test(t); if (number) b.style.setProperty('--script', '"Pinyon Script",cursive');
+  b.style.setProperty('--big', number ? big * .86 : 1.3);
+});
 
 const body = document.body, home = body.id === 'tt-body-index';
 
@@ -151,7 +150,6 @@ if (home) {
     const [X, Y] = project(e, yaw, pitch); return [pct(X), pct(Y)];
   };
   const measure = () => {
-    pins.forEach(p => even(p.lastElementChild, 2.6, innerWidth * .3));
     const h = root.getBoundingClientRect(), s = stage.getBoundingClientRect();
     box = { x: s.left - h.left, y: s.top - h.top, s: s.width, w: h.width, wide: innerWidth > 760, lab: hot < 0 || !box ? pins.map(p => p.lastElementChild.offsetWidth) : box.lab, ink: pins.map(p => swash(p.lastElementChild)) };
   };
@@ -486,7 +484,6 @@ if (set) {
     return [nodes, edges];
   };
   const lay = () => {
-    links.forEach(a => even($('b', a), 3.5, innerWidth * .24));
     const W = set.clientWidth, R = Math.round, list = links.length * 31 + 14; if (!W) return; wide = W > 760; set.classList.toggle('few', links.length < 6);
     set.style.minHeight = wide ? '' : 74 + W * .44 + (decks(links.length) * 1.34 - .34) * 140 + 40 + list + 'px';   // 링크가 많으면 화면이 길어진다
     const H = set.clientHeight;

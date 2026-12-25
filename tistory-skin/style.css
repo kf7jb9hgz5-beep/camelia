@@ -116,7 +116,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .few b{font-size:clamp(14px,1.3vw,20px)}
 .linkset small{display:block;width:max-content;margin:auto;font:10.5px/1.6 var(--mono);opacity:.65}
 .linkset .r>*{margin-left:0;transform-origin:0 50%}.linkset .l>*{margin-right:0;transform-origin:100% 50%}
-.linkset a small{transition:opacity .2s}.linkset a.on small{opacity:0}.linkset a.on b{translate:var(--hx,0) var(--hy,0);pointer-events:none;font-family:var(--script);letter-spacing:0;scale:var(--big)}
+.linkset b{--big:1.55}.linkset a small{transition:opacity .2s}.linkset a.on small{opacity:0}.linkset a.on b{translate:var(--hx,0) var(--hy,0);pointer-events:none;font-family:var(--script);letter-spacing:0;scale:var(--big)}
 .linkset a:focus-visible{outline:0}
 
 /* 아카이브: 판은 --r(반지름)과 --x, --y(중심)로 놓인다 */
