@@ -30,7 +30,6 @@ function render(id, o) {
   let s = skin.replace(/<\/?s_t3>/g, '');
   for (const k in vars) { s = pick(s, 's_if_var_' + k, vars[k] && vars[k] !== 'false'); s = pick(s, 's_not_var_' + k, !vars[k] || vars[k] === 'false'); s = s.replaceAll(`[##_var_${k}_##]`, vars[k]); }
   s = s.replace('<div class="said" hidden></div>', `<div class="said" hidden>${SAID.map(t => `<p>${t}</p>`).join('')}</div>`);
-  s = s.replace('data-song=""', 'data-song="https://youtu.be/jNQXAC9IVRw"');
   s = pick(s, 's_search', true);
   s = pick(s, 's_link_rep', r => [['Instagram', 'https://www.instagram.com'], ['Behance', 'https://www.behance.net']].map(([a, b]) => fill(r, { link_site: a, link_url: b })).join(''));
   s = pick(s, 's_list', o.list && (x => fill(pick(pick(x, 's_list_empty', false), 's_list_rep', r => o.list.map(p => fill(pick(r, 's_list_rep_thumbnail', !!p.im), { list_rep_link: 'post.html', list_rep_thumbnail_url: p.im, list_rep_title_text: p.t, list_rep_category: p.c, list_rep_regdate: p.d })).join('')), { list_conform: o.name, list_count: o.list.length, list_style: o.style || 'index' })));

@@ -239,12 +239,9 @@ if (vault) {
   // "문장 - 출처" 처럼 끝에 줄표를 달면 출처로 떼어 적는다
   const line = t => { const m = t.match(/^([\s\S]*\S)\s+[-–—]\s+([^\n]{1,40})$/); return m ? { t: m[1], by: m[2] } : { t, by: '' }; };
   const BLOCK = 'p,li,blockquote,h1,h2,h3,h4,h5,h6,pre';
-  const tunes = h => [...h.matchAll(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^"'\s<]*?\bv=|embed\/|shorts\/|live\/))([\w-]{11})/g)].map(m => m[1]);
-  let songs = tunes(vault.dataset.song || '');
   const read = body => {
-    songs = [...new Set([...songs, ...tunes(body.innerHTML)])];
     const root = $('.contents_style', body) || body, ps = $$(BLOCK, root).filter(e => !$(BLOCK, e) && !e.closest('.container_postbtn,.another_category,figure'));
-    return (ps.length ? ps.map(text) : text(root).split('\n')).filter(t => t && !/^https?:\/\/\S+$/.test(t)).map(line);
+    return (ps.length ? ps.map(text) : text(root).split('\n')).filter(Boolean).map(line);
   };
   const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html'); };
   const load = async () => {
@@ -287,40 +284,10 @@ if (vault) {
     side.textContent = all.length ? 'Side ' + abc(0) + (cut < now.length ? ', ' + abc(1) : '') : '';
     flip.replaceChildren(); if (pages > 1) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `next ${page + 1}/${pages}`; b.onclick = () => { page = (page + 1) % pages; print(); }; flip.append(b); } else if (all.length) flip.textContent = 'Total ' + all.length;
   };
-  /* 판을 누르면 유튜브 노래가 나오고, 다시 누르면 멈춘다. 나오는 동안에는 판이 빨리 돈다 */
-  const tv = $('.tv', vault), key = $('.rpm button', vault), spin = $('.platter', disc).getAnimations?.()[0];
-  let player = null, ready = false, song = 0, playing = false, wish = false;
-  const tell = on => { playing = on; key.textContent = on ? 'pause' : 'play'; spin?.updatePlaybackRate(on ? 4 : 1); };
-  const label = () => { key.hidden = !songs.length; if (songs.length) { disc.setAttribute('role', 'button'); disc.setAttribute('aria-label', '노래 재생, 멈춤'); } };
-  const fail = () => {
-    tell(false); player = null; ready = false; const a = Object.assign(document.createElement('a'), { href: 'https://www.youtube.com/watch?v=' + songs[song], target: '_blank', rel: 'noopener', textContent: '유튜브에서 듣기' });
-    tv.replaceChildren(Object.assign(document.createElement('p'), { textContent: '여기서는 재생할 수 없는 노래예요.' }), a); tv.hidden = false;
-  };
-  const api = () => window.YT?.Player ? Promise.resolve() : new Promise((ok, no) => {
-    const old = window.onYouTubeIframeAPIReady, s = document.createElement('script'); window.onYouTubeIframeAPIReady = () => { old?.(); ok(); };
-    s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { s.remove(); no(); }; document.head.append(s);
-  });
-  let asked = false;
-  const play = () => {
-    wish = true; tv.hidden = false; if (ready) return player.playVideo(); if (player || asked) return;
-    asked = true; const box = document.createElement('div'); tv.replaceChildren(box);
-    api().then(() => {
-      player = new YT.Player(box, { width: '100%', height: '100%', videoId: songs[song], playerVars: { autoplay: 1, playsinline: 1, rel: 0 }, events: {
-        onReady: () => { ready = true; if (wish) player.playVideo(); else player.pauseVideo(); },
-        onStateChange: e => { if (e.data === 0) { song = (song + 1) % songs.length; player.loadVideoById(songs[song]); } else if (e.data === 1) { if (wish || !tv.hidden) tell(true); else player.pauseVideo(); } else if (e.data === 2) tell(false); },
-        onError: fail,
-      } });
-    }).catch(fail).finally(() => { asked = false; });
-  };
-  const stop = () => { wish = false; tell(false); if (ready) player.pauseVideo(); tv.hidden = true; };
-  const toggle = () => playing || wish && !ready && !tv.hidden ? stop() : play();
-  key.addEventListener('click', toggle);
-  disc.addEventListener('click', e => { if (held) return; if (!all) e.preventDefault(); else if (songs.length) { e.preventDefault(); toggle(); } });   // 노래가 없으면 원래대로 메뉴로 간다
-  disc.addEventListener('keydown', e => { if (e.key === ' ' && songs.length) { e.preventDefault(); toggle(); } });
   let begun = false;
   const enter = () => {
-    close(); if (location.hash !== '#archive') { if (playing || wish) stop(); return; } press(); print(); if (begun) return; begun = true;
-    load().then(v => { all = v; label(); print(); }, () => { begun = false; tracks.replaceChildren(Object.assign(document.createElement('p'), { textContent: '문장을 불러오지 못했습니다. 새로고침해 주세요.' })); });
+    close(); if (location.hash !== '#archive') return; press(); print(); if (begun) return; begun = true;
+    load().then(v => { all = v; print(); }, () => { begun = false; tracks.replaceChildren(Object.assign(document.createElement('p'), { textContent: '문장을 불러오지 못했습니다. 새로고침해 주세요.' })); });
   };
   enter(); addEventListener('hashchange', enter); let later = 0, lastW = innerWidth;
   addEventListener('resize', () => { if (innerWidth <= 760 && innerWidth === lastW) return; lastW = innerWidth; clearTimeout(later); later = setTimeout(() => { if (location.hash === '#archive') { press(); print(); } }, 120); });   // 휴대폰 주소창이 접힐 때는 그대로 둔다
