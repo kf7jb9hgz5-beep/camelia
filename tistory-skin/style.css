@@ -164,8 +164,8 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 
 /* 글 목록: 전시 도면의 작품 목록처럼 */
 .list .verso h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.list .plate{margin:auto;width:min(23vw,42svh);translate:0 -3svh;z-index:1}
-.list .plate img{aspect-ratio:4/5;object-fit:cover}
+.list .plate{margin:auto;width:min(27vw,60svh,calc(52svh*var(--r,.8)));translate:0 -3svh;z-index:1}
+.list .plate img{height:auto}
 .list .plate.none{visibility:hidden}
 .list .plate[hidden]{display:none}
 .list:not([data-view=photo]) .im{display:none}
@@ -189,11 +189,11 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .strip .rows{display:flex;gap:9vw;height:100svh;padding:100px 16vw 84px 13vw;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .strip .row{flex:none;align-self:flex-start;display:grid;align-content:start;font-size:12px;line-height:1.5}
 .strip .row::before{display:none}
-.strip .im{position:relative;display:block;height:var(--h,52svh)}
-.strip .im img{display:block;height:100%;width:auto;max-width:62vw;object-fit:cover}
-.strip .bare .im{aspect-ratio:3/4;background:var(--accent)}
-.strip .im .grain{height:100%;width:calc(var(--h,52svh)*.8)}
-.strip .t{margin-top:24px;width:0;min-width:100%}
+.strip .im{position:relative;display:block;width:min(62vw,calc(var(--h,52svh)*var(--r,.8)));aspect-ratio:var(--r,.8)}
+.strip .im img{display:block;width:100%;height:100%}
+.strip .bare .im{background:var(--accent)}
+.strip .im .grain{height:100%;width:100%}
+.strip .t{margin-top:24px;width:0;min-width:max(100%,9em)}
 .strip .m{display:none}
 .strip .row:nth-child(6n+2){--h:27svh;align-self:flex-end}
 .strip .row:nth-child(6n+3){--h:40svh;align-self:center}
@@ -291,7 +291,7 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .verso{position:relative;height:auto;padding-top:18px;overflow:visible}
   .recto{padding-top:34px;padding-bottom:70px}
   .script{position:relative;left:auto;bottom:auto;font-size:34vw;padding:0;margin:6px 0 -20px -6px;overflow:visible}
-  .list .plate{width:52vw;margin:38px auto 26px;translate:none}
+  .list .plate{width:min(76vw,calc(65vw*var(--r,.8)));margin:38px auto 26px;translate:none}
   .list .script{display:none}
   .list:not([data-view=photo]) .row{padding-block:6px;padding-left:30px}
   .strip .plate{display:none}

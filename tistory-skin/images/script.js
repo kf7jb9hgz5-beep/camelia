@@ -400,44 +400,55 @@ if (set) {
     // 동그라미 밑에서 좁게 시작해 글자 폭으로 벌어진다
     g.setAttribute('d', `M${p.x - r * .7} ${y - r * .3}H${p.x + r * .7}L${p.x + q} ${y + 9}V${y + 17 + b.offsetHeight + t.offsetHeight + (on ? 4 : 0)}H${p.x - l}V${y + 9}Z`);
   };
-  // 별자리처럼 흩어놓는다. 여러 벌을 만들어 겹치지 않으면서 줄이 맞지 않는 것을 고른다 (링크 수와 화면이 같으면 늘 같은 모양)
-  const SIZE = [1.3, .74, 1, .84, 1.16, .68, .94, 1.24, .78, 1.06];
-  const near = (a, b) => { const up = a.y < b.y ? a : b; return [(a.w + b.w) / 2 + (wide ? 22 : 16) - Math.abs(a.x - b.x), a.r + b.r + up.h + 16 - Math.abs(a.y - b.y)]; };
-  const scatter = (box, base) => {
-    const N = links.length, W = box.x1 - box.x0, H = box.y1 - box.y0; let best, top = -1e9;
-    for (let seed = 1; seed <= 90; seed++) {
-      let q = seed * 7919 + N * 104729; const rnd = () => { q = (q * 48271) % 2147483647; return q / 2147483647; };
-      const pts = links.map((a, i) => {
-        const r = base * SIZE[(i + seed) % SIZE.length], note = $('small', a), w = wide ? Math.max(r * 2, $('b', a).offsetWidth, note.textContent.trim() ? note.offsetWidth : 0) : r * 2;
-        return { x: box.x0 + rnd() * W, y: box.y0 + rnd() * H, r, w, h: wide ? 13 + a.offsetHeight - (parseFloat(a.style.paddingTop) || 0) : 0 };
+  // 링크 수마다 손으로 잡은 별자리. [가로, 세로, 크기] 와 잇는 순서이고, 여섯 개부터는 북두칠성처럼 꼬리 끝에 국자가 달린다
+  const SKY = [,
+    [[[.5, .5, 24]], ''],
+    [[[.2, .28, 22], [.8, .76, 15]], '01'],
+    [[[.08, .3, 16], [.46, .78, 23], [.92, .14, 13]], '01 12'],
+    [[[.04, .62, 15], [.32, .1, 20], [.62, .88, 13], [.97, .28, 23]], '01 12 23'],
+    [[[.02, .16, 19], [.23, .84, 13], [.5, .34, 23], [.74, 1, 14], [.98, .08, 16]], '01 12 23 34'],
+    [[[.02, .34, 16], [.25, .06, 12], [.45, .36, 21], [.56, .84, 13], [.9, 1, 23], [.98, .42, 14]], '01 12 23 34 45 52'],
+    [[[0, .1, 13], [.17, .4, 19], [.33, .08, 12], [.51, .42, 21], [.6, .96, 13], [.91, 1, 20], [.99, .36, 15]], '01 12 23 34 45 56 63'],
+    [[[0, .74, 17], [.13, .2, 12], [.34, .5, 20], [.53, .02, 13], [.76, .24, 18], [1, 0, 12], [.86, .9, 21], [.5, 1, 13]], '01 12 23 34 45 46 67 72'],
+    [[[0, .5, 14], [.14, 0, 18], [.31, .42, 12], [.5, .06, 20], [.73, .3, 13], [1, .02, 16], [.93, .74, 12], [.68, 1, 20], [.37, .92, 14]], '01 12 23 34 45 46 67 78 82'],
+    [[[0, .3, 15], [.15, .02, 11], [.31, .4, 19], [.5, .04, 13], [.72, .3, 18], [.98, .04, 12], [.94, .68, 15], [.71, 1, 19], [.4, .9, 12], [.12, .98, 17]], '01 12 23 34 45 46 67 78 82 89'],
+  ];
+  // 열 개가 넘으면 별자리를 위아래로 여러 개 둔다. 둘째 줄마다 좌우를 뒤집는다
+  const decks = n => Math.ceil(n / 9) || 1;
+  const near = (a, b) => { const up = a.y < b.y ? a : b; return [(a.w + b.w) / 2 + 22 - Math.abs(a.x - b.x), a.r + b.r + up.h + 16 - Math.abs(a.y - b.y)]; };
+  const constellate = (box, unit) => {
+    const N = links.length, D = decks(N), W = box.x1 - box.x0, H = box.y1 - box.y0, tall = H / (D + (D - 1) * .34), nodes = [], edges = [];
+    for (let d = 0, at = 0; d < D; d++) {
+      const n = Math.floor(N / D) + (d < N % D), [pts, joins] = SKY[n], y0 = box.y0 + d * tall * 1.34;
+      pts.forEach(([x, y, r], i) => {
+        const a = links[at + i], note = $('small', a); r *= unit;
+        nodes.push({ n: at + i + 1, x: box.x0 + (d % 2 ? 1 - x : x) * W, y: y0 + y * tall, r, w: wide ? Math.max(r * 2, $('b', a).offsetWidth, note.textContent.trim() ? note.offsetWidth : 0) : r * 2, h: wide ? 13 + a.offsetHeight - (parseFloat(a.style.paddingTop) || 0) : 0 });
       });
-      const hold = p => { const m = wide ? Math.max(0, p.w / 2 - 70) : 0; p.x = Math.max(box.x0 + m, Math.min(box.x1 - m, p.x)); p.y = Math.max(box.y0, Math.min(box.y1, p.y)); };
-      let bad = 0;
-      for (let k = 0; k < 70; k++) {
-        bad = 0;
-        pts.forEach((a, i) => { for (let j = 0; j < i; j++) {
-          const b = pts[j], [dx, dy] = near(a, b); if (dx <= 0 || dy <= 0) continue; bad += Math.min(dx, dy);
-          if (dx < dy) { const t = (a.x < b.x ? -1 : 1) * dx * .52; a.x += t; b.x -= t; } else { const t = (a.y < b.y ? -1 : 1) * dy * .52; a.y += t; b.y -= t; }
-        } });
-        pts.forEach(hold); if (bad < 1) break;
-      }
-      let mark = -bad * 20;
-      pts.forEach((a, i) => { for (let j = 0; j < i; j++) { const b = pts[j]; mark -= Math.max(0, 1 - Math.abs(a.x - b.x) / (W * .07)) + Math.max(0, 1 - Math.abs(a.y - b.y) / (H * .07)); } });   // 가로세로로 줄이 맞으면 감점
-      const xs = pts.map(p => p.x), ys = pts.map(p => p.y), span = N > 1 ? (Math.max(...xs) - Math.min(...xs)) / W + (Math.max(...ys) - Math.min(...ys)) / H : 0;
-      mark += Math.min(span, 1.8) * 4; if (mark > top) { top = mark; best = pts; }
+      joins.split(' ').filter(Boolean).forEach(e => edges.push([nodes[at + +e[0]], nodes[at + +e[1]]]));
+      if (d) { let best, gap = 1e9; nodes.slice(0, at).forEach(a => nodes.slice(at).forEach(b => { const l = Math.hypot(a.x - b.x, a.y - b.y); if (l < gap) { gap = l; best = [a, b]; } })); edges.push(best); }
+      at += n;
     }
-    if (!wide) best.sort((a, b) => a.y - b.y);
-    return best.map((p, i) => ({ ...p, n: i + 1, x: Math.round(p.x), y: Math.round(p.y) }));
+    // PC 에서는 동그라미 아래에 이름이 붙으므로, 긴 이름이 부딪히면 조금씩 비켜 놓는다
+    if (wide) for (let k = 0; k < 60; k++) {
+      let hit = false;
+      nodes.forEach((a, i) => { for (let j = 0; j < i; j++) {
+        const b = nodes[j], [dx, dy] = near(a, b); if (dx <= 0 || dy <= 0) continue; hit = true;
+        if (dx < dy) { const t = (a.x < b.x ? -1 : 1) * dx * .52; a.x += t; b.x -= t; } else { const t = (a.y < b.y ? -1 : 1) * dy * .52; a.y += t; b.y -= t; }
+      } });
+      nodes.forEach(p => { const m = Math.max(0, p.w / 2 - 70); p.x = Math.max(box.x0 + m, Math.min(box.x1 - m, p.x)); p.y = Math.max(box.y0, Math.min(box.y1, p.y)); });
+      if (!hit) break;
+    }
+    nodes.forEach(p => { p.x = Math.round(p.x); p.y = Math.round(p.y); });
+    return [nodes, edges];
   };
   const lay = () => {
-    const W = set.clientWidth, R = Math.round, list = links.length * 31 + 26; if (!W) return; wide = W > 760; set.classList.toggle('few', links.length < 6);
-    set.style.minHeight = wide ? '' : 64 + W * .5 + 52 + 90 + links.length * 20 + 56 + list + 'px';   // 링크가 많으면 화면이 길어진다
+    const W = set.clientWidth, R = Math.round, list = links.length * 31 + 14; if (!W) return; wide = W > 760; set.classList.toggle('few', links.length < 6);
+    set.style.minHeight = wide ? '' : 74 + W * .44 + (decks(links.length) * 1.34 - .34) * 140 + 40 + list + 'px';   // 링크가 많으면 화면이 길어진다
     const H = set.clientHeight;
-    const area = wide ? { x0: W * .51, x1: W * .9, y0: H * .13, y1: H * .81 } : { x0: 44, x1: W - 44, y0: 64 + W * .5 + 52, y1: H - list - 56 };
-    S = wide ? Math.min(H * .64, W * .35) : W * .5; cx = wide ? W * .245 : W / 2; cy = wide ? H * .53 : 64 + S / 2;
-    const nodes = links.length ? scatter(area, wide ? Math.max(17, Math.min(28, H * .031)) : 18) : [];
-    // 셋 사이에 더 가까운 점이 없을 때만 둘을 잇는다
-    const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), edges = nodes.flatMap((a, i) => nodes.slice(i + 1).filter(b => !nodes.some(c => c !== a && c !== b && Math.max(far(a, c), far(b, c)) < far(a, b))).map(b => [a, b]));
+    const area = wide ? { x0: W * .51, x1: W * .9, y0: H * .13, y1: H * .81 } : { x0: 46, x1: W - 46, y0: 74 + W * .44, y1: H - list - 40 };
+    if (!wide) { const spare = area.y1 - area.y0 - (decks(links.length) * 1.34 - .34) * 230; if (spare > 0) { area.y0 += spare * .5; area.y1 -= spare * .5; } }   // 긴 화면에서는 늘어지지 않게 가운데에 모은다
+    S = wide ? Math.min(H * .64, W * .35) : W * .44; cx = wide ? W * .245 : W / 2; cy = wide ? H * .53 : 44 + S / 2;
+    const [nodes, edges] = links.length ? constellate(area, wide ? Math.max(1, Math.min(1.55, H * .0017)) : 1) : [[], []];
     // 문양에서 나온 선은 왼쪽이 비어 있는 점으로만 간다
     first = [];
     [...nodes].sort((a, b) => a.x - b.x).forEach(a => {
@@ -493,12 +504,21 @@ if (loose.length && !$('.list') && !home) {
 }
 const list = $('.list');
 if (list) {
-  const rows = $('.rows', list), items = $$('.row', rows), plate = $('.plate', list), big = $('.plate img', list);
+  // Archive 에 모아둔 글은 글 목록과 사진 목록에 섞지 않는다. Archive 카테고리를 직접 열었을 때와 검색 결과에서는 그대로 보인다
+  const kept = t => /^\s*(.*\/)?\s*(archive|아카이브)\s*$/i.test(t);
+  if (!/^tt-body-search$/.test(body.id) && !kept($('h1', list).textContent)) {
+    const all = $$('.row', list), hide = all.filter(r => kept($('.m', r)?.textContent.replace(/^\s*,/, '').replace(/,[^,]*$/, '') || '')); hide.forEach(r => r.remove());
+    if (hide.length && hide.length === all.length) $('.rows', list).insertAdjacentHTML('beforeend', '<p class="empty">아직 비어 있습니다.</p>');
+  }
+  // 사진은 자르지 않고 원본 비율대로 건다
+  const ratio = (img, box) => { const set = () => img.naturalWidth && box.style.setProperty('--r', (img.naturalWidth / img.naturalHeight).toFixed(4)); if (img.complete) set(); img.addEventListener('load', set); };
+  const rows = $('.rows', list), items = $$('.row', rows), plate = $('.plate', list), big = $('.plate img', list); ratio(big, plate);
   const face = $('.profile .plate > *');   // 사진이 없는 글에는 프로필 그림을 대신 건다 (사진 목록에서만 보인다)
   const show = r => { const im = $('img:not(.stand)', r); if (im) { big.src = im.src; plate.hidden = false; } plate.classList.toggle('none', !im); };
   items.forEach((r, i) => {
     r.dataset.no = i + 1;
     if (!$('img', r)) { const c = face?.cloneNode(true), im = $('.im', r); if (c && im) { c.classList.add('stand'); im.append(c); } else r.classList.add('bare'); }
+    $$('img', r).forEach(m => ratio(m, m.closest('.im')));
     r.addEventListener('pointerenter', () => show(r)); r.addEventListener('focus', () => show(r));
   });
   const first = items.find(r => $('img:not(.stand)', r)); if (first) show(first);
