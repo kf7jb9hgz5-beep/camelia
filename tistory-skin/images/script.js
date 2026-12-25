@@ -135,6 +135,13 @@ $$('.pin b, .linkset b').forEach(b => {
   b.style.setProperty('--big', number ? big * .86 : 1.3);
 });
 
+// 자판이 떠 있을 때 로고를 누르면 자판이 닫히며 로고가 손가락 밑에서 밀려나 첫 번째 터치가 사라진다. 손을 떼는 순간 바로 이동시킨다
+$$('.seal').forEach(a => a.addEventListener('touchend', e => {
+  const f = document.activeElement, t = e.changedTouches[0], r = a.getBoundingClientRect();
+  if (!a.href || !f?.matches('input,textarea,[contenteditable]') || t.clientX < r.left || t.clientX > r.right || t.clientY < r.top || t.clientY > r.bottom) return;
+  e.preventDefault(); f.blur(); location.href = a.href;
+}));
+
 const body = document.body, home = body.id === 'tt-body-index';
 
 /* ── 홈: 핀과 지시선 ───────────────────── */
@@ -217,7 +224,7 @@ if (home) {
   edit(); addEventListener('hashchange', edit);
 
   // 패널
-  const focus = () => location.hash === '#search' && $('#q')?.focus({ preventScroll: true });
+  const focus = () => location.hash === '#search' && matchMedia('(hover:hover)').matches && $('#q')?.focus({ preventScroll: true });   // 손가락으로 쓰는 화면에서는 칸을 누를 때만 자판을 띄운다
   focus(); addEventListener('hashchange', focus);
   addEventListener('keydown', e => { if (e.key === 'Escape' && $('.panel:target')) location.hash = 'menu'; });
 }

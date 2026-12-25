@@ -149,6 +149,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .search{text-align:center;align-content:center;font-size:16px}
 .search p{display:flex;justify-content:center;align-items:baseline;gap:10px}
 .search input{width:min(230px,60vw);text-align:center;outline:0;font-size:16px;padding:10px 0}
+@media (hover:none){.search{align-content:start;padding-top:30svh}}
 .search input::placeholder{color:var(--ink);opacity:.35}
 .search button{font:12px/1 var(--mono);padding:16px}
 .search button:hover,.locked button:hover{background:var(--accent)}
