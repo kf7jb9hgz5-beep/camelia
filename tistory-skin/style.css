@@ -106,16 +106,18 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .linkset{position:relative;z-index:2;height:100%;min-height:560px;pointer-events:none}.linkset a,.net .node{pointer-events:auto}
 .linkset:not(:has(a))::after{content:"아직 비어 있습니다.";position:absolute;left:70%;top:50%;translate:-50% -50%}
 .net{position:absolute;inset:0;width:100%;height:100%}
-.net path{fill:none;stroke:var(--ink);stroke-width:1;transition:stroke-width .2s}.net path.on{stroke-width:3}.net .halo{stroke:var(--paper);stroke-width:7}
+.net path{fill:none;stroke:var(--ink);stroke-width:1;transition:stroke-width .2s}.net path.on{stroke-width:3}
 .net circle{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}.net .dot{fill:var(--ink);stroke:none;transition:scale .35s cubic-bezier(.2,1.6,.4,1)}
 .net .node{cursor:pointer}.net .inner{transition:scale .35s cubic-bezier(.2,1.6,.4,1)}.net .on .inner{scale:1.2}.net .node.on .dot{scale:2}
 .net text{font:500 12px var(--sans);text-anchor:middle;fill:var(--ink)}
-.linkset a{position:absolute;z-index:1;translate:-50%;text-align:center;white-space:nowrap;line-height:1.15;text-shadow:0 0 4px var(--paper),0 0 4px var(--paper),0 0 7px var(--paper),0 0 7px var(--paper)}
-.linkset b{display:block;font-weight:500;font-size:clamp(13px,1.08vw,17px);letter-spacing:-.015em}
+.linkset a{position:absolute;z-index:1;--tx:-50%;--ty:-50%;translate:var(--tx) var(--ty);text-align:center;white-space:nowrap;line-height:1.15}
+.linkset .r{--tx:0%;text-align:left}.linkset .l{--tx:-100%;text-align:right}.linkset .b{--ty:0%}.linkset .u{--ty:-100%}
+.linkset b{display:block;width:max-content;margin:auto;font-weight:500;font-size:clamp(13px,1.08vw,17px);letter-spacing:-.015em}
 .few b{font-size:clamp(14px,1.3vw,20px)}
 .linkset small{display:block;width:max-content;margin:auto;font:10.5px/1.6 var(--mono);opacity:.65}
+.linkset .r>*{margin-left:0;transform-origin:0 50%}.linkset .l>*{margin-right:0;transform-origin:100% 50%}
 .linkset a small{transition:opacity .2s}.linkset a.on small{opacity:0}.linkset a.on b{translate:0 .35em;font-family:var(--script);letter-spacing:0;scale:var(--big)}
-.linkset a.plain.on b{translate:0 .15em;font-family:inherit;scale:1.35}
+.linkset a.u.on b{translate:none}.linkset a.plain.on b{translate:none;font-family:inherit;scale:1.35}
 .linkset a:focus-visible{outline:0}
 
 /* 아카이브: 판은 --r(반지름)과 --x, --y(중심)로 놓인다 */
@@ -270,9 +272,9 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .profile .plate{width:52vw;margin:0 auto 46px}
   .profile h2{text-align:left;margin-left:24vw}.about{margin:6px 0 60px 24vw;max-width:none}
   .linkset{display:flex;flex-direction:column;justify-content:flex-end;padding:0 16px 14px}
-  .linkset a{position:relative;translate:none;display:flex;align-items:baseline;gap:8px;padding:7px 0;line-height:17px;letter-spacing:-.02em;text-shadow:none}
-  .linkset a::before{content:attr(data-n);min-width:.8em;font-size:13px}.linkset b,.few b{order:2;font-size:13px;letter-spacing:-.01em}
-  .linkset small{order:1;flex:1;width:auto;margin:0;height:0;overflow:hidden;border-bottom:1px dotted;opacity:1}.linkset a.on b{scale:1;translate:none;font-family:inherit}.linkset a.on small{opacity:1}
+  .linkset a{position:relative;translate:none;display:flex;align-items:baseline;gap:8px;padding:7px 0;line-height:17px;letter-spacing:-.02em;text-align:left}
+  .linkset a::before{content:attr(data-n);min-width:.8em;font-size:13px}.linkset b,.few b{order:2;margin:0;font-size:13px;letter-spacing:-.01em}
+  .linkset small{order:1;flex:1;width:auto;margin:0;height:0;overflow:hidden;border-bottom:1px dotted;opacity:1}.linkset a.on b,.linkset a.plain.on b{scale:1;translate:none;font-family:inherit}.linkset a.on small{opacity:1}
   .cross{padding:92px var(--pad) 40px}
   .archive{--r:42vw;--x:50vw;--y:calc(66px + 42vw)}
   .jacket{position:relative;right:auto;top:auto;width:auto;height:auto;margin:calc(66px + 59.6vw) 16px 44px;padding:14px 16px;box-shadow:0 -8px 30px #0000000d}

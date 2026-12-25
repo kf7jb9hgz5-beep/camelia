@@ -398,14 +398,39 @@ if (set) {
   let yaw = 0, pitch = 0, gy = 0, gp = 0, raf = 0, held = 0, t0 = 0, S = 0, cx = 0, cy = 0, wide = true, first = [], leads = [];
   // 점 하나는 동그라미 안의 동그라미
   const rings = r => `<circle r="${r}"/><circle class="inner" r="${r * (wide ? .64 : .76)}"/>`;
-  // 이름이 놓인 자리에서는 선을 끊는다
-  let spots = [], gaps = [];
-  const gap = (i, on) => {
-    const p = spots[i], g = gaps[i]; if (!g) return; if (!wide || !p) { g.setAttribute('d', ''); return; }
-    const b = $('b', links[i]), t = $('small', links[i]), k = swash(b), half = Math.max(b.offsetWidth / 2, t.offsetWidth / 2 * !!t.textContent.trim()) + 7, r = p.r;
-    const l = on ? Math.max(half, k.w * k.big / 2 + k.l + 6) : half, q = on ? Math.max(half, k.r - k.w * k.big / 2 + 6) : half, y = p.y + r;
-    // 동그라미 밑에서 좁게 시작해 글자 폭으로 벌어진다
-    g.setAttribute('d', `M${p.x - r * .7} ${y - r * .3}H${p.x + r * .7}L${p.x + q} ${y + 9}V${y + 17 + b.offsetHeight + t.offsetHeight + (on ? 4 : 0)}H${p.x - l}V${y + 9}Z`);
+  // 이름은 선과 다른 이름을 피해 동그라미의 위, 아래, 옆, 모서리 중 빈 쪽에 놓는다. 커서를 올려 필기체로 커졌을 때의 폭까지 따진다
+  const SIDES = [['b', 0, 1], ['r', 1, 0], ['l', -1, 0], ['u', 0, -1], ['b r', 1, 1], ['b l', -1, 1], ['u r', 1, -1], ['u l', -1, -1]];
+  const inside = (b, [x0, y0, x1, y1]) => {      // 선이 상자 안을 지나는 길이
+    let a = 0, z = 1; const dx = x1 - x0, dy = y1 - y0;
+    for (const [p, q] of [[-dx, x0 - b[0]], [dx, b[2] - x0], [-dy, y0 - b[1]], [dy, b[3] - y0]]) { if (!p) { if (q < 0) return 0; } else if (p < 0) a = Math.max(a, q / p); else z = Math.min(z, q / p); }
+    return z > a ? (z - a) * Math.hypot(dx, dy) : 0;
+  };
+  const both = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
+  const label = (nodes, lines, W, H) => {
+    const size = links.map(a => {
+      const b = $('b', a), t = $('small', a), f = parseFloat(getComputedStyle(b).fontSize), k = swash(b), lh = f * 1.15, m = ruler.measureText(b.textContent), plain = a.classList.contains('plain');
+      const base = (lh - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent - lh / 2;
+      return plain ? { w: b.offsetWidth, lh, f, note: t.textContent.trim() ? t.offsetWidth : 0, kw: b.offsetWidth * 1.35, l: 0, r: b.offsetWidth * 1.35, up: lh * .675, down: lh * .675 }
+        : { w: b.offsetWidth, lh, f, note: t.textContent.trim() ? t.offsetWidth : 0, kw: k.w * k.big, l: k.l, r: k.r, up: (m.actualBoundingBoxAscent - base) * k.big, down: (m.actualBoundingBoxDescent + base) * k.big };
+    });
+    const options = nodes.map((p, i) => SIDES.map(([side, sx, sy], n) => {
+      const z = size[i], w = Math.max(z.w, z.note), h = z.lh + (z.note ? 17 : 0), corner = sx && sy, ox = corner ? p.r * .74 + 5 : p.r + 10, oy = corner ? p.r * .74 + 3 : p.r + 10;
+      const x = p.x + sx * ox, y = p.y + sy * oy, top = sy > 0 ? y : sy < 0 ? y - h : y - h / 2, x0 = sx > 0 ? x : sx < 0 ? x - w : x - w / 2;
+      const mid = top + z.lh / 2 + (sy < 0 ? 0 : z.f * .35), o = sx > 0 ? x : sx < 0 ? x - z.kw : x - z.kw / 2;
+      return { side, x, y, cost: [0, 3, 4, 6, 8, 9, 10, 11][n], box: [x0, top, x0 + w, top + h], ink: [o - z.l, mid - z.up, o + z.r, mid + z.down] };
+    }));
+    const price = (o, i, pick) => {
+      const box = grow(o.box, 3), ink = grow(o.ink, 3); let c = o.cost;
+      lines.forEach(([l, k]) => { const a = inside(box, l), b = inside(ink, l); c += k * ((a ? 60 + a * 3 : 0) + (b ? 25 + b : 0)); });
+      nodes.forEach((q, j) => { const ring = [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]; if (j !== i) c += both(box, ring) + both(ink, ring) * .5; else c += both(o.ink, ring) * .15; });
+      pick.forEach((q, j) => { if (j !== i) c += both(box, q.box) + (both(ink, q.box) + both(box, q.ink)) * .15; });
+      for (const b of [box, ink]) c += Math.max(0, 14 - b[0], b[2] - W + 14, 14 - b[1], b[3] - H + 14) * 20;
+      return c;
+    };
+    let pick = options.map(o => o[0]);
+    for (let turn = 0; turn < 5; turn++) pick = options.reduce((now, os, i) => { now[i] = os.reduce((a, b) => price(b, i, now) < price(a, i, now) ? b : a); return now; }, [...pick]);
+    return pick;
   };
   // 링크 수마다 손으로 잡은 별자리. [가로, 세로, 크기] 와 잇는 순서이고, 여섯 개부터는 북두칠성처럼 꼬리 끝에 국자가 달린다
   const SKY = [,
@@ -429,7 +454,7 @@ if (set) {
       const n = Math.floor(N / D) + (d < N % D), [pts, joins] = SKY[n], y0 = box.y0 + d * tall * 1.34;
       pts.forEach(([x, y, r], i) => {
         const a = links[at + i], note = $('small', a); r *= unit;
-        nodes.push({ n: at + i + 1, x: box.x0 + (d % 2 ? 1 - x : x) * W, y: y0 + y * tall, r, w: wide ? Math.max(r * 2, $('b', a).offsetWidth, note.textContent.trim() ? note.offsetWidth : 0) : r * 2, h: wide ? 13 + a.offsetHeight - (parseFloat(a.style.paddingTop) || 0) : 0 });
+        nodes.push({ n: at + i + 1, x: box.x0 + (d % 2 ? 1 - x : x) * W, y: y0 + y * tall, r, w: wide ? Math.max(r * 2, $('b', a).offsetWidth, note.textContent.trim() ? note.offsetWidth : 0) : r * 2, h: wide ? 13 + a.offsetHeight : 0 });
       });
       joins.split(' ').filter(Boolean).forEach(e => edges.push([nodes[at + +e[0]], nodes[at + +e[1]]]));
       if (d) { let best, gap = 1e9; nodes.slice(0, at).forEach(a => nodes.slice(at).forEach(b => { const l = Math.hypot(a.x - b.x, a.y - b.y); if (l < gap) { gap = l; best = [a, b]; } })); edges.push(best); }
@@ -463,20 +488,29 @@ if (set) {
     });
     first.sort((a, b) => a.y - b.y); TIPS = [[], [8], [4, 6], [4, 8, 6]][first.length];
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = `<mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${links.map(() => '<path class="gap" style="fill:#000;stroke:none"/>').join('')}</mask><g mask="url(#gaps)">` + edges.map(([a, b]) => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.n}" data-b="${b.n}"/>`).join('') + '</g>'
-      + (wide ? first.map(a => `<g class="lead"><path class="halo"/><path data-a="${a.n}"/><circle r="9"/><circle class="dot" r="4"/></g>`).join('') : '')
+    svg.innerHTML = '<g>' + edges.map(([a, b]) => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" data-a="${a.n}" data-b="${b.n}"/>`).join('') + '</g>'
+      + (wide ? first.map(a => `<g class="lead"><path data-a="${a.n}"/><circle r="9"/><circle class="dot" r="4"/></g>`).join('') : '')
       + nodes.map(a => `<g class="node" data-n="${a.n}" transform="translate(${a.x} ${a.y})">${rings(a.r)}${wide ? `<circle class="dot" r="${a.r * .2}"/>` : `<text y="4.5">${a.n}</text>`}</g>`).join('');
     leads = $$('.lead', svg);
-    links.forEach((a, i) => { const p = nodes[i]; a.style.cssText = wide && p ? `left:${p.x}px;top:${p.y - p.r}px;padding-top:${p.r * 2 + 13}px` : ''; });
-    spots = nodes; gaps = $$('.gap', svg); links.forEach((a, i) => gap(i, false));
+    links.forEach(a => { a.style.cssText = ''; a.classList.remove('b', 'u', 'l', 'r'); });
+    if (wide && nodes.length) {
+      // 문양이 돌면 선도 조금씩 움직이므로 좌우로 돌았을 때의 자리까지 비워둔다
+      const lines = edges.map(([a, b]) => [[a.x, a.y, b.x, b.y], 1]);
+      first.forEach((a, i) => [0, -.45, .45].forEach(t => { const v = route(a, i, t, 0); for (let n = 2; n < v.length; n += 2) lines.push([[v[n - 2], v[n - 1], v[n], v[n + 1]], t ? .4 : 1]); }));
+      label(nodes, lines, W, H).forEach((o, i) => { links[i].style.cssText = `left:${o.x.toFixed(1)}px;top:${o.y.toFixed(1)}px`; links[i].classList.add(...o.side.split(' ')); });
+    }
     bust.style.cssText = `left:${cx - S / 2}px;top:${cy - S / 2}px;width:${S}px;height:${S}px`; draw();
+  };
+  // 문양 끝에서 동그라미까지 가는 선이 꺾이는 자리들
+  const route = (a, i, yaw, pitch) => {
+    const e = project(PATHS[TIPS[i]].pts.at(-1), yaw, pitch), x = cx + e[0] * S / 1240, y = cy + e[1] * S / 1240, end = a.x - a.r, k = Math.min(end - 12, x + Math.abs(a.y - y) + 26);
+    return [x, y, Math.max(x, k - Math.abs(a.y - y)), y, k, a.y, end, a.y];
   };
   const draw = () => {
     ornament(bustArt, { yaw, pitch });
     leads.forEach((g, i) => {
-      const e = project(PATHS[TIPS[i]].pts.at(-1), yaw, pitch), x = cx + e[0] * S / 1240, y = cy + e[1] * S / 1240, a = first[i], end = a.x - a.r, k = Math.min(end - 12, x + Math.abs(a.y - y) + 26), k0 = Math.max(x, k - Math.abs(a.y - y));
-      const d = `M${x.toFixed(1)} ${y.toFixed(1)}H${k0.toFixed(1)}L${k.toFixed(1)} ${a.y}H${end}`; [g.children[0], g.children[1]].forEach(p => p.setAttribute('d', d));
-      [g.children[2], g.children[3]].forEach(c => { c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); });
+      const [x, y, k0, , k, ly, end] = route(first[i], i, yaw, pitch), d = `M${x.toFixed(1)} ${y.toFixed(1)}H${k0.toFixed(1)}L${k.toFixed(1)} ${ly}H${end}`; g.children[0].setAttribute('d', d);
+      [g.children[1], g.children[2]].forEach(c => { c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); });
     });
   };
   const here = () => location.hash === '#link', frame = t => {
@@ -489,12 +523,11 @@ if (set) {
   addEventListener('pointermove', e => { if (!here()) return; held = performance.now(); gy = (e.clientX / innerWidth - .5) * 1.7; gp = (e.clientY / innerHeight - .5) * -.3; wake(); });
   // 점, 이름, 이어진 선이 함께 켜진다
   const light = i => {
-    links.forEach((a, j) => gap(j, j === i - 1));
     $$('[data-n]', set).forEach(e => e.classList.toggle('on', +e.dataset.n === i));
     $$('[data-a]', svg).forEach(e => e.classList.toggle('on', !!i && (+e.dataset.a === i || +e.dataset.b === i)));
   };
   const which = e => light(+e.target.closest('[data-n]')?.dataset.n || 0);
-  set.addEventListener('pointerover', which); set.addEventListener('pointerout', () => light(0)); set.addEventListener('focusin', which); set.addEventListener('focusout', () => light(0));
+  let off = 0; set.addEventListener('pointerover', e => { clearTimeout(off); which(e); }); set.addEventListener('pointerout', () => { clearTimeout(off); off = setTimeout(() => light(0), 70); });   // 동그라미에서 이름으로 건너갈 때 깜빡이지 않게 set.addEventListener('focusin', which); set.addEventListener('focusout', () => light(0));
   svg.addEventListener('click', e => { const g = e.target.closest('.node'); if (g) links[g.dataset.n - 1].click(); });
 }
 
