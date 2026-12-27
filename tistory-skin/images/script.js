@@ -291,6 +291,27 @@ $$('.post .body hr').forEach(e => {
   mark.setAttribute('class', 'divide'); mark.setAttribute('role', 'separator'); ornament(mark, { bold: 1.9 }); e.replaceWith(mark);
 });
 
+/* ── 글: 링크 카드, 사진 슬라이드 ───────────────────── */
+$$('.post .body .og-image').forEach(e => {
+  const src = getComputedStyle(e).backgroundImage.match(/url\("?([^")]+)/)?.[1], blank = () => e.classList.add('blank');
+  if (!src || src === location.href) return blank();
+  const test = new Image(); test.onerror = blank; test.src = src;
+});
+$$('.post .body .imageslideblock').forEach(f => {
+  const box = $('.image-container', f), shots = $$('.image-wrap', f), first = shots.length && $('img', shots[0]); if (!box || !first) return;
+  const bar = document.createElement('div'), no = document.createElement('span'), nav = document.createElement('div');
+  const fit = (w, h) => w > 0 && h > 0 && f.style.setProperty('--ar', w + '/' + h), real = () => fit(first.naturalWidth, first.naturalHeight);
+  fit(+first.dataset.originWidth || +first.getAttribute('width'), +first.dataset.originHeight || +first.getAttribute('height'));
+  if (first.complete) real(); first.addEventListener('load', real);
+  let at = Math.max(0, shots.findIndex(e => e.classList.contains('selected')));
+  const show = i => { at = (i + shots.length) % shots.length; shots.forEach((e, n) => e.classList.toggle('selected', n === at)); no.textContent = `(${at + 1}/${shots.length})`; };
+  ['prev', 'next'].forEach((t, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => show(at + (k ? 1 : -1)); nav.append(b); });
+  bar.className = 'turn'; bar.append(no); if (shots.length > 1) bar.append(nav); box.after(bar); show(at);
+  box.addEventListener('click', e => { if (e.target.closest('.image-wrap')) { e.preventDefault(); e.stopPropagation(); show(at + 1); } }, true);
+  let x = 0; box.addEventListener('touchstart', e => x = e.touches[0].clientX, { passive: true });
+  box.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - x; if (Math.abs(d) > 40) show(at + (d < 0 ? 1 : -1)); });
+});
+
 /* ── 글: 공감, 공유, 더보기 ─────────────────────
    글 끝의 로고를 티스토리 공감 줄로 옮겨 버튼으로 쓴다. 공감 여부와 숫자는 티스토리가 바꾸는 대로 따라간다 */
 const cheer = $('.post .container_postbtn'), stampMark = $('.post .end');

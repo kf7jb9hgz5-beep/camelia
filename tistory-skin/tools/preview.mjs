@@ -24,6 +24,8 @@ const body = `<p data-ke-size="size16">커피를 한 잔 내리고 식을 때까
 <hr data-ke-type="horizontalRule" data-ke-style="style1">
 <figure class="fileblock" data-ke-align="alignCenter"><a href="#"><div class="image"></div><div class="desc"><div class="filename"><span class="name">종이 샘플 열두 장.pdf</span></div><div class="size">0.12MB</div></div></a></figure>
 <table style="border-collapse: collapse; width: 100%;" border="1" data-ke-align="alignLeft" data-ke-style="style4"><tbody><tr><td style="width: 33.3333%;">종이</td><td style="width: 33.3333%;">무게</td><td style="width: 33.3333%;">느낌</td></tr><tr><td style="width: 33.3333%;">모조지</td><td style="width: 33.3333%;">120g</td><td style="width: 33.3333%;">매끈하다</td></tr><tr><td style="width: 33.3333%;">크라프트</td><td style="width: 33.3333%;">80g</td><td style="width: 33.3333%;">거칠고 얇다</td></tr><tr><td style="width: 33.3333%;">트레이싱지</td><td style="width: 33.3333%;">92g</td><td style="width: 33.3333%;">비친다</td></tr></tbody></table>
+<figure data-ke-type="opengraph"><a href="#"><div class="og-image" style="background-image:url(images/1.jpg)">&nbsp;</div><div class="og-text"><p class="og-title">벽돌의 간격을 재는 사람</p><p class="og-desc">줄눈이 1밀리미터 넓어지면 건물 전체의 표정이 달라진다.</p><p class="og-host">example.com</p></div></a></figure>
+<figure class="imageslideblock"><div class="image-container"><span class="image-wrap selected"><img src="images/5.jpg" alt=""></span><span class="image-wrap"><img src="images/7.jpg" alt=""></span><span class="image-wrap"><img src="images/1.jpg" alt=""></span></div></figure>
 <h3 data-ke-size="size23">인쇄</h3>
 <p data-ke-size="size16">한 가지 먹으로만 찍었다. 종이의 흰색이 두 번째 잉크 역할을 한다. 그 위에 아주 옅은 연보라를 한 번 더 지나가게 했는데, 가까이에서는 거의 보이지 않고 멀어질수록 드러난다.</p>`;
 
