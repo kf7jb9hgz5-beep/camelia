@@ -145,13 +145,16 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .band small{display:block;margin-top:5px;font:11px/1.5 var(--mono)}
 @keyframes unroll{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 
-.search{text-align:center;align-content:center;font-size:16px}
-.search p{display:flex;justify-content:center;align-items:baseline;gap:10px}
-.search input{width:min(230px,60vw);text-align:center;outline:0;font-size:16px;padding:10px 0}
-@media (hover:none){.search{align-content:start;padding-top:30svh}}
-.search input::placeholder{color:var(--ink);opacity:.35}
-.search button{font:12px/1 var(--mono);padding:16px}
-.search button:hover,.locked button:hover{background:var(--accent)}
+.search{--thread:#55565c;--line:min(360px,30vw);overflow:hidden;touch-action:manipulation}
+.search p,.search button{position:absolute;z-index:3;left:58.5%;top:calc(50% - 20px);height:40px}
+.search p{width:var(--line);border-bottom:1.2px solid}
+.search label,.search span{display:none}
+.search input{width:calc(100% - 58px);height:40px;outline:0;font-size:16px;font-weight:500;letter-spacing:-.02em}
+.search input::placeholder{color:var(--ink);opacity:.4}
+.search button{margin-left:var(--line);translate:-100% 0;padding-left:14px;font:12px/1 var(--mono)}.search button:hover{text-decoration:underline;text-underline-offset:4px}
+.cord,.punch{position:absolute;pointer-events:none}.cord{left:0;top:0}.punch{will-change:rotate;filter:drop-shadow(1px 2px 2px #0004)}
+@media(max-width:760px){.search p,.search button{left:24px;top:82px}.search p{width:auto;right:24px}.search button{left:auto;right:24px;margin:0;translate:none}}
+.locked button:hover{background:var(--accent)}
 
 /* ── 안쪽 페이지: 펼침면 ── */
 .top .name{position:fixed;z-index:6;left:var(--pad);top:18px;font-size:13px;font-weight:500;padding:8px 0}

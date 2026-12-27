@@ -102,6 +102,7 @@ const halftone = el => {
 };
 
 /* 홈과 링크 화면의 배경: 아래층은 가장자리로 갈수록 굵어지는 옅은 망점, 위층은 필기체를 찍은 망점 */
+const haze = (w, h) => (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); };
 const backdrop = (root, word) => {
   const tones = ['shade', 'word'].map(n => { const c = document.createElement('canvas'); c.className = 'tone ' + n; c.setAttribute('aria-hidden', 'true'); return c; }), lines = twoLines(word.textContent.trim());
   root.prepend(...tones);
@@ -112,7 +113,7 @@ const backdrop = (root, word) => {
     const size = many ? Math.min(w * (wide ? .52 : .95), fit, (flat ? h * 1.3 : w * 1.5) / unit.h * 100) : Math.max(w * .2, Math.min(w * (wide ? .52 : .95), fit)), b = setLines(lines, size, word, flat ? wide ? 1 : .72 : .12);
     const mid = !many ? h * .5 : wide ? Math.max(h * .5, h * .95 - b.low(tilt * Math.PI / 180)) : h * .57;   // 두 줄 이름의 높이: PC는 바닥에서 5% 띄우고, 휴대폰은 .57 지점
     const ink = mask(w, h, .5, g => { g.translate(w / 2, mid); g.rotate(tilt * Math.PI / 180); b.draw(g, -b.w / 2, -b.h / 2); });
-    stamp(tones[0], w, h, cell, (x, y) => { const u = x / w - .5, v = y / h - .5; return .1 * soft(Math.hypot(u * 1.5, v * 1.35) * 1.3 - .38 + .16 * Math.sin(u * 5 - v * 6)); });
+    stamp(tones[0], w, h, cell, haze(w, h));
     const dot = wide ? 11.5 : 7.5;   // 필기체 망점의 굵기: 클수록 글자가 흐려진다
     stamp(tones[1], w, h, dot, (x, y) => ink(x, y, dot * .42) ** .8 * .5);
     root.ink = ink; root.dispatchEvent(new Event('inked'));      // 필기체가 깔린 자리를 다른 곳에서도 볼 수 있게
@@ -227,6 +228,60 @@ if (home) {
   const focus = () => location.hash === '#search' && matchMedia('(hover:hover)').matches && $('#q')?.focus({ preventScroll: true });   // 손가락으로 쓰는 화면에서는 칸을 누를 때만 자판을 띄운다
   focus(); addEventListener('hashchange', focus);
   addEventListener('keydown', e => { if (e.key === 'Escape' && $('.panel:target')) location.hash = 'menu'; });
+}
+
+/* ── 서치: 끈에 매달린 펀칭 태그 ─────────────────────
+   흰 종이에 구멍을 촘촘히 뚫고 로고 자리만 비워 둔다. 커서가 스치거나 화면을 누르거나 글자를 치면 흔들린다.
+   크기는 h, 자리는 X·Y 에서, 끈과 구멍의 색은 style.css 의 .search{--thread} 에서 바꾼다. */
+const lookup = home && $('.search');
+if (lookup) {
+  const flat = document.createElement('canvas'), tag = document.createElement('canvas'), REST = 8; flat.className = 'cord'; tag.className = 'punch'; [flat, tag].forEach(c => c.setAttribute('aria-hidden', 'true')); lookup.prepend(flat, tag);
+  let seed = 4, tint = '', angle = REST, speed = 0, busy = false; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const sized = (c, w, h) => { const d = Math.min(3, devicePixelRatio || 1); c.width = w * d; c.height = h * d; c.style.width = w + 'px'; c.style.height = h + 'px'; const g = c.getContext('2d'); g.scale(d, d); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = tint; return g; };
+  const emblem = new Path2D(), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ornament(svg, { bold: 2.9 });
+  $$('path', svg).forEach(v => emblem.addPath(new Path2D(v.getAttribute('d')))); $$('circle', svg).forEach(v => { const [x, y, r] = ['cx', 'cy', 'r'].map(n => +v.getAttribute(n)); emblem.moveTo(x + r, y); emblem.arc(x, y, r, 0, 7); });
+
+  // 점들을 부드럽게 이은 뒤, 여러 올을 꼬아 실로 그린다
+  const strand = (g, P, k) => {
+    const q = []; P.slice(0, -1).forEach((b, i) => { const a = P[i - 1] || b, c = P[i + 1], d = P[i + 2] || c, n = Math.max(4, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 2)); for (let j = 0; j < n; j++) { const t = j / n; q.push([0, 1].map(m => .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3))); } }); q.push(P[P.length - 1]);
+    let len = 0; const L = q.map((p, i) => i ? len += Math.hypot(p[0] - q[i - 1][0], p[1] - q[i - 1][1]) : 0), nor = q.map((_, i) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(a[1] - b[1]) / l, (b[0] - a[0]) / l]; });
+    for (let s = 0; s < 6; s++) {
+      const turn = s * 1.05 + rnd() * .5, wave = (10.5 + rnd() * 2.1) * k, wide = (1.5 + rnd() * .9) * k; g.lineWidth = (1 + rnd() * .35) * k; g.beginPath();
+      q.forEach(([x, y], i) => { const d = wide * (.55 + .6 * Math.sin(L[i] / (62 * k) + 1) ** 2) * Math.sin(L[i] / wave + turn); g.lineTo(x + nor[i][0] * d, y + nor[i][1] * d); }); g.stroke();
+    }
+    g.lineWidth = .45 * k; g.globalAlpha = .4;
+    for (let i = 0; i < len / 13; i++) { const j = Math.floor(rnd() * (q.length - 1)), [x, y] = q[j], [a, b] = nor[j], l = (3 + rnd() * 5) * k * (rnd() < .5 ? 1 : -1), f = Math.abs(l) * .8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + a * l, y + b * l, x + a * l + b * f, y + b * l - a * f); g.stroke(); }
+    g.globalAlpha = 1;
+  };
+  const pose = () => { tag.style.rotate = angle.toFixed(3) + 'deg'; };
+  const draw = () => {
+    const W = lookup.clientWidth, H = lookup.clientHeight, wide = W > 760; if (!W || !H) return; tint = getComputedStyle(lookup).getPropertyValue('--thread').trim() || '#55565c';
+    const h = wide ? Math.min(H * .43, 420) : Math.min(H * .275, 205), w = h * .64, X = W * (wide ? .25 : .4), Y = H * (wide ? .38 : .54), k = wide ? .92 : .7, top = wide ? -8 : 124, eye = h * .024, ey = h * .062;
+    let g = sized(flat, W, H); const L = Y - top, b = Math.min(L * .4, W * .2), t = Math.min(L * .0125, wide ? 4 : 2.1); seed = 5;
+    strand(g, [[X - .8, Y], [X - b * .3, Y - L * .16], [X - b * .82, Y - L * .33], [X - b * 1.02, Y - L * .52], [X - b * .8, Y - L * .7], [X - b * .28, Y - L * .84], [X + b * .1, Y - L]], k);
+    strand(g, [[.8, 0], [6, -11], [3, -22], [6, -32], [17, -37], [29, -34], [37, -39], [38, -49], [30, -55], [22, -51], [23, -45], [27, -45]].map(([x, y]) => [X + x * t, Y + y * t]), k);
+    const m = 8, cell = w / 31, r = cell * .31, nx = Math.floor(w / cell - 2.6), ny = Math.floor(h / cell - 2.6), ink = mask(w, h, 1, c => { c.translate(w / 2, h * .55); c.scale(w / 1240, w / 1240); c.fill(emblem); });
+    g = sized(tag, w + m * 2, h + m * 2); g.translate(m, m); g.save(); g.fillStyle = getComputedStyle(lookup).backgroundColor; g.fillRect(0, 0, w, h); g.restore(); g.lineWidth = 1; g.strokeRect(.5, .5, w - 1, h - 1); seed = 4; g.beginPath();
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = (w - nx * cell) / 2 + i * cell, y = (h - ny * cell) / 2 + j * cell; if (Math.hypot(x - w / 2, y - ey) > eye * 2.8 && ink(x, y, cell * .3) < .22 && rnd() < soft((y - h * .02) / (h * .15)) * .985) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); } }
+    g.fill(); g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(w / 2, ey, eye, 0, 7); g.fill(); g.restore(); g.beginPath(); g.arc(w / 2, ey, eye, 0, 7); g.stroke();
+    g.lineWidth = 1.5 * k; const y2 = ey - eye * .2; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(w / 2 + i * 1.7 * k, -5 * k); g.quadraticCurveTo(w / 2 + i * 2.1 * k, y2 / 2, w / 2 + i * 1.1 * k, y2); g.stroke(); }
+    for (let i = 0; i < 4; i++) { const y = (i * 1.8 - 3) * k; g.beginPath(); g.moveTo(w / 2 - 7 * k, y); g.quadraticCurveTo(w / 2, y - 3 * k, w / 2 + 7 * k, y + .6 * k); g.stroke(); }
+    tag.style.left = X - w / 2 - m + 'px'; tag.style.top = Y - m + 'px'; tag.style.transformOrigin = `${w / 2 + m}px ${m}px`; pose();
+  };
+  const step = () => {
+    speed = Math.max(-2, Math.min(2, speed)) + (REST - angle) * .012; speed *= .975; angle += speed * .5;
+    if (location.hash !== '#search' || Math.abs(speed) + Math.abs(REST - angle) < .01) { busy = false; speed = 0; angle = REST; pose(); return; }
+    pose(); requestAnimationFrame(step);
+  };
+  const push = v => { if (still) return; speed += v; if (!busy) { busy = true; requestAnimationFrame(step); } };
+  let last = null, size = [0, 0], later = 0;
+  lookup.addEventListener('pointermove', e => { const r = tag.getBoundingClientRect(); if (last !== null && e.clientX > r.left - 20 && e.clientX < r.right + 20 && e.clientY > r.top && e.clientY < r.bottom) push((last - e.clientX) * .035); last = e.clientX; });
+  lookup.addEventListener('pointerdown', e => { if (e.target.closest('a,button,input')) return; const r = tag.getBoundingClientRect(); push(e.clientX > (r.left + r.right) / 2 ? 2 : -2); });
+  $('#q')?.addEventListener('input', () => push(rnd() < .5 ? .7 : -.7));
+  const open = () => { if (location.hash === '#search') push(-1.2); };
+  const fit = () => { const W = lookup.clientWidth, H = lookup.clientHeight; if (W === size[0] && matchMedia('(hover:none)').matches && H < size[1]) return; size = [W, H]; stamp(shade, W, H, W > 760 ? 9 : 6.5, haze(W, H)); draw(); };   // 자판이 올라와 화면이 낮아질 때는 다시 그리지 않는다
+  const shade = document.createElement('canvas'); shade.className = 'tone shade'; shade.setAttribute('aria-hidden', 'true'); lookup.prepend(shade);
+  fit(); open(); addEventListener('hashchange', open); addEventListener('resize', () => { clearTimeout(later); later = setTimeout(fit, 120); });
 }
 
 /* ── 아카이브: 재킷에서 반쯤 나온 레코드 ─────────────────────
