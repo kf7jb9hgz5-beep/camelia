@@ -221,7 +221,12 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .body figure.imageblock img{width:100%}
 .body figcaption{font:12px/1.5 var(--mono);padding-top:10px;text-align:left}
 .body a{border-bottom:1px solid}.body a:hover{background:var(--accent)}
-.body blockquote{margin:4em 0;padding:0 0 0 33%;border:0;font:inherit;font-weight:500}
+/* 티스토리 기본 모양이 id 로 지정돼 있어 같은 세기로 덮어쓴다 */
+:is(#tt-body-page,body) .post .body blockquote{position:relative;margin:56px 0 56px 50%;padding:0;border:0;background:none;font:500 15px/1.85 var(--sans);letter-spacing:-.02em;color:inherit;text-align:left;word-break:keep-all;overflow-wrap:anywhere}:is(#tt-body-page,body) .post .body blockquote p{margin:0;font:inherit;letter-spacing:inherit;color:inherit}
+:is(#tt-body-page,body) .post .body blockquote::before{content:"";position:absolute;right:calc(100% + 14px);top:14px;width:calc(100% - 14px);border-top:1px solid}
+:is(#tt-body-page,body) .post .body .divide{display:block;width:40px;height:40px;margin:48px auto;overflow:visible}
+:is(#tt-body-page,body) .post .body .fileblock{width:auto;height:auto;margin:34px 0;border:0;border-radius:0}:is(#tt-body-page,body) .post .body .fileblock a{display:flex;align-items:baseline;gap:8px;height:auto;border:0;background:none}:is(#tt-body-page,body) .post .body .fileblock a::before{content:"↓";font-weight:500;opacity:.38}:is(#tt-body-page,body) .post .body .fileblock a::after,:is(#tt-body-page,body) .post .body .fileblock .image{display:none}:is(#tt-body-page,body) .post .body .fileblock .desc{display:contents}
+:is(#tt-body-page,body) .post .body .fileblock .filename{display:flex;min-width:0;height:auto;margin:0;font:500 15px/1.6 var(--sans);letter-spacing:-.02em;color:inherit}:is(#tt-body-page,body) .post .body .fileblock .name{max-width:none;height:auto}:is(#tt-body-page,body) .post .body .fileblock a:hover .name{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}:is(#tt-body-page,body) .post .body .fileblock .size{position:relative;top:-5px;flex:none;height:auto;margin:0 0 0 -3px;font:10px/1.6 var(--mono);color:inherit}
 .body ul,.body ol{padding-left:2em;margin-bottom:1.85em}.body ul{list-style:"·  "}.body ol{list-style:decimal}
 .body pre{overflow-x:auto;padding:16px 0;border:1px solid;border-width:1px 0;font:13px/1.6 var(--mono)}
 .body table{display:block;max-width:100%;overflow-x:auto;border:0!important;border-collapse:collapse}.body td,.body th{border:1px solid;padding:6px 8px;min-width:5.5em}
@@ -355,7 +360,7 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .paging{position:static;justify-content:center;padding-bottom:40px;font-size:14px}.paging a{padding:12px}
   .post .verso h1{font-size:22px}
   .post dl{margin-top:44px}
-  .body blockquote{padding-left:24vw}
+  :is(#tt-body-page,body) .post .body blockquote{margin-left:36%}:is(#tt-body-page,body) .post .body blockquote::before{width:calc(56.25% - 14px)}
   .tags .recto{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

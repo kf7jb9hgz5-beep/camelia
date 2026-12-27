@@ -284,6 +284,13 @@ if (lookup) {
   fit(); open(); addEventListener('hashchange', open); addEventListener('resize', () => { clearTimeout(later); later = setTimeout(fit, 120); });
 }
 
+/* ── 글: 구분선 ─────────────────────
+   어떤 모양의 구분선을 골라도 작은 로고로 바꾼다 */
+$$('.post .body hr').forEach(e => {
+  const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  mark.setAttribute('class', 'divide'); mark.setAttribute('role', 'separator'); ornament(mark, { bold: 1.9 }); e.replaceWith(mark);
+});
+
 /* ── 글: 공감, 공유, 더보기 ─────────────────────
    글 끝의 로고를 티스토리 공감 줄로 옮겨 버튼으로 쓴다. 공감 여부와 숫자는 티스토리가 바꾸는 대로 따라간다 */
 const cheer = $('.post .container_postbtn'), stampMark = $('.post .end');

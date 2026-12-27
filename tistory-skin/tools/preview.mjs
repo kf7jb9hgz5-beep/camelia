@@ -20,6 +20,8 @@ const body = `<p data-ke-size="size16">커피를 한 잔 내리고 식을 때까
 <p data-ke-size="size16">요즘은 무엇을 더할지보다 무엇을 두지 않을지를 먼저 적는다. 화면에서 가장 오래 고친 부분은 결국 아무것도 놓지 않은 자리였다. 글과 종이 가장자리 사이, 그 거리를 정하는 데 사흘이 걸렸다.</p>
 <figure class="imageblock alignCenter"><span><img src="images/${imgs[0]}" alt=""></span><figcaption>도판 1. 책상 위, 오전</figcaption></figure>
 <blockquote data-ke-style="style1">비어 있는 곳부터 먼저 그렸다.</blockquote>
+<hr data-ke-type="horizontalRule" data-ke-style="style1">
+<figure class="fileblock" data-ke-align="alignCenter"><a href="#"><div class="image"></div><div class="desc"><div class="filename"><span class="name">종이 샘플 열두 장.pdf</span></div><div class="size">0.12MB</div></div></a></figure>
 <h3 data-ke-size="size23">인쇄</h3>
 <p data-ke-size="size16">한 가지 먹으로만 찍었다. 종이의 흰색이 두 번째 잉크 역할을 한다. 그 위에 아주 옅은 연보라를 한 번 더 지나가게 했는데, 가까이에서는 거의 보이지 않고 멀어질수록 드러난다.</p>`;
 
