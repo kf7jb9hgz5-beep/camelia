@@ -285,16 +285,21 @@ if (lookup) {
 }
 
 /* ── 글: 같은 카테고리의 다른 글 ─────────────────────
-   티스토리가 본문 끝에 넣는 표를 스킨의 목록으로 바꾸고, 같은 내용이 두 번 나오지 않게 하나로 합친다 */
-const others = $('.post .another_category'), after = $('.post .pn');
-if (others && after) {
+   제목을 빗금으로 이어 한 문단으로 쓴다. 티스토리가 본문 끝에 넣는 표가 있으면 날짜까지 가져오고, 두 번 나오지 않게 표는 지운다 */
+const others = $('.post .another_category'), mates = $('.post .related'), after = $('.post .pn');
+if (after && (others || mates)) {
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-  const rows = $$('tr', others).map(tr => { const a = $('a', tr), n = parseInt($('span', tr)?.textContent.replace(/\D/g, '')) || 0; return a && { href: a.href, title: a.textContent.trim(), n, date: $('td', tr)?.textContent.trim() || '' }; }).filter(Boolean);
+  const table = others ? $$('tr', others).map(tr => { const a = $('a', tr), n = parseInt($('span', tr)?.textContent.replace(/\D/g, '')) || 0; return a && { href: a.href, title: a.textContent.trim(), n, date: $('td', tr)?.textContent.trim() || '' }; }).filter(Boolean) : [];
+  const rows = table.length ? table : mates ? $$('li a', mates).map(a => ({ href: a.href, title: a.textContent.trim(), n: 0, date: '' })) : [];
   if (rows.length) {
-    const box = make('section', 'related'), head = make('h2'), from = $('h4 a, h3 a, .title a', others), list = make('ol');
-    if (from) { const a = make('a', '', from.textContent.trim()); a.href = from.href; head.append(a); } else head.textContent = 'More';
-    rows.forEach(r => { const li = make('li'), a = make('a'); a.href = r.href; a.append(make('span', '', r.title)); if (r.n) a.append(make('small', '', `(${r.n})`)); a.append(make('i'), make('time', '', r.date)); li.append(a); list.append(li); });
-    box.append(head, list); $$('.post .related').forEach(e => e.remove()); after.after(box); others.remove();
+    const box = make('section', 'related'), head = make('h2'), from = others && $('h4 a, h3 a, .title a', others), run = make('p', 'run');
+    if (from) { const a = make('a', '', from.textContent.trim()); a.href = from.href; head.append(a); } else head.textContent = $('h2', mates || box)?.textContent || 'More';
+    rows.forEach((r, i) => {
+      if (i) run.append(' ', make('i', '', '/'), ' ');
+      const a = make('a'), day = (r.date.replace(/^\d{4}\D+/, '').replace(/\s/g, '').replace(/\.$/, '') + (r.n ? ` (${r.n})` : '')).trim();
+      a.href = r.href; a.append(make('span', '', r.title)); if (day) a.append(make('sup', '', day)); run.append(a);
+    });
+    box.append(head, run); mates?.remove(); after.after(box); if (table.length) others.remove();
   }
 }
 
@@ -354,7 +359,7 @@ if (vault) {
   };
   const print = () => {
     if (!all) return; close();
-    const wide = innerWidth > 760, most = wide ? Math.max(3, Math.floor(tracks.clientHeight / 35)) * 2 : 16, pages = Math.ceil(all.length / most) || 1;
+    const wide = innerWidth > 760, most = wide ? Math.max(3, Math.floor(tracks.clientHeight / 27)) * 2 : 16, pages = Math.ceil(all.length / most) || 1;
     if (per && per !== most) page = Math.floor(page * per / most); per = most; page %= pages;
     const now = all.slice(page * per, (page + 1) * per), cut = now.length > 5 ? Math.ceil(now.length / 2) : now.length, abc = i => String.fromCharCode(65 + (page * 2 + i) % 26);
     tracks.replaceChildren(...(all.length ? [now.slice(0, cut), now.slice(cut)] : []).filter(v => v.length).map((v, i) => {
