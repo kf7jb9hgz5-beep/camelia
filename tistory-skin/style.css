@@ -166,6 +166,56 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .verso h1{font:500 14px/1.6 var(--sans)}
 .script{position:absolute;left:0;bottom:-.02em;font:400 19vw/1 var(--script);color:var(--dot);white-space:nowrap;pointer-events:none;padding:0 .16em}
 
+/* 방명록: 검은 틈에서 찍혀 나오는 영수증 */
+#tt-body-guestbook{--w:min(360px,88vw);--t:max(92px,12svh)}
+#tt-body-guestbook main::before{content:none}#tt-body-guestbook .top{background:none}
+.wall{position:fixed;inset:0;z-index:0}.wall .ghost{visibility:hidden}
+.slot{position:fixed;z-index:4;left:50%;top:var(--t);width:calc(var(--w) + 32px);max-width:calc(100vw - 16px);height:7px;translate:-50% 0;border-radius:4px;background:var(--ink)}
+.till{position:fixed;z-index:3;inset:calc(var(--t) + 3px) 0 0;display:block;overflow:hidden auto;scrollbar-width:thin}
+.till .verso{display:none}
+.till .recto{position:relative;width:var(--w);margin:0 auto 28px;padding:28px 24px 34px;visibility:hidden;font-size:13px}
+.till.out .recto{visibility:visible;animation:feed 2.4s steps(26) backwards}@keyframes feed{from{translate:0 -101%}}
+.sheet{position:absolute;inset:0;z-index:-1;filter:drop-shadow(0 0 .7px #000a) drop-shadow(0 10px 18px #0000001c)}
+.sheet b{position:absolute;inset:0;background:var(--paper);-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/12px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/12px 100%}
+.till h1{font:400 40px/1.15 "Pinyon Script",cursive;text-align:center}
+.when,.bye{margin:8px 0 0;font:11px/1.6 var(--mono);text-align:center}
+.bars{display:flex;justify-content:center;height:42px;margin-top:26px;overflow:hidden}.bars i{flex:none;background:var(--ink)}
+/* 티스토리가 그리는 목록과 쓰는 칸 */
+.till .tt-comment-cont{display:flex;flex-direction:column;margin:16px 0 0!important;padding:0!important;border:0!important;font-size:13px}
+.till .tt-comment-cont *{letter-spacing:-.02em}
+.till .tt-box-thumb,.till .tt_cmt_profile,.till .tt_cmt_info{display:none!important}
+.till .tt-area-reply{order:1;margin:0!important;padding:0!important;border:0!important}
+.till .tt-list-reply{margin:0!important;padding:8px 0!important;border:0!important;border-top:1px dashed var(--ink)!important;list-style:none;counter-reset:no}
+.till .tt-item-reply{margin:0!important;padding:9px 0!important;border:0!important;background:none!important;counter-increment:no}
+.till .tt-wrap-cmt{display:block!important;margin:0!important;padding:0!important;border:0!important}
+.till .tt-box-content{position:relative;display:grid!important;grid-template:"who when" auto "say say" auto "ask more" auto/1fr auto;gap:0 12px;align-items:baseline;float:none!important;width:auto!important;margin:0!important;padding:0!important}
+.till .tt-box-meta{grid-area:who;min-width:0;margin:0!important;padding:0!important}
+.till .tt-box-meta::before{content:counter(no,decimal-leading-zero);margin-right:10px;font:11px/1 var(--mono)}
+.till .tt-link-user{max-width:calc(100% - 46px)!important;color:inherit!important;font-size:13px!important;font-weight:500!important;line-height:1.5!important}
+.till .tt-wrap-desc{grid-area:say;margin:3px 0 0!important;padding:0!important}
+.till .tt_desc{margin:0!important;color:inherit!important;font-size:13px!important;line-height:1.65!important;word-break:break-all;text-align:justify}
+.till .tt-wrap-info{display:contents!important}
+.till .tt_date{grid-area:when;margin:0!important;padding:0!important;color:inherit!important;font:11px/1.5 var(--mono)!important;letter-spacing:0!important}
+.till .tt-wrap-link-comment{grid-area:ask;margin:3px 0 0!important;padding:0!important}.till .tt-wrap-link-comment::before{content:none!important}.till .tt-link-comment,.till .tt-link-comment *{padding-top:0!important;color:inherit!important;font:11px/1.5 var(--mono)!important}.till .tt-link-comment:hover{text-decoration:underline;text-underline-offset:3px}
+.till .tt-list-reply-comment{margin:0!important;padding:6px 0 0 20px!important;border:0!important;list-style:none}
+.till .tt-list-reply-comment .tt-item-reply{padding:6px 0 2px!important;counter-increment:none}.till .tt-list-reply-comment .tt-item-reply::before{content:none!important}.till .tt-list-reply-comment .tt-box-meta::before{content:"re"}
+.till .tt-box-modify{position:relative!important;top:auto!important;right:auto!important;grid-area:more;justify-self:end}
+.till .tt-list-modify,.till .tt_box_pwd,.till .tt-box-tooltip{border:1px solid var(--ink);border-radius:0!important;box-shadow:none!important}
+.till .tt_btn_prev_more{color:inherit!important;border:0!important;border-top:1px dashed var(--ink)!important;background:none!important;font:11px/36px var(--mono)!important}
+.till .tt-box-total{order:2;display:flex;justify-content:space-between;align-items:baseline;margin:0!important;padding:12px 0!important;border:0!important;border-top:1px dashed var(--ink)!important}
+.till .tt-box-total *{color:inherit!important;font:16px/1 var(--mono)!important}.till .tt-box-total .tt_txt_g{font-size:0!important}.till .tt-box-total .tt_txt_g::before{content:"total";font-size:16px}
+.till .tt-comment-cont>form{order:3;margin:0!important;padding:14px 0 0!important;border-top:1px dashed var(--ink)}
+.till .tt-area-write{display:block!important;margin:0!important;padding:0!important;border:0!important;background:none!important}.till .tt_wrap_write{margin:0!important;padding:0!important;border:0!important;float:none!important;width:auto!important}
+.till .tt-box-account{display:flex!important;gap:12px;margin:0 0 10px!important;padding:0!important;border:0!important}
+.till .tt-box-account input{flex:1 1 0;width:0!important;min-width:0;height:32px!important;margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid var(--ink)!important;border-radius:0!important;background:none!important;color:inherit!important;font:13px/1 var(--sans)!important}
+.till .tt-box-textarea,.till .tt-inner-g{margin:0!important;padding:0!important;border:0!important;background:none!important}
+.till .tt-inner-g{min-height:0!important;overflow-y:auto!important;border-bottom:1px solid var(--ink)!important}.till .tt_txt_user{display:none!important}
+.till .tt-cmt,.till .tt-inner-g textarea{display:block;width:100%!important;height:auto!important;min-height:72px!important;padding:8px 0!important;color:inherit!important;background:none!important;font:13px/1.65 var(--sans)!important;outline:0}
+.till .tt-box-write{display:flex!important;justify-content:space-between;align-items:center;margin:12px 0 0!important;padding:0!important;border:0!important}
+.till .tt-xe-label{margin:0 auto 0 0!important}.till .tt-xe-input-helper{margin-right:4px!important}.till .tt-xe-label-text{color:inherit!important;font-size:12px!important}
+.till .tt-btn_register{float:none!important;width:auto!important;min-width:0!important;height:34px!important;margin:0!important;padding:0 18px!important;font:12px/1 var(--mono)!important}.till .tt-btn_register:disabled{opacity:.3}
+@media(max-width:760px){.till .tt-cmt,.till .tt-inner-g textarea,.till .tt-box-account input{font-size:16px!important}.till .recto{padding-inline:20px}}
+
 /* 글 목록: 전시 도면의 작품 목록처럼 */
 .list .verso h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .list .plate{margin:auto;width:min(27vw,60svh,calc(52svh*var(--r,.8)));translate:0 -3svh;z-index:1}
