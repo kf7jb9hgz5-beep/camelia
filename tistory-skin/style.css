@@ -233,6 +233,24 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .body figure[data-ke-type=opengraph] p{margin:0 0 4px!important;font:12px/1.5 var(--sans)!important;color:inherit!important;overflow-wrap:anywhere}.body figure[data-ke-type=opengraph] .og-title{font-weight:500!important;font-size:14px!important}
 .body hr{border:0;margin:5em 0}
 .end{width:64px;margin:70px 0 90px}
+/* 공감, 공유, 더보기: 티스토리 버튼은 그대로 두고 모양만 바꾼다. 로고 전체가 공감 버튼이고, 누르면 까맣게 차며 반 바퀴 돈다 */
+.post .cheer{position:relative;display:flex;flex-wrap:wrap;justify-content:center;max-width:600px;margin:80px 0 100px;padding:104px 0 0;font:500 15px/1.4 var(--sans)}
+.post .cheer .end{position:absolute;left:50%;top:0;width:94px;height:94px;margin:0 0 0 -47px;overflow:visible;pointer-events:none;transition:fill .5s,rotate 1s cubic-bezier(.3,1.4,.4,1)}
+.post .cheer.ready .end{fill:#b9bbc1}.post .cheer.ready:has(.uoc-icon:hover) .end{fill:#85878e}.post .cheer.ready.liked .end{fill:var(--ink);rotate:180deg}
+.cheer .postbtn_like{float:none!important;display:flex;padding:0!important;border:0!important;border-radius:0!important}
+.cheer .wrap_btn{float:none!important;display:flex}.cheer .wrap_btn:first-of-type,.cheer .wrap_btn:has(>.uoc-icon){position:static!important}
+.cheer .wrap_btn+.wrap_btn::before,.cheer .btn_menu_toolbar::before,.cheer .tt-btn-support::before{content:"/";margin:0 .5em;padding:8px 0;color:var(--ink);opacity:.3;font:500 15px/1.4 var(--sans)}.cheer .wrap_btn:empty+.wrap_btn::before{content:none}
+.post .cheer .btn_post{display:flex;height:auto!important;margin:0;padding:8px 0!important;border:0;background:none;color:var(--ink)!important;cursor:pointer;touch-action:manipulation}.post .cheer button:focus:not(:focus-visible){outline:0!important}
+.cheer .btn_post.uoc-icon::after{content:"";position:absolute;left:50%;top:0;width:110px;height:106px;margin-left:-55px}
+.post .cheer .btn_post div.uoc-icon{display:flex}.post .cheer .btn_post .ico_postbtn{display:block;width:auto;height:auto;max-width:none;margin:0;background:none;font-size:0;text-indent:0;line-height:0}
+.cheer .btn_post .ico_postbtn::before,.cheer .btn_menu_toolbar .txt_state::before{font:500 15px/1.4 var(--sans);letter-spacing:-.025em}
+.cheer .ico_like::before{content:"like"}.cheer .like_on .ico_like::before{content:"liked"}.cheer .ico_share::before{content:"share"}.cheer .btn_post .ico_etc::before{content:"more"}.cheer .ico_statistics::before{content:"stats"}
+.cheer .like_on .ico_like::before,.cheer .btn_post:hover .ico_postbtn::before,.cheer .btn_menu_toolbar:hover .txt_state::before{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.post .cheer .btn_post .txt_like{margin:1px 0 0 3px!important;font:10px/1 var(--mono)!important;color:inherit!important}.cheer.none .txt_like{display:none!important}
+.post .cheer .btn_menu_toolbar,.post .cheer button.tt-btn-support{float:none;display:flex;align-items:flex-start;width:auto;height:auto;margin:0!important;padding:8px 0;border:0;border-radius:0;background:none;color:var(--ink);font:500 15px/1.4 var(--sans)!important}.post .cheer .btn_menu_toolbar::before{padding:0}.post .cheer button.tt-btn-support::before{padding:0}
+.post .cheer .btn_menu_toolbar .txt_state{margin:0;font-size:0!important;line-height:0!important}.cheer .txt_state::before{content:"subscribe"}.cheer .following .txt_state::before{content:"subscribed"}.cheer .btn_menu_toolbar .img_common_tistory{display:none!important}
+.post .cheer .layer_post{left:50%!important;translate:-50% 0;padding:6px 0;border:1px solid var(--ink);border-radius:0;box-shadow:none;background:var(--paper)}.cheer .layer_post .ico_sns,.cheer .layer_post .ico_postbtn{display:none}
+.post .cheer .layer_post .btn_mark{padding:8px 16px;font:500 13px/1.3 var(--sans)!important;color:var(--ink);text-align:center}.cheer .layer_post .btn_mark:hover{background:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .pn{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:600px;font-weight:500}
 .pn a:hover{background:linear-gradient(90deg,var(--accent),#0000)}.pn a:last-child{grid-column:2}
 .pn small{display:block;font:12px/2 var(--mono)}

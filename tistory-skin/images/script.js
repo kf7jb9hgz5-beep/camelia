@@ -284,6 +284,19 @@ if (lookup) {
   fit(); open(); addEventListener('hashchange', open); addEventListener('resize', () => { clearTimeout(later); later = setTimeout(fit, 120); });
 }
 
+/* ── 글: 공감, 공유, 더보기 ─────────────────────
+   글 끝의 로고를 티스토리 공감 줄로 옮겨 버튼으로 쓴다. 공감 여부와 숫자는 티스토리가 바꾸는 대로 따라간다 */
+const cheer = $('.post .container_postbtn'), stampMark = $('.post .end');
+if (cheer && stampMark) {
+  cheer.classList.add('cheer'); cheer.prepend(stampMark);
+  const sync = () => {
+    cheer.classList.toggle('ready', !!$('.btn_post.uoc-icon', cheer)); cheer.classList.toggle('liked', !!$('.like_on', cheer));
+    cheer.classList.toggle('none', !/\d/.test($('.txt_like', cheer)?.textContent || ''));   // 0이면 숫자 대신 '공감' 이 온다
+  };
+  sync(); const row = $('.postbtn_like', cheer);
+  if (row) new MutationObserver(sync).observe(row, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+}
+
 /* ── 글: 같은 카테고리의 다른 글 ─────────────────────
    제목을 빗금으로 이어 한 문단으로 쓴다. 티스토리가 본문 끝에 넣는 표가 있으면 날짜까지 가져오고, 두 번 나오지 않게 표는 지운다 */
 const others = $('.post .another_category'), mates = $('.post .related'), after = $('.post .pn');
