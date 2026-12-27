@@ -20,6 +20,7 @@ const body = `<p data-ke-size="size16">커피를 한 잔 내리고 식을 때까
 <p data-ke-size="size16">요즘은 무엇을 더할지보다 무엇을 두지 않을지를 먼저 적는다. 화면에서 가장 오래 고친 부분은 결국 아무것도 놓지 않은 자리였다. 글과 종이 가장자리 사이, 그 거리를 정하는 데 사흘이 걸렸다.</p>
 <figure class="imageblock alignCenter"><span><img src="images/${imgs[0]}" alt=""></span><figcaption>도판 1. 책상 위, 오전</figcaption></figure>
 <blockquote data-ke-style="style1">비어 있는 곳부터 먼저 그렸다.</blockquote>
+<div data-ke-type="moreLess" data-text-more="더보기" data-text-less="닫기"><a class="btn-toggle-moreless" onclick="this.parentNode.classList.toggle('open')">더보기</a><div class="moreless-content"><p data-ke-size="size16">글과 종이 가장자리 사이, 그 거리를 정하는 데 사흘이 걸렸다.</p></div></div>
 <hr data-ke-type="horizontalRule" data-ke-style="style1">
 <figure class="fileblock" data-ke-align="alignCenter"><a href="#"><div class="image"></div><div class="desc"><div class="filename"><span class="name">종이 샘플 열두 장.pdf</span></div><div class="size">0.12MB</div></div></a></figure>
 <table style="border-collapse: collapse; width: 100%;" border="1" data-ke-align="alignLeft" data-ke-style="style4"><tbody><tr><td style="width: 33.3333%;">종이</td><td style="width: 33.3333%;">무게</td><td style="width: 33.3333%;">느낌</td></tr><tr><td style="width: 33.3333%;">모조지</td><td style="width: 33.3333%;">120g</td><td style="width: 33.3333%;">매끈하다</td></tr><tr><td style="width: 33.3333%;">크라프트</td><td style="width: 33.3333%;">80g</td><td style="width: 33.3333%;">거칠고 얇다</td></tr><tr><td style="width: 33.3333%;">트레이싱지</td><td style="width: 33.3333%;">92g</td><td style="width: 33.3333%;">비친다</td></tr></tbody></table>
