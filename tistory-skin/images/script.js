@@ -303,6 +303,39 @@ if (after && (others || mates)) {
   }
 }
 
+// 블로그의 다른 화면을 읽어 온다
+const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html'); };
+
+/* ── 영수증: 카테고리가 품목, 글 개수가 값 ─────────────────────
+   들어갈 때마다 그 시각으로 새로 찍혀 나온다 */
+const till = home && $('.receipt');
+if (till) {
+  const name = $('h2', till), items = $('.items', till), all = $('.all b', till), when = $('.when', till);
+  const goods = $$('.cross .link_item').map(a => {
+    const row = document.createElement('a'), t = document.createElement('span'), n = document.createElement('b');
+    t.textContent = ([...a.childNodes].find(v => v.nodeType === 3 && v.textContent.trim()) || a).textContent.trim(); row.href = a.href; row.append(t, n); items.append(row);
+    return { n, href: a.href, v: parseInt($('.c_cnt', a)?.textContent.replace(/\D/g, '')) || 0 };
+  });
+  const total = () => { goods.forEach(g => { g.n.textContent = g.v; }); all.textContent = goods.reduce((s, g) => s + g.v, 0); };
+  // 바코드: 블로그 주소로 정해지는 장식
+  let r = 7; for (const c of location.host + name.textContent) r = (r * 31 + c.codePointAt(0)) >>> 0;
+  for (let i = 0; i < 58; i++) { r = (Math.imul(r, 1103515245) + 12345) >>> 0; const e = document.createElement('i'); e.style.cssText = `width:${1 + (r >> 16) % 3}px;margin-right:${1 + (r >> 19) % 3}px`; $('.bars', till).append(e); }
+  backdrop(till, $('.ghost', till));
+  const fit = () => { name.style.fontSize = ''; const w = name.clientWidth, z = parseFloat(getComputedStyle(name).fontSize); if (w && name.scrollWidth > w) name.style.fontSize = Math.max(14, z * w / name.scrollWidth) + 'px'; };
+  // 티스토리가 개수를 0 으로 알려 주는 카테고리는 직접 열어서 센다
+  let counted = false;
+  const count = () => {
+    if (counted) return; counted = true;
+    goods.filter(g => !g.v).forEach(g => get(g.href).then(d => { g.v = Math.max(parseInt($('main .list', d)?.dataset.count?.replace(/\D/g, '')) || 0, $$('main .row', d).length || $$('main .post .body', d).length); total(); }).catch(() => {}));
+  };
+  const print = () => {
+    if (location.hash !== '#receipt') return;
+    const d = new Date(), p = v => String(v).padStart(2, '0'); when.replaceChildren(`${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`, document.createElement('br'), location.host);
+    till.scrollTop = 0; total(); fit(); document.fonts?.ready.then(fit); count();
+  };
+  print(); addEventListener('hashchange', print);
+}
+
 /* ── 아카이브: 재킷에서 반쯤 나온 레코드 ─────────────────────
    "Archive" 카테고리의 글을 읽어 문단 하나를 문장 하나로 싣는다. 재킷에는 한 줄로 줄여 적고,
    커서를 올리거나 누르면 문장 길이만큼 긴 띠가 펼쳐진다. */
@@ -332,7 +365,6 @@ if (vault) {
     const root = $('.contents_style', body) || body, ps = $$(BLOCK, root).filter(e => !$(BLOCK, e) && !e.closest('.container_postbtn,.another_category,figure'));
     return (ps.length ? ps.map(text) : text(root).split('\n')).filter(Boolean).map(line);
   };
-  const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html'); };
   const load = async () => {
     const said = $('.said', vault); if (said.children.length) return read(said);
     const urls = new Set(), bodies = [];

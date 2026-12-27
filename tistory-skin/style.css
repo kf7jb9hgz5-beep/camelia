@@ -118,6 +118,20 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .linkset b{--big:1.55}.linkset a small{transition:opacity .2s}.linkset a.on small{opacity:0}.linkset a.on b{translate:var(--hx,0) var(--hy,0);pointer-events:none;font-family:var(--script);letter-spacing:0;scale:var(--big)}
 .linkset a:focus-visible{outline:0}
 
+/* 영수증 */
+.receipt{--w:min(300px,76vw);--t:max(92px,12svh)}
+.receipt>.tone{position:fixed}
+.slot{position:absolute;z-index:3;left:50%;top:var(--t);width:calc(var(--w) + 44px);height:7px;margin-left:calc(var(--w)/-2 - 22px);border-radius:4px;background:var(--ink)}
+.feed{position:absolute;z-index:2;left:50%;top:calc(var(--t) + 3px);width:calc(var(--w) + 60px);margin-left:calc(var(--w)/-2 - 30px);padding:0 30px 18px;overflow:hidden}
+.paper{filter:drop-shadow(0 0 .7px #000a) drop-shadow(0 10px 18px #0000001c)}.receipt:target .paper{animation:feed 2.2s steps(22) both}
+@keyframes feed{from{translate:0 -101%}}
+.slip{padding:26px 22px 32px;background:var(--paper);-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/12px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/12px 100%}
+.slip h2{margin:0;font:400 34px/1.2 "Pinyon Script","Pretendard Variable",cursive;text-align:center;white-space:nowrap}
+.when,.bye{margin:8px 0 0;font:11px/1.6 var(--mono);text-align:center}.slip hr{margin:14px 0;border:0;border-top:1px dashed}
+.items a{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:4px 0;font-size:13px;line-height:1.4}.items a:hover span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.slip b{flex:none;font:12px/1 var(--mono)}.sum{display:flex;justify-content:space-between;align-items:baseline;margin:0;font:12px/1.9 var(--mono)}.sum.all,.sum.all b{font-size:16px}
+.bars{display:flex;justify-content:center;height:40px;margin-top:20px;overflow:hidden}.bars i{flex:none;background:var(--ink)}
+
 /* 아카이브: 판은 --r(반지름)과 --x, --y(중심)로 놓인다 */
 .archive{--r:min(56svh,36vw);--x:27vw;--y:max(53svh,300px);overflow:hidden auto}
 .archive>.tone{position:fixed}.archive>.ghost{visibility:hidden}
