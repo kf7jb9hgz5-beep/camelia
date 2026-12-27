@@ -540,6 +540,32 @@
       <default><![CDATA[25.9,96.7,-13,97]]></default>
     </variable>
   </variablegroup>
+  <variablegroup name="버튼 6">
+    <variable>
+      <name>b6-label</name>
+      <label><![CDATA[이름]]></label>
+      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[Guest]]></default>
+    </variable>
+    <variable>
+      <name>b6-link</name>
+      <label><![CDATA[연결 주소]]></label>
+      <description><![CDATA[예: /category/사진  /tag  /guestbook  #profile  #category  #link  #search]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[/guestbook]]></default>
+    </variable>
+    <variable>
+      <name>b6-pos</name>
+      <label><![CDATA[위치]]></label>
+      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
+      <type>STRING</type>
+      <option />
+      <default><![CDATA[74.1,96.7,113,97]]></default>
+    </variable>
+  </variablegroup>
   <variablegroup name="버튼 7">
     <variable>
       <name>b7-label</name>

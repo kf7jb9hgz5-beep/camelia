@@ -32,7 +32,7 @@ function render(id, o) {
   s = s.replace('<div class="said" hidden></div>', `<div class="said" hidden>${SAID.map(t => `<p>${t}</p>`).join('')}</div>`);
   s = pick(s, 's_search', true);
   s = pick(s, 's_link_rep', r => [['Instagram', 'https://www.instagram.com'], ['Behance', 'https://www.behance.net']].map(([a, b]) => fill(r, { link_site: a, link_url: b })).join(''));
-  s = pick(s, 's_list', o.list && (x => fill(pick(pick(x, 's_list_empty', false), 's_list_rep', r => o.list.map(p => fill(pick(r, 's_list_rep_thumbnail', !!p.im), { list_rep_link: 'post.html', list_rep_thumbnail_url: p.im, list_rep_title_text: p.t, list_rep_category: p.c, list_rep_regdate: p.d })).join('')), { list_count: o.list.length, list_conform: o.name, list_count: o.list.length, list_style: o.style || 'index' })));
+  s = pick(s, 's_list', o.list && (x => fill(pick(pick(x, 's_list_empty', false), 's_list_rep', r => o.list.map(p => fill(pick(r, 's_list_rep_thumbnail', !!p.im), { list_rep_link: 'post.html', list_rep_thumbnail_url: p.im, list_rep_title_text: p.t, list_rep_category: p.c, list_rep_regdate: p.d })).join('')), { list_conform: o.name, list_count: o.list.length, list_style: o.style || 'index' })));
   s = pick(s, 's_article_protected', false); s = pick(s, 's_notice_rep', false); s = pick(s, 's_page_rep', false);
   s = pick(s, 's_article_rep', o.post && (x => { x = pick(x, 's_index_article_rep', false); x = pick(x, 's_ad_div', false); x = pick(x, 's_article_related_rep', r => posts.slice(1, 5).map(p => fill(r, { article_related_rep_link: 'post.html', article_related_rep_title: p.t })).join(''));
     for (const k of ['s_permalink_article_rep', 's_tag_label', 's_article_prev', 's_article_next', 's_article_related']) x = pick(x, k, true);
