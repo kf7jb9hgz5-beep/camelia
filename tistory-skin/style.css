@@ -236,9 +236,10 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .pn{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:600px;font-weight:500}
 .pn a:hover{background:linear-gradient(90deg,var(--accent),#0000)}.pn a:last-child{grid-column:2}
 .pn small{display:block;font:12px/2 var(--mono)}
-.related{margin-top:90px;max-width:600px}.related h2{font:12px/2 var(--mono)}.related h2::before{content:"("}.related h2::after{content:")"}
-.related ol{counter-reset:n}.related li{counter-increment:n}.related li a{display:grid;grid-template-columns:40px 1fr;padding:3px 0}
-.related li a::before{content:counter(n)}.related li a:hover{background:linear-gradient(90deg,var(--accent),#0000)}
+.related{margin-top:90px;max-width:600px}.related h2{margin-bottom:12px;font:12px/2 var(--mono)}.related h2::before{content:"("}.related h2::after{content:")"}
+.related li a{display:flex;align-items:baseline;gap:10px;padding:7px 0}.related li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.related li i{flex:1;min-width:24px;border-bottom:1px dotted}.related li small,.related time{flex:none;font:12px/1 var(--mono)}.related li small{margin-left:-4px}
+.related li a:hover i{border-bottom-style:solid}
 .comments{margin-top:110px;max-width:600px}
 .locked input{border-bottom:1px solid;font-size:16px;outline:0;text-align:center}.locked button{font:12px/1 var(--mono);padding:14px 0}
 

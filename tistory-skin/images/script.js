@@ -284,6 +284,20 @@ if (lookup) {
   fit(); open(); addEventListener('hashchange', open); addEventListener('resize', () => { clearTimeout(later); later = setTimeout(fit, 120); });
 }
 
+/* ── 글: 같은 카테고리의 다른 글 ─────────────────────
+   티스토리가 본문 끝에 넣는 표를 스킨의 목록으로 바꾸고, 같은 내용이 두 번 나오지 않게 하나로 합친다 */
+const others = $('.post .another_category'), after = $('.post .pn');
+if (others && after) {
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const rows = $$('tr', others).map(tr => { const a = $('a', tr), n = parseInt($('span', tr)?.textContent.replace(/\D/g, '')) || 0; return a && { href: a.href, title: a.textContent.trim(), n, date: $('td', tr)?.textContent.trim() || '' }; }).filter(Boolean);
+  if (rows.length) {
+    const box = make('section', 'related'), head = make('h2'), from = $('h4 a, h3 a, .title a', others), list = make('ol');
+    if (from) { const a = make('a', '', from.textContent.trim()); a.href = from.href; head.append(a); } else head.textContent = 'More';
+    rows.forEach(r => { const li = make('li'), a = make('a'); a.href = r.href; a.append(make('span', '', r.title)); if (r.n) a.append(make('small', '', `(${r.n})`)); a.append(make('i'), make('time', '', r.date)); li.append(a); list.append(li); });
+    box.append(head, list); $$('.post .related').forEach(e => e.remove()); after.after(box); others.remove();
+  }
+}
+
 /* ── 아카이브: 재킷에서 반쯤 나온 레코드 ─────────────────────
    "Archive" 카테고리의 글을 읽어 문단 하나를 문장 하나로 싣는다. 재킷에는 한 줄로 줄여 적고,
    커서를 올리거나 누르면 문장 길이만큼 긴 띠가 펼쳐진다. */
