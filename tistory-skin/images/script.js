@@ -303,23 +303,6 @@ if (after && (others || mates)) {
   }
 }
 
-/* ── 방명록: 영수증 ─────────────────────
-   검은 틈에서 영수증이 찍혀 나온다. 글 목록과 쓰는 칸은 티스토리가 그린 것을 그대로 두고 종이와 머리말, 바코드만 둘러 준다 */
-const book = $('.guest .recto');
-if (book) {
-  const root = book.closest('.guest'), make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
-  const wall = make('div', 'wall', make('p', 'ghost')), title = $('h1', root), d = new Date(), p = v => String(v).padStart(2, '0'), bars = make('div', 'bars');
-  let r = 7; for (const c of location.host + 'guest') r = (r * 31 + c.codePointAt(0)) >>> 0;
-  for (let i = 0; i < 64; i++) { r = (Math.imul(r, 1103515245) + 12345) >>> 0; const e = make('i'); e.style.cssText = `width:${1 + (r >> 16) % 3}px;margin-right:${1 + (r >> 19) % 3}px`; bars.append(e); }
-  bars.setAttribute('aria-hidden', 'true');
-  book.prepend(make('i', 'sheet', make('b')), title, make('p', 'when', `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`, make('br'), location.host));
-  book.append(bars, make('p', 'bye', 'thank you'));
-  root.before(wall, make('i', 'slot')); root.classList.add('till'); backdrop(wall, $('.ghost', wall));
-  // 티스토리가 목록을 다 그린 다음에 찍기 시작한다
-  const out = () => { eye.disconnect(); clearTimeout(late); root.classList.add('out'); }, ready = () => { if ($('.tt-comment-cont', book)) { eye.disconnect(); setTimeout(out, 150); } };
-  const eye = new MutationObserver(ready), late = setTimeout(out, 2500); eye.observe(book, { childList: true, subtree: true }); ready();
-}
-
 /* ── 아카이브: 재킷에서 반쯤 나온 레코드 ─────────────────────
    "Archive" 카테고리의 글을 읽어 문단 하나를 문장 하나로 싣는다. 재킷에는 한 줄로 줄여 적고,
    커서를 올리거나 누르면 문장 길이만큼 긴 띠가 펼쳐진다. */
