@@ -297,6 +297,17 @@ if (cheer && stampMark) {
   if (row) new MutationObserver(sync).observe(row, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
 }
 
+/* ── 글: 댓글 날짜 ─────────────────────
+   댓글은 티스토리가 나중에 그려 넣으므로, 그릴 때마다 날짜를 12.20 처럼 줄여 옆에 적어 둔다 */
+const notes = $('.post .comments');
+if (notes) {
+  const shorten = () => $$('.tt_date', notes).forEach(e => {
+    const m = e.textContent.match(/\d{4}\D+(\d{1,2})\D+(\d{1,2})/), day = m ? m[1].padStart(2, '0') + '.' + m[2].padStart(2, '0') : '';
+    if (day && e.dataset.day !== day) { e.dataset.day = day; e.title = e.textContent; }
+  });
+  shorten(); new MutationObserver(shorten).observe(notes, { subtree: true, childList: true, characterData: true });
+}
+
 /* ── 글: 같은 카테고리의 다른 글 ─────────────────────
    제목을 빗금으로 이어 한 문단으로 쓴다. 티스토리가 본문 끝에 넣는 표가 있으면 날짜까지 가져오고, 두 번 나오지 않게 표는 지운다 */
 const others = $('.post .another_category'), mates = $('.post .related'), after = $('.post .pn');
