@@ -6,6 +6,8 @@
 티스토리 관리 > 꾸미기 > 스킨 변경 > 스킨 등록 > 추가에서 아래 파일을 한꺼번에 올립니다.
 `index.xml` `skin.html` `style.css` `images/script.js` `preview.gif` `preview256.jpg` `preview560.jpg` `preview1600.jpg`
 
+브금을 넣으려면 `bgm.mp3` 라는 이름으로 파일업로드에 함께 올립니다(이 저장소에는 음원을 넣지 않습니다). 첫 화면의 그림, 동그라미 버튼, Archive 의 판을 누르면 켜지고, 파일이 없으면 버튼도 나오지 않습니다.
+
 `tools/`, `brand/`와 이 문서는 올리지 않습니다. 홈 설정은 커버가 아니라 "최신 글"로 두세요.
 
 ## 바꾸기 (꾸미기 > 스킨 편집)
