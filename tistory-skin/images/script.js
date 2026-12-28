@@ -731,7 +731,7 @@ if (list) {
 }
 
 /* ── 브금 ───────────────────────────────────
-   Archive 의 판을 눌러 켜고 끈다.
+   Archive 의 판을 눌러 켜고 끈다. 판 가운데 로고는 메뉴로 돌아간다.
    켜고 끈 것과 듣던 곳을 기억해 다음 화면에서 이어 튼다. bgm.mp3 가 없으면 판은 메뉴로 가는 버튼이 된다. */
 {
   const song = new Audio(), disc = $('.archive .disc'), LOUD = .6;
@@ -749,7 +749,7 @@ if (list) {
   song.addEventListener('loadedmetadata', () => { const t = +keep('bgm-at'); if (t > 0 && t < song.duration) song.currentTime = t; }, { once: true });
   song.addEventListener('timeupdate', () => { if (!song.paused) keep('bgm-at', song.currentTime); });
   song.addEventListener('error', () => { gone = true; wait(false); if (disc) disc.setAttribute('aria-label', '메뉴로'); });
-  if (disc) { disc.setAttribute('aria-label', '음악 켜고 끄기'); disc.addEventListener('click', e => { if (gone) return; e.preventDefault(); if ($('.archive .band').hidden) flip(); }); }
+  if (disc) { disc.setAttribute('aria-label', '음악 켜고 끄기, 가운데 로고는 메뉴로'); disc.addEventListener('click', e => { const r = disc.getBoundingClientRect(), logo = e.detail && Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < r.width * .19; if (gone || logo) return; e.preventDefault(); if ($('.archive .band').hidden) flip(); }); }
   // 다른 탭이나 앱으로 가 있는 동안은 멈춘다
   document.addEventListener('visibilitychange', () => { if (!on || gone) return; if (document.hidden) { clearInterval(fade); song.pause(); song.volume = vol = 0; } else play(); });
   song.src = BGM; if (on) play();
