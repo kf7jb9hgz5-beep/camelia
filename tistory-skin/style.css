@@ -172,15 +172,16 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .list .plate img{height:auto}
 .list .plate.none{visibility:hidden}
 .list .plate[hidden]{display:none}
+.loose:not(.rows .loose){display:none}
 .list:not([data-view=photo]) .im{display:none}
 .list:not([data-view=photo]) .row{display:block;position:relative;padding:3px 0 3px 40px;transition:opacity .3s}
 .row::before{content:attr(data-no)}
 .list:not([data-view=photo]) .row::before{position:absolute;left:0}
 .row .t{font-weight:500}.row .t::before{content:"〈"}.row .t::after{content:"〉"}
-.list:not([data-view=photo]) .rows:has(.row:hover) .row:not(:hover){opacity:.25}
+@media(hover:hover){.list:not([data-view=photo]) .rows:has(.row:hover) .row:not(:hover){opacity:.25}}
 .empty{padding:20vh 0}
 
-.paging{position:fixed;z-index:4;right:var(--pad);bottom:16px;display:flex;gap:4px;font:12px/1 var(--mono)}
+.paging{position:fixed;z-index:4;background:var(--paper);right:var(--pad);bottom:16px;display:flex;gap:4px;font:12px/1 var(--mono)}
 .paging a{padding:10px 6px}.paging a:hover,.paging .selected{background:var(--accent)}.paging .selected{padding:2px 5px}
 .paging .no-more-prev,.paging .no-more-next{visibility:hidden}
 
@@ -204,7 +205,7 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .strip .row:nth-child(6n+4){--h:22svh}
 .strip .row:nth-child(6n+5){--h:58svh;align-self:flex-end}
 .strip .row:nth-child(6n){--h:32svh;align-self:center}
-.strip .rows:has(.row:hover) .row:not(:hover) img{opacity:.3}
+@media(hover:hover){.strip .rows:has(.row:hover) .row:not(:hover) img{opacity:.3}}
 }
 .im img{transition:opacity .4s}
 
@@ -358,6 +359,7 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .script{position:relative;left:auto;bottom:auto;font-size:34vw;padding:0;margin:6px 0 -20px -6px;overflow:visible}
   .list .plate{width:min(76vw,calc(65vw*var(--r,.8)));margin:38px auto 26px;translate:none}
   .list .script{display:none}
+  .list.pic:not([data-view=photo]) .verso{height:calc(65vw + 82px)}.list.pic:not([data-view=photo]) .plate{margin:auto}
   .list:not([data-view=photo]) .row{padding-block:6px;padding-left:30px}
   .strip .plate{display:none}
   .strip .row{display:block;width:62vw;margin:0 17px 70px;font-size:12px}

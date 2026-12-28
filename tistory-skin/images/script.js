@@ -681,10 +681,17 @@ const large = $$('.script, .profile .ghost'), press = () => large.forEach(e => e
 press(); let pressing = 0; addEventListener('resize', () => { clearTimeout(pressing); pressing = setTimeout(press, 140); });
 
 /* ── 목록 ───────────────────────────── */
+// 티스토리 설정이 '목록 + 내용' 이면 같은 글이 목록 밖에도 한 번 더 나온다(.loose). 모두 목록 하나로 모으고 겹치는 글은 뺀다
 const loose = $$('.row.loose');
-if (loose.length && !$('.list') && !home) {
-  const l = document.createElement('section'); l.className = 'list spread'; l.innerHTML = '<div class="verso"><h1></h1><figure class="plate" hidden><img alt=""></figure></div><div class="recto rows"></div>';
-  $('h1', l).textContent = document.title; loose[0].before(l); $('.rows', l).append(...loose);
+if (loose.length && !home) {
+  let l = $('.list');
+  if (!l) {
+    l = document.createElement('section'); l.className = 'list spread'; l.innerHTML = '<div class="verso"><h1></h1><figure class="plate" hidden><img alt=""></figure></div><div class="recto rows"></div>';
+    $('h1', l).textContent = document.title; loose[0].before(l);
+  }
+  const rows = $('.rows', l), id = r => { try { return decodeURIComponent(new URL(r.href).pathname).replace(/^\/m(?=\/)|\/$/g, ''); } catch { return r.href; } }, seen = new Set($$('.row', rows).map(id));
+  loose.forEach(r => { if (seen.has(id(r))) r.remove(); else { seen.add(id(r)); rows.append(r); } });
+  if ($('.row', rows)) $('.empty', rows)?.remove();
 }
 const list = $('.list');
 if (list) {
@@ -699,21 +706,23 @@ if (list) {
   const face = $('.profile .plate > *');   // 사진이 없는 글에는 프로필 그림을 대신 건다 (사진 목록에서만 보인다)
   // 미리보기는 다 불러온 사진만 건다. 사진과 틀의 비율이 한 번에 바뀌고, 그사이 다른 줄로 옮겨 갔으면 걸지 않는다
   const shots = new Map(), shot = src => {
-    if (!shots.has(src)) { const m = new Image(); m.alt = ''; m.src = src; shots.set(src, m.decode().then(() => m, () => null)); }
+    if (!shots.has(src)) { const m = new Image(); m.alt = ''; m.src = src; shots.set(src, m.decode().then(() => m, () => { if (m.naturalWidth) return m; shots.delete(src); return null; })); }
     return shots.get(src);
   };
   let now = 0;
   const show = r => {
-    const im = $('img:not(.stand)', r), turn = ++now; plate.classList.add('none'); if (!im) return;
-    shot(im.src).then(m => { if (!m || turn !== now) return; plate.style.setProperty('--r', (m.naturalWidth / m.naturalHeight).toFixed(4)); $('img', plate).replaceWith(m); plate.hidden = false; plate.classList.remove('none'); });
+    const im = $('img:not(.stand)', r), turn = ++now, blank = () => { if (turn === now) plate.classList.add('none'); }; if (!im) return blank();
+    const late = setTimeout(blank, 160);   // 금방 뜨는 사진은 깜빡이지 않고 바로 바뀐다
+    shot(im.src).then(m => { clearTimeout(late); if (turn !== now) return; if (!m) return blank(); plate.style.setProperty('--r', (m.naturalWidth / m.naturalHeight).toFixed(4)); $('img', plate).replaceWith(m); plate.hidden = false; plate.classList.remove('none'); });
   };
   items.forEach((r, i) => {
     r.dataset.no = i + 1;
     if (!$('img', r)) { const c = face?.cloneNode(true), im = $('.im', r); if (c && im) { c.classList.add('stand'); im.append(c); } else r.classList.add('bare'); }
     $$('img', r).forEach(m => ratio(m, m.closest('.im')));
-    r.addEventListener('pointerenter', () => show(r)); r.addEventListener('focus', () => show(r));
+    // 손가락으로 누를 때는 바꾸지 않는다. 그 사이 화면이 바뀌면 아이폰은 한 번 더 눌러야 글을 연다
+    r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') show(r); }); r.addEventListener('focus', () => { if (r.matches(':focus-visible')) show(r); });
   });
-  const first = items.find(r => $('img:not(.stand)', r)); if (first) show(first);
+  const first = items.find(r => $('img:not(.stand)', r)); if (first) { list.classList.add('pic'); show(first); }
   // 커서를 대기 전에 나머지 사진도 하나씩 불러둔다
   const stock = async () => { for (const r of items) { if (list.dataset.view === 'photo') return; const im = $('img:not(.stand)', r); if (im) await shot(im.src); } };
   const view = v => {
@@ -731,7 +740,7 @@ if (list) {
 }
 
 /* ── 브금 ───────────────────────────────────
-   Archive 의 판을 눌러 켜고 끈다. 판 가운데 로고는 메뉴로 돌아간다.
+   첫 화면의 그림을 눌러 들어오면 시작하고, Archive 의 판을 눌러 켜고 끈다. 한 번 끄면 그 창에서는 저절로 켜지지 않는다. 판 가운데 로고는 메뉴로 돌아간다.
    켜고 끈 것과 듣던 곳을 기억해 다음 화면에서 이어 튼다. bgm.mp3 가 없으면 판은 메뉴로 가는 버튼이 된다. */
 {
   const song = new Audio(), disc = $('.archive .disc'), LOUD = .6;
@@ -749,6 +758,7 @@ if (list) {
   song.addEventListener('loadedmetadata', () => { const t = +keep('bgm-at'); if (t > 0 && t < song.duration) song.currentTime = t; }, { once: true });
   song.addEventListener('timeupdate', () => { if (!song.paused) keep('bgm-at', song.currentTime); });
   song.addEventListener('error', () => { gone = true; wait(false); if (disc) disc.setAttribute('aria-label', '메뉴로'); });
+  if (home) $('.enter')?.addEventListener('click', () => { if (!gone && song.paused && keep('bgm') !== 'off') turn(true); });
   if (disc) { disc.setAttribute('aria-label', '음악 켜고 끄기, 가운데 로고는 메뉴로'); disc.addEventListener('click', e => { const r = disc.getBoundingClientRect(), logo = e.detail && Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < r.width * .19; if (gone || logo) return; e.preventDefault(); if ($('.archive .band').hidden) flip(); }); }
   // 다른 탭이나 앱으로 가 있는 동안은 멈춘다
   document.addEventListener('visibilitychange', () => { if (!on || gone) return; if (document.hidden) { clearInterval(fade); song.pause(); song.volume = vol = 0; } else play(); });
