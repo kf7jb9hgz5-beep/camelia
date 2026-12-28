@@ -768,7 +768,8 @@ if (guest) (async () => {
         stamp(t, w, h, w > 230 ? 5 : 4.4, (x, y) => { const X = x - w / 2, Y = y - h / 2, r = Math.hypot(X, Y) || 1, k = Math.hypot(X / a, Y / b), d = r - r / k; return k < .88 ? 0 : Math.min(1, Math.max(0, 1 - d / glow)) ** 1.5 * .74; }); return;
       }
       const em = $('em', t); em.style.fontSize = ''; const size = parseFloat(getComputedStyle(em).fontSize); ruler.font = inkFont(size, em);
-      const m = ruler.measureText(em.textContent), wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight; if (wide > w) em.style.fontSize = size * w / wide + 'px';      // 긴 이름은 칸 너비에 맞춘다
+      const m = ruler.measureText(em.textContent), wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, k = Math.min(1, w / wide); if (k < 1) em.style.fontSize = size * k + 'px';      // 긴 이름은 칸 너비에 맞춘다
+      em.style.left = (m.width - m.actualBoundingBoxRight + m.actualBoundingBoxLeft) / 2 * k + 'px';      // 글자 칸이 아니라 장식까지 보이는 모양을 가운데에 둔다
     }));
     const card = p => {
       const box = el('section'); if (p.pics.length) { const halo = el('canvas'); box.append(el('figure', '', halo, pic(p.pics[0]))); fit.observe(halo); }
