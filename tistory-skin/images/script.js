@@ -772,11 +772,11 @@ if (guest) (async () => {
       em.style.left = (m.width - m.actualBoundingBoxRight + m.actualBoundingBoxLeft) / 2 * k + 'px';      // 글자 칸이 아니라 장식까지 보이는 모양을 가운데에 둔다
     }));
     const card = p => {
-      const box = el('section'); if (p.pics.length) { const halo = el('canvas'); box.append(el('figure', '', halo, pic(p.pics[0]))); fit.observe(halo); }
-      if (p.latin) { const em = el('em', '', first(p.latin)); box.append(em); fontReady(em).then(() => fit.observe(box)); } else if (p.name) box.append(el('b', '', p.name));
+      const box = el('section'), who = el('div', 'who'); box.append(who); if (p.pics.length) { const halo = el('canvas'); who.append(el('figure', '', halo, pic(p.pics[0]))); fit.observe(halo); }
+      if (p.latin) { const em = el('em', '', first(p.latin)); who.append(em); fontReady(em).then(() => fit.observe(box)); } else if (p.name) who.append(el('b', '', p.name));
       const full = [...new Set([p.name, p.latin])].filter(Boolean).join(' / ');              // 적은 이름은 줄이지 않고 필기체 아래에 모두 싣는다
-      if (p.latin && full !== first(p.latin)) box.append(el('small', '', full)); if (p.info) box.append(el('small', '', p.info));
-      if (p.lines.length) box.append(write(p));
+      if (p.latin && full !== first(p.latin)) who.append(el('small', '', full)); if (p.info) who.append(el('small', '', p.info));
+      const text = write(p), feet = $('.feet', text); box.append(text); if (feet) box.append(feet);      // 각주는 따로 빼서 소개글 길이와 상관없이 옆 사람과 같은 높이에서 시작한다
       return box;
     };
     return [...(people.length ? [el('article', people.length > 1 ? '' : 'solo', el('div', 'cards', ...people.map(card)))] : []), ...tales.map(p => el('article', 'tale', p.info ? el('h2', '', p.info) : '', write(p)))];
