@@ -413,7 +413,7 @@ if (vault) {
   };
   const print = () => {
     if (!all) return; close();
-    const wide = innerWidth > 760, most = wide ? Math.max(3, Math.floor(tracks.clientHeight / 31)) * 2 : 16, pages = Math.ceil(all.length / most) || 1;
+    const wide = innerWidth > 760, most = wide ? Math.max(3, Math.floor(tracks.clientHeight / 28)) * 2 : 16, pages = Math.ceil(all.length / most) || 1;
     if (per && per !== most) page = Math.floor(page * per / most); per = most; page %= pages;
     const now = all.slice(page * per, (page + 1) * per), cut = now.length > 5 ? Math.ceil(now.length / 2) : now.length, abc = i => String.fromCharCode(65 + (page * 2 + i) % 26);
     tracks.replaceChildren(...(all.length ? [now.slice(0, cut), now.slice(cut)] : []).filter(v => v.length).map((v, i) => {
