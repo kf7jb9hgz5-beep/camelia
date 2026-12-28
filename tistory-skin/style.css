@@ -24,7 +24,7 @@ button{cursor:pointer}
 .corner h1{font:500 12px/1.2 var(--sans);letter-spacing:-.01em}
 .tl{left:var(--pad);top:var(--pad);max-width:40vw}.tr{right:var(--pad);top:var(--pad);max-width:260px;text-align:right}
 .bl{left:var(--pad);bottom:var(--pad)}.br{right:var(--pad);bottom:var(--pad)}
-.stage{position:absolute;left:50%;top:50%;width:min(75svh,62vw);aspect-ratio:1;translate:-50% -50%}
+.stage{position:absolute;left:50%;top:50%;width:min(64svh,53vw);aspect-ratio:1;translate:-50% -50%}
 svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .figure{display:block;width:100%;height:100%;object-fit:contain;overflow:visible}
 .wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:var(--ink);stroke-width:1}
@@ -340,7 +340,7 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .comments .tt-comment-cont .tt-area-write .tt-box-account input,.comments .tt-comment-cont .tt-box-textarea .tt-cmt,.comments .tt-comment-cont .tt-box-textarea textarea{font-size:16px}
   .home{min-height:600px}
   .home>.ghost{font-size:78vw;rotate:-16deg}
-  .stage{width:min(92vw,56svh,100svh - 354px);top:min(41%,50% - 126px)}
+  .stage{width:min(78vw,48svh,100svh - 354px);top:min(41%,50% - 126px)}
   .home:not(.open) .figure{scale:.42;translate:0 max(9svh,126px)}
   p.mark{left:calc(50% + 17vw)}
   .corner{font-size:10px}.corner h1{font-size:11.5px}.tr{max-width:46vw}.owner{font-size:11.5px}.bl,.br,.wires,.pin b{display:none}
