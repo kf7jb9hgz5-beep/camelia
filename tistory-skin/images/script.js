@@ -1,6 +1,7 @@
 (() => {
 const BGM = new URL('bgm.mp3', document.currentScript.src).href;   // 브금: 이 파일과 같은 곳(파일업로드)에 올린 bgm.mp3
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const go = u => { if (!window.skinBgm?.go(u)) location.href = u; };   // 노래가 켜져 있으면 끊기지 않게 창 안에 연다 (맨 아래 '브금')
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ── 장식 도안 ─────────────────────────────
@@ -141,7 +142,7 @@ $$('.pin b, .linkset b').forEach(b => {
 $$('.seal').forEach(a => a.addEventListener('touchend', e => {
   const f = document.activeElement, t = e.changedTouches[0], r = a.getBoundingClientRect();
   if (!a.href || !f?.matches('input,textarea,[contenteditable]') || t.clientX < r.left || t.clientX > r.right || t.clientY < r.top || t.clientY > r.bottom) return;
-  e.preventDefault(); f.blur(); location.href = a.href;
+  e.preventDefault(); f.blur(); go(a.href);
 }));
 
 const body = document.body, home = body.id === 'tt-body-index';
@@ -412,7 +413,7 @@ if (vault) {
   };
   const print = () => {
     if (!all) return; close();
-    const wide = innerWidth > 760, most = wide ? Math.max(3, Math.floor(tracks.clientHeight / 27)) * 2 : 16, pages = Math.ceil(all.length / most) || 1;
+    const wide = innerWidth > 760, most = wide ? Math.max(3, Math.floor(tracks.clientHeight / 31)) * 2 : 16, pages = Math.ceil(all.length / most) || 1;
     if (per && per !== most) page = Math.floor(page * per / most); per = most; page %= pages;
     const now = all.slice(page * per, (page + 1) * per), cut = now.length > 5 ? Math.ceil(now.length / 2) : now.length, abc = i => String.fromCharCode(65 + (page * 2 + i) % 26);
     tracks.replaceChildren(...(all.length ? [now.slice(0, cut), now.slice(cut)] : []).filter(v => v.length).map((v, i) => {
@@ -503,7 +504,7 @@ if (source) {
   grid.forEach((g, k) => {
     const c = g.el = el('span', '', g.c), w = g.by.find(b => b.x === g.x && b.y === g.y) || g.by[0];
     c.style.gridArea = `${g.y - y0 + 1}/${g.x - x0 + 1}`; if (starts.has(k)) c.dataset.no = starts.get(k);
-    c.onclick = () => { location.href = w.href; }; wire(c, w); board.append(c);
+    c.onclick = () => go(w.href); wire(c, w); board.append(c);
   });
   const col = (title, list) => {
     if (!list.length) return; const d = el('div'); d.append(el('h2', '', title));
@@ -741,27 +742,79 @@ if (list) {
 
 /* ── 브금 ───────────────────────────────────
    첫 화면의 그림을 눌러 들어오면 시작하고, Archive 의 판을 눌러 켜고 끈다. 한 번 끄면 그 창에서는 저절로 켜지지 않는다. 판 가운데 로고는 메뉴로 돌아간다.
-   켜고 끈 것과 듣던 곳을 기억해 다음 화면에서 이어 튼다. bgm.mp3 가 없으면 판은 메뉴로 가는 버튼이 된다. */
+   노래가 켜진 동안에는 다음 화면을 창(.pane) 안에 열어, 노래를 튼 이 화면이 닫히지 않게 한다. 그래서 탭을 옮겨도 끊기지 않는다.
+   새로고침처럼 이 화면이 닫히는 경우에는 듣던 곳을 기억해 이어 튼다. bgm.mp3 가 없으면 판은 메뉴로 가는 버튼이 된다. */
 {
-  const song = new Audio(), disc = $('.archive .disc'), LOUD = .6;
-  const keep = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
-  let on = keep('bgm') === 'on', fade = 0, vol = 0, gone = false;
-  song.loop = true; song.preload = 'metadata'; song.volume = 0;
-  // 아이폰은 소리 크기를 못 바꾸게 하므로, 크기는 따로 세고 끌 때는 반드시 멈춘다
-  const ramp = to => { clearInterval(fade); fade = setInterval(() => { vol = Math.abs(to - vol) < .03 ? to : vol + Math.sign(to - vol) * .03; song.volume = vol; if (vol === to) { clearInterval(fade); if (!to) song.pause(); } }, 40); };
-  const play = () => song.play().then(() => { wait(false); ramp(LOUD); }).catch(e => { if (on && e.name === 'NotAllowedError') wait(true); });
-  const turn = v => { on = v; keep('bgm', v ? 'on' : 'off'); if (v) play(); else { wait(false); ramp(0); } };
-  // 브라우저가 이어 트는 걸 막으면 화면을 처음 누를 때 이어 튼다
-  const first = e => { if (!e.target.closest?.('.archive .disc')) play(); };
-  const wait = v => ['click', 'keydown'].forEach(t => document[v ? 'addEventListener' : 'removeEventListener'](t, first, true));
-  const flip = () => turn(!on || song.paused);
-  song.addEventListener('loadedmetadata', () => { const t = +keep('bgm-at'); if (t > 0 && t < song.duration) song.currentTime = t; }, { once: true });
-  song.addEventListener('timeupdate', () => { if (!song.paused) keep('bgm-at', song.currentTime); });
-  song.addEventListener('error', () => { gone = true; wait(false); if (disc) disc.setAttribute('aria-label', '메뉴로'); });
-  if (home) $('.enter')?.addEventListener('click', () => { if (!gone && song.paused && keep('bgm') !== 'off') turn(true); });
-  if (disc) { disc.setAttribute('aria-label', '음악 켜고 끄기, 가운데 로고는 메뉴로'); disc.addEventListener('click', e => { const r = disc.getBoundingClientRect(), logo = e.detail && Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < r.width * .19; if (gone || logo) return; e.preventDefault(); if ($('.archive .band').hidden) flip(); }); }
-  // 다른 탭이나 앱으로 가 있는 동안은 멈춘다
-  document.addEventListener('visibilitychange', () => { if (!on || gone) return; if (document.hidden) { clearInterval(fade); song.pause(); song.volume = vol = 0; } else play(); });
-  song.src = BGM; if (on) play();
+  const disc = $('.archive .disc'), local = p => !/^\/(manage|auth|rss|sitemap|attachment)(\/|$)|\.\w{2,5}$/.test(p);
+  let P = null; try { P = parent !== window && parent.skinBgm || null; } catch { /* 다른 사이트 안에 열린 경우 */ }
+  const inside = !!P;
+
+  if (!inside) {
+    const song = new Audio(), LOUD = .6;
+    const keep = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+    let on = keep('bgm') === 'on', fade = 0, vol = 0, gone = false;
+    song.loop = true; song.preload = 'metadata'; song.volume = 0;
+    // 아이폰은 소리 크기를 못 바꾸게 하므로, 크기는 따로 세고 끌 때는 반드시 멈춘다
+    const ramp = to => { clearInterval(fade); fade = setInterval(() => { vol = Math.abs(to - vol) < .03 ? to : vol + Math.sign(to - vol) * .03; song.volume = vol; if (vol === to) { clearInterval(fade); if (!to) song.pause(); } }, 40); };
+    const play = () => song.play().then(() => { wait(false); ramp(LOUD); }).catch(e => { if (on && e.name === 'NotAllowedError') wait(true); });
+    const turn = v => { on = v; keep('bgm', v ? 'on' : 'off'); if (v) play(); else { wait(false); ramp(0); } };
+    // 브라우저가 이어 트는 걸 막으면 화면을 처음 누를 때 이어 튼다
+    const first = e => { if (!e.target.closest?.('.archive .disc')) play(); };
+    const wait = v => ['click', 'keydown'].forEach(t => document[v ? 'addEventListener' : 'removeEventListener'](t, first, true));
+    song.addEventListener('loadedmetadata', () => { const t = +keep('bgm-at'); if (t > 0 && t < song.duration) song.currentTime = t; }, { once: true });
+    song.addEventListener('timeupdate', () => { if (!song.paused) keep('bgm-at', song.currentTime); });
+    song.addEventListener('error', () => { gone = true; wait(false); disc?.setAttribute('aria-label', '메뉴로'); });
+    // 다른 탭이나 앱으로 가 있는 동안은 멈춘다
+    document.addEventListener('visibilitychange', () => { if (!on || gone) return; if (document.hidden) { clearInterval(fade); song.pause(); song.volume = vol = 0; } else play(); });
+
+    // 창: 주소와 제목은 창 안의 화면을 따라가고, 뒤로 가기로 처음 화면까지 오면 닫힌다
+    const root = document.documentElement, title = document.title, born = location.pathname + location.search;
+    let pane = null, late = 0;
+    try { if (history.state?.pane) history.replaceState(null, '', location.href); } catch { /* 새로고침하면 이 화면이 창 없이 열린다 */ }
+    const close = () => { clearTimeout(late); if (!pane) return; pane.remove(); pane = null; root.classList.remove('paned'); document.title = title; };
+    const open = url => {
+      close(); const f = pane = document.createElement('iframe'); f.className = 'pane'; f.title = document.title; f.src = url;
+      f.addEventListener('load', () => {
+        let at = null; try { at = f.contentWindow.location.href && f.contentWindow.location; } catch { /* 창 안에 열 수 없는 화면 */ }
+        if (!at) location.reload(); else if (!local(at.pathname)) location.href = at.href; else P.show(f.contentWindow);
+      });
+      late = setTimeout(() => location.reload(), 12000); document.body.append(f);
+    };
+    P = window.skinBgm = {
+      get gone() { return gone; },
+      flip: () => turn(!on || song.paused),
+      start: () => { if (!gone && song.paused && keep('bgm') !== 'off') turn(true); },
+      sync: w => { if (w !== pane?.contentWindow) return; try { history.replaceState({ pane: 1 }, '', w.location.href); } catch { /* 주소를 못 바꿔도 화면은 그대로 쓴다 */ } document.title = w.document.title; },
+      show: w => { if (w !== pane?.contentWindow) return; clearTimeout(late); P.sync(w); if (root.classList.contains('paned')) return; root.classList.add('paned'); pane.focus({ preventScroll: true }); },
+      leave: url => { location.href = url; },
+      go: url => {
+        let u; try { u = new URL(url, location.href); } catch { return false; }
+        if (!on || gone || pane || u.origin !== location.origin || !local(u.pathname) || u.hash && u.pathname + u.search === location.pathname + location.search) return false;
+        try { history.pushState({ pane: 1 }, '', u.href); } catch { return false; }
+        open(u.href); return true;
+      },
+    };
+    addEventListener('popstate', e => {
+      if (e.state?.pane) { if (!pane) open(location.href); return; }
+      if (location.pathname + location.search !== born) location.reload(); else close();
+    });
+    document.addEventListener('click', e => {
+      const a = e.target.closest?.('a[href]');
+      if (!(a instanceof HTMLAnchorElement) || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target && a.target !== '_self' || a.hasAttribute('download') || a.hasAttribute('onclick')) return;
+      if (P.go(a.href)) e.preventDefault();
+    });
+    // 검색은 링크가 아니라 스크립트로 넘어가므로 먼저 받아서 창에 연다
+    const seek = e => { const q = $('#q'); if (q?.value.trim() && P.go('/search/' + encodeURIComponent(q.value))) { e.preventDefault(); e.stopImmediatePropagation(); q.blur(); } };
+    $('#q')?.addEventListener('keypress', e => { if (e.key === 'Enter') seek(e); }, true); $('.search button')?.addEventListener('click', seek, true);
+    song.src = BGM; if (on) play();
+  } else {
+    P.show(window); addEventListener('hashchange', () => P.sync(window));
+    // 관리 화면이나 다른 사이트는 창 안이 아니라 전체 화면으로 연다
+    document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (a instanceof HTMLAnchorElement && !a.target && /^http/.test(a.protocol) && (a.origin !== location.origin || !local(a.pathname))) a.target = '_top'; }, true);
+    window.navigation?.addEventListener('navigate', e => { const u = new URL(e.destination.url); if (/^http/.test(u.protocol) && u.origin !== location.origin && e.cancelable) { e.preventDefault(); P.leave(u.href); } });
+  }
+
+  if (home) $('.enter')?.addEventListener('click', () => P.start());
+  if (disc) { disc.setAttribute('aria-label', P.gone ? '메뉴로' : '음악 켜고 끄기, 가운데 로고는 메뉴로'); disc.addEventListener('click', e => { const r = disc.getBoundingClientRect(), logo = e.detail && Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < r.width * .19; if (P.gone || logo) return; e.preventDefault(); if ($('.archive .band').hidden) P.flip(); }); }
 }
 })();
