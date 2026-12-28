@@ -774,8 +774,7 @@ if (guest) (async () => {
     const card = p => {
       const box = el('section'), who = el('div', 'who'); box.append(who); if (p.pics.length) { const halo = el('canvas'); who.append(el('figure', '', halo, pic(p.pics[0]))); fit.observe(halo); }
       if (p.latin) { const em = el('em', '', first(p.latin)); who.append(em); fontReady(em).then(() => fit.observe(box)); } else if (p.name) who.append(el('b', '', p.name));
-      const full = [...new Set([p.name, p.latin])].filter(Boolean).join(' / ');              // 적은 이름은 줄이지 않고 필기체 아래에 모두 싣는다
-      if (p.latin && full !== first(p.latin)) who.append(el('small', '', full)); if (p.info) who.append(el('small', '', p.info));
+      const info = p.info || (p.latin && p.latin !== p.name ? p.name : ''); if (info) who.append(el('small', '', info));
       const text = write(p), feet = $('.feet', text); box.append(text); if (feet) box.append(feet);      // 각주는 따로 빼서 소개글 길이와 상관없이 옆 사람과 같은 높이에서 시작한다
       return box;
     };
