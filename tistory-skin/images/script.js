@@ -737,7 +737,7 @@ if (guest) (async () => {
     const write = p => {
       const words = el('div', 'words'), feet = el('ol', 'feet'), faces = people.map(v => v.pics[0]).filter(Boolean), mini = p.tale ? p.pics : p.pics.slice(1), spare = p.tale ? faces : p.pics.slice(0, 1);
       const marked = p.lines.some(t => /\[\s*(?:사진|photo)\s*\d*\s*\]/i.test(t)); let turn = 0;
-      const wait = marked ? [] : p.tale ? people.filter(v => v.name && v.pics.length).map(v => ({ names: calls(v.name), src: v.pics[0] })) : p.name && mini.length ? [{ names: [p.name], src: mini[turn++] }] : [];
+      const wait = marked ? [] : p.tale ? people.filter(v => v.name && v.pics.length).map(v => ({ names: [v.name, v.latin].filter(Boolean).flatMap(calls), src: v.pics[0] })) : p.name && mini.length ? [{ names: [p.name], src: mini[turn++] }] : [];
       const say = (line, s) => {                             // 이름이 처음 나오는 곳 뒤에 작은 사진
         const hit = wait.flatMap(w => w.names.map(k => ({ w, k, at: s.indexOf(k) }))).filter(h => h.at >= 0).sort((a, b) => a.at - b.at || b.k.length - a.k.length)[0];
         if (!hit) { line.append(s); return; }
@@ -774,7 +774,8 @@ if (guest) (async () => {
     const card = p => {
       const box = el('section'); if (p.pics.length) { const halo = el('canvas'); box.append(el('figure', '', halo, pic(p.pics[0]))); fit.observe(halo); }
       if (p.latin) { const em = el('em', '', first(p.latin)); box.append(em); fontReady(em).then(() => fit.observe(box)); } else if (p.name) box.append(el('b', '', p.name));
-      const info = p.info || (p.latin && p.latin !== p.name ? p.name : ''); if (info) box.append(el('small', '', info));
+      const full = [...new Set([p.name, p.latin])].filter(Boolean).join(' / ');              // 적은 이름은 줄이지 않고 필기체 아래에 모두 싣는다
+      if (p.latin && full !== first(p.latin)) box.append(el('small', '', full)); if (p.info) box.append(el('small', '', p.info));
       if (p.lines.length) box.append(write(p));
       return box;
     };
