@@ -314,6 +314,19 @@ $$('.post .body .imageslideblock').forEach(f => {
   box.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - x; if (Math.abs(d) > 40) show(at + (d < 0 ? 1 : -1)); });
 });
 
+/* ── 글: 표 ────────────────────────────
+   첫 줄을 모두 굵게 썼거나 제목 칸(th)일 때만 항목 줄(.head)로 보고 밑줄을 긋는다. 항목 줄이 없는 두 칸짜리 표는 .kv */
+$$('.post .body table').forEach(t => {
+  if (t.closest('.another_category')) return;
+  const bold = c => {
+    const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); let n, any = false;
+    while (n = w.nextNode()) if (n.data.trim()) { any = true; if (!n.parentElement.closest('b,strong,th')) return false; }
+    return any;
+  };
+  const rows = [...t.rows], top = rows[0] ? [...rows[0].cells].filter(c => c.textContent.trim()) : [], head = rows.length > 1 && top.length > 0 && top.every(bold);
+  t.classList.toggle('head', head); t.classList.toggle('kv', !head && rows.length > 0 && rows.every(r => r.cells.length === 2));
+});
+
 /* ── 글: 공감, 공유, 더보기 ─────────────────────
    글 끝의 로고를 티스토리 공감 줄로 옮겨 버튼으로 쓴다. 공감 여부와 숫자는 티스토리가 바꾸는 대로 따라간다 */
 const cheer = $('.post .container_postbtn'), stampMark = $('.post .end');
