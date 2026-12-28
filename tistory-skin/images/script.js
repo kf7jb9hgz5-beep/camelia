@@ -769,7 +769,9 @@ if (guest) (async () => {
       }
       const em = $('em', t); em.style.fontSize = ''; const size = parseFloat(getComputedStyle(em).fontSize); ruler.font = inkFont(size, em);
       const m = ruler.measureText(em.textContent), wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, k = Math.min(1, w / wide); if (k < 1) em.style.fontSize = size * k + 'px';      // 긴 이름은 칸 너비에 맞춘다
-      em.style.left = (m.width - m.actualBoundingBoxRight + m.actualBoundingBoxLeft) / 2 * k + 'px';      // 글자 칸이 아니라 장식까지 보이는 모양을 가운데에 둔다
+      const over = v => Math.max(0, v * k + 4), l = over(m.actualBoundingBoxLeft), r = over(m.actualBoundingBoxRight - m.width);
+      em.style.padding = `24px ${r}px 24px ${l}px`;             // 사파리는 글자 칸 밖으로 나간 장식을 잘라 버려서, 뻗은 만큼 칸을 넓힌다
+      em.style.left = (m.width - m.actualBoundingBoxRight + m.actualBoundingBoxLeft) / 2 * k + (l - r) / -2 + 'px';      // 글자 칸이 아니라 장식까지 보이는 모양을 가운데에 둔다
     }));
     const card = p => {
       const box = el('section'), who = el('div', 'who'); box.append(who); if (p.pics.length) { const halo = el('canvas'); who.append(el('figure', '', halo, pic(p.pics[0]))); fit.observe(halo); }
