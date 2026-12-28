@@ -699,7 +699,7 @@ press(); let pressing = 0; addEventListener('resize', () => { clearTimeout(press
 
 /* ── 방명록: 페어 소개서 ─────────────────────
    "Pair" 카테고리의 가장 새 글을 읽어 방명록 왼쪽(휴대폰은 위)에 한 사람씩 싣는다.
-   한 사람: 사진 → 이름 줄(한글 / 영문 / 짧은 소개) → 소개글. 타원 액자 아래 필기체 이름, 그 아래 소개글이 줄글로 이어진다. 뒤에는 오른쪽 위와 왼쪽 아래에서 망점이 번진다.
+   한 사람: 사진 → 이름 줄(한글 / 영문 / 짧은 소개) → 소개글. 타원 액자 아래 필기체 이름, 그 아래 소개글이 줄글로 이어진다. 액자 둘레에는 망점이 동그랗게 번진다.
    "서사" 라고만 적은 줄부터는 두 사람의 이야기로, 액자 아래에 넓게 싣는다.
    문장 안의 [대괄호]는 번호가 붙은 각주로 내려가고, 두 번째 사진부터는 문장 안의 [사진] 자리에 차례로(또는 [사진2] 처럼 골라서) 작게 끼운다.
    [사진] 을 적지 않으면 소개글은 이름 뒤에, 서사는 두 사람의 이름 뒤에 끼운다
@@ -763,23 +763,22 @@ if (guest) (async () => {
     };
     const fit = new ResizeObserver(list => list.forEach(({ target: t }) => {
       const w = t.clientWidth, h = t.clientHeight; if (!w || !h) return;
-      if (t.matches('canvas')) {                             // 오른쪽 위와 왼쪽 아래 구석에서 가운데로 옅어지는 망점
-        const rx = w * .7, ry = Math.min(h * .74, w), blot = (dx, dy) => Math.max(0, 1 - Math.hypot(dx / rx, dy / ry)) ** 1.9 * .84;
-        stamp(t, w, h, w > 400 ? 5 : 4.4, (x, y) => Math.max(blot(w - x, y), blot(x, h - y))); return;
+      if (t.matches('canvas')) {                             // 액자 둘레에서 바깥으로 갈수록 옅어지는 동그란 망점
+        const f = t.parentElement, a = f.offsetWidth / 2 + 10, b = f.offsetHeight / 2 + 10, glow = Math.min(w / 2 - a, h / 2 - b);
+        stamp(t, w, h, w > 230 ? 5 : 4.4, (x, y) => { const X = x - w / 2, Y = y - h / 2, r = Math.hypot(X, Y) || 1, k = Math.hypot(X / a, Y / b), d = r - r / k; return k < .88 ? 0 : Math.min(1, Math.max(0, 1 - d / glow)) ** 1.5 * .74; }); return;
       }
       const em = $('em', t); em.style.fontSize = ''; const size = parseFloat(getComputedStyle(em).fontSize); ruler.font = inkFont(size, em);
       const m = ruler.measureText(em.textContent), wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight; if (wide > w) em.style.fontSize = size * w / wide + 'px';      // 긴 이름은 칸 너비에 맞춘다
     }));
     const card = p => {
-      const box = el('section'); if (p.pics.length) box.append(el('figure', '', pic(p.pics[0])));
+      const box = el('section'); if (p.pics.length) { const halo = el('canvas'); box.append(el('figure', '', halo, pic(p.pics[0]))); fit.observe(halo); }
       if (p.latin) { const em = el('em', '', first(p.latin)); box.append(em); fontReady(em).then(() => fit.observe(box)); } else if (p.name) box.append(el('b', '', p.name));
       const info = p.info || (p.latin && p.latin !== p.name ? p.name : ''); if (info) box.append(el('small', '', info));
       if (p.lines.length) box.append(write(p));
       return box;
     };
-    const mist = el('canvas'); fit.observe(mist);
     const short = people.map(p => p.latin ? first(p.latin) : p.name).filter(Boolean).join(', ');
-    return [...(people.length ? [el('article', (people.length > 1 ? '' : 'solo ') + (tales.length ? 'more' : ''), head(people.map(p => p.latin || p.name).filter(Boolean).join(', ')), el('div', 'cards', mist, ...people.map(card)))] : []), ...tales.map(p => el('article', 'tale', head(p.info || short), write(p)))];
+    return [...(people.length ? [el('article', people.length > 1 ? '' : 'solo', head(people.map(p => p.latin || p.name).filter(Boolean).join(', ')), el('div', 'cards', ...people.map(card)))] : []), ...tales.map(p => el('article', 'tale', head(p.info || short), write(p)))];
   };
   const load = async () => {
     const sample = $('.sample', guest); if (sample) return read(sample);      // 미리보기 도구가 넣는 샘플
