@@ -700,6 +700,8 @@ press(); let pressing = 0; addEventListener('resize', () => { clearTimeout(press
 /* ── 방명록: 페어 소개서 ─────────────────────
    "Pair" 카테고리의 가장 새 글을 읽어 방명록 왼쪽(휴대폰은 위)에 한 사람씩 싣는다.
    사진 다음 첫 줄이 이름(한글 / 영문), 그다음 줄부터 소개이고, 문장 안의 [대괄호]는 번호가 붙은 각주로 내려간다.
+   사진을 이어서 넣으면 첫 장은 크게, 나머지는 문장 안에 작게 쓴다. [사진] 이라고 적은 자리에 차례로(또는 [사진2] 처럼 골라서) 들어가고,
+   적지 않으면 첫 작은 사진은 이름 뒤에, 남은 사진은 소개 끝에 놓는다
    글이 없거나 읽을 수 없으면 원래대로 Guest 글자가 나온다 */
 const guest = $('.guest');
 if (guest) (async () => {
@@ -726,20 +728,24 @@ if (guest) (async () => {
   const draw = all => {
     let n = 0;
     return all.map((p, i) => {
-      const words = el('div', 'words'), feet = el('ol', 'feet'), small = p.pics[1] || p.pics[0]; let shown = !small || !p.name;
+      const words = el('div', 'words'), feet = el('ol', 'feet'), mini = p.pics.slice(1), MARK = /^(?:사진|photo)\s*(\d*)$/i, marked = p.lines.some(t => /\[\s*(?:사진|photo)\s*\d*\s*\]/i.test(t));
+      let turn = 0, shown = marked || !p.name || !p.pics.length;
       p.lines.forEach(t => {
         const line = el('p');
         t.split(/\s*\[([^[\]]+)\]/).forEach((s, k) => {
+          const mark = k % 2 && s.trim().match(MARK);
+          if (mark) { const src = mark[1] ? mini[mark[1] - 1] : mini[turn++] || (mini.length ? '' : p.pics[0]); if (src) line.append(pic(src)); return; }
           if (k % 2) {                                       // 각주 번호가 혼자 다음 줄로 넘어가지 않게 앞 글자와 묶는다
             const last = line.lastChild, tail = last?.nodeType === 3 ? last.textContent.match(/\S{1,3}$/)?.[0] || '' : '';
             if (tail) last.textContent = last.textContent.slice(0, -tail.length);
             line.append(el('span', 'tie', tail, el('sup', '', String(++n)))); feet.append(el('li', '', el('span', '', String(n)), el('p', '', s.trim()))); return;
           }
           const at = shown ? -1 : s.indexOf(p.name);
-          if (at < 0) line.append(s); else { shown = true; line.append(s.slice(0, at + p.name.length), pic(small), s.slice(at + p.name.length)); }
+          if (at < 0) line.append(s); else { shown = true; line.append(s.slice(0, at + p.name.length), pic(mini[turn++] || p.pics[0]), s.slice(at + p.name.length)); }
         });
         words.append(line);
       });
+      if (!marked) mini.slice(turn).forEach(src => words.lastChild?.append(pic(src)));
       if (feet.children.length) words.append(feet);
       return el('article', p.pics.length ? '' : 'plain', el('header', '', el('span', '', 'Report ' + String(i + 1).padStart(2, '0')), el('span', '', p.latin || p.name)), el('div', 'who', ...(p.pics.length ? [el('figure', '', pic(p.pics[0]))] : []), words));
     });
