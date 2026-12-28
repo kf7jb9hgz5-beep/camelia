@@ -277,6 +277,11 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .comments{margin-top:110px;max-width:600px}
 /* 방명록: 왼쪽에 페어 소개서, 오른쪽에 댓글과 같은 모양의 방명록 */
 .guest .comments{margin:0;max-width:none}.guest .comments .tt-comment-cont{padding-top:0;margin-top:-4px!important}.guest .comments .tt-comment-cont::before{content:none}
+/* 쓴 사람의 프로필: 동그라미 안의 동그라미 */
+.guest .comments .tt-comment-cont .tt-list-reply .tt-wrap-cmt{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;align-items:start}.guest .comments .tt-comment-cont .tt-list-reply .tt-box-thumb{display:block!important;float:none;width:30px;margin:0}
+.guest .comments .tt-comment-cont .tt-list-reply .tt-thumbnail{display:block;position:relative;width:30px;height:30px;border:1px solid var(--ink);border-radius:50%!important;padding:3px;background-color:#e6e8ec;background-size:cover;background-position:center;background-origin:content-box;background-clip:content-box;box-sizing:border-box}.guest .comments .tt-comment-cont .tt-list-reply .tt-thumbnail::after{content:none}
+.guest .comments .tt-comment-cont .tt-box-content{padding-top:3px}.guest .comments .tt-comment-cont .tt-list-reply>.tt-item-reply>.tt-wrap-cmt::before{top:7px}.guest .comments .tt-comment-cont .tt-list-reply>.tt-item-reply+.tt-item-reply{padding-top:14px}.guest .comments .tt-comment-cont .tt-list-reply>.tt-item-reply+.tt-item-reply>.tt-wrap-cmt::before{top:21px}.guest .comments .tt-comment-cont .tt-item-reply{position:relative}
+.guest .comments .tt-comment-cont .tt-list-reply-comment .tt-item-reply{padding-top:8px}.guest .comments .tt-comment-cont .tt-list-reply-comment .tt-item-reply::before{position:absolute;top:11px}
 .guest.wait .script{visibility:hidden}.pair .script{display:none}#tt-body-guestbook .paging{display:none}
 .pair .verso{overflow:hidden auto;scrollbar-width:none;gap:30px;font-size:11.5px;word-break:keep-all;overflow-wrap:anywhere}.pair .verso::-webkit-scrollbar{display:none}
 .pair h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pair article{flex:none}.pair header{display:flex;justify-content:space-between;gap:12px;padding-bottom:5px;border-bottom:1px solid;font:10.5px/1.5 var(--mono)}

@@ -467,7 +467,7 @@ if (source) {
     const name = ([...a.childNodes].find(c => c.nodeType === 3 && c.textContent.trim()) || a).textContent.trim();
     const top = a.classList.contains('link_sub_item') && a.closest('.sub_category_list')?.closest('li')?.querySelector('.link_item')?.firstChild.textContent.trim();
     return { name, href: a.href, note: top || $('.c_cnt', a)?.textContent.replace(/[()]/g, '') || '', cs: [...name.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '')] };
-  });
+  }).filter(w => !isPair(w.name));                           // 소개서 글을 모으는 카테고리는 보이지 않게
   const grid = new Map(), key = (x, y) => x + ',' + y, get = (x, y) => grid.get(key(x, y)), done = [];
   let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   const cellsOf = (w, x, y, v) => w.cs.map((c, i) => [x + (v ? 0 : i), y + (v ? i : 0), c]);
@@ -745,8 +745,10 @@ if (guest) (async () => {
     });
   };
   const load = async () => {
-    for (const name of ['Pair', '페어']) {
-      const shelf = await get('/category/' + encodeURIComponent(name)).catch(() => null); if (!shelf || shelf.body.id !== 'tt-body-category') continue;
+    const sample = $('.sample', guest); if (sample) return read(sample);      // 미리보기 도구가 넣는 샘플
+    const inner = async () => $$('.tt_category a', await get('/')).find(a => isPair(([...a.childNodes].find(c => c.nodeType === 3 && c.textContent.trim()) || a).textContent))?.getAttribute('href');   // 다른 카테고리 아래에 만들었을 때
+    for (const from of ['/category/Pair', '/category/' + encodeURIComponent('페어'), inner]) {
+      const at = typeof from === 'string' ? from : await from().catch(() => null), shelf = at && await get(at).catch(() => null); if (!shelf || shelf.body.id !== 'tt-body-category') continue;
       const first = $('main .row', shelf)?.getAttribute('href'), post = first ? await get(first).catch(() => null) : shelf, text = post && $('.post .body', post); if (!text) continue;
       const all = read($('.contents_style', text) || text); if (all.length) return all;
     }
