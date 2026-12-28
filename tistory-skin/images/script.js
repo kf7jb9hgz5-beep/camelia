@@ -731,8 +731,8 @@ if (guest) (async () => {
     return all.filter(p => p.name || p.pics.length);
   };
   const draw = all => {
-    let n = 0, no = 0;
-    const people = all.filter(p => !p.tale), tales = all.filter(p => p.tale), head = right => el('header', '', el('span', '', 'Report ' + String(++no).padStart(2, '0')), el('span', '', right));
+    let n = 0;
+    const people = all.filter(p => !p.tale), tales = all.filter(p => p.tale);
     const calls = t => [t, /\s/.test(t) ? first(t) : /^[가-힣]{3}$/.test(t) ? t.slice(1) : t];      // 노아 벨 → 노아, 세 글자 한글 이름 → 이름만
     const write = p => {
       const words = el('div', 'words'), feet = el('ol', 'feet'), faces = people.map(v => v.pics[0]).filter(Boolean), mini = p.tale ? p.pics : p.pics.slice(1), spare = p.tale ? faces : p.pics.slice(0, 1);
@@ -777,8 +777,7 @@ if (guest) (async () => {
       if (p.lines.length) box.append(write(p));
       return box;
     };
-    const short = people.map(p => p.latin ? first(p.latin) : p.name).filter(Boolean).join(', ');
-    return [...(people.length ? [el('article', people.length > 1 ? '' : 'solo', head(people.map(p => p.latin || p.name).filter(Boolean).join(', ')), el('div', 'cards', ...people.map(card)))] : []), ...tales.map(p => el('article', 'tale', head(p.info || short), write(p)))];
+    return [...(people.length ? [el('article', people.length > 1 ? '' : 'solo', el('div', 'cards', ...people.map(card)))] : []), ...tales.map(p => el('article', 'tale', p.info ? el('h2', '', p.info) : '', write(p)))];
   };
   const load = async () => {
     const sample = $('.sample', guest); if (sample) return read(sample);      // 미리보기 도구가 넣는 샘플
