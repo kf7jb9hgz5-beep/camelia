@@ -699,56 +699,87 @@ press(); let pressing = 0; addEventListener('resize', () => { clearTimeout(press
 
 /* ── 방명록: 페어 소개서 ─────────────────────
    "Pair" 카테고리의 가장 새 글을 읽어 방명록 왼쪽(휴대폰은 위)에 한 사람씩 싣는다.
-   사진 다음 첫 줄이 이름(한글 / 영문), 그다음 줄부터 소개이고, 문장 안의 [대괄호]는 번호가 붙은 각주로 내려간다.
-   사진을 이어서 넣으면 첫 장은 크게, 나머지는 문장 안에 작게 쓴다. [사진] 이라고 적은 자리에 차례로(또는 [사진2] 처럼 골라서) 들어가고,
-   적지 않으면 첫 작은 사진은 이름 뒤에, 남은 사진은 소개 끝에 놓는다
+   한 사람: 사진 → 이름 줄(한글 / 영문 / 짧은 소개) → 소개글. 타원 액자 아래 필기체 이름, 그 아래 소개글이 줄글로 이어진다. 뒤에는 오른쪽 위와 왼쪽 아래에서 망점이 번진다.
+   "서사" 라고만 적은 줄부터는 두 사람의 이야기로, 액자 아래에 넓게 싣는다.
+   문장 안의 [대괄호]는 번호가 붙은 각주로 내려가고, 두 번째 사진부터는 문장 안의 [사진] 자리에 차례로(또는 [사진2] 처럼 골라서) 작게 끼운다.
+   [사진] 을 적지 않으면 소개글은 이름 뒤에, 서사는 두 사람의 이름 뒤에 끼운다
    글이 없거나 읽을 수 없으면 원래대로 Guest 글자가 나온다 */
 const guest = $('.guest');
 if (guest) (async () => {
   const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
-  const pic = src => Object.assign(el('img'), { src, alt: '' }), BLOCK = 'p,li,blockquote,h1,h2,h3,h4,h5,h6,pre';
+  const pic = src => Object.assign(el('img'), { src, alt: '' }), BLOCK = 'p,li,blockquote,h1,h2,h3,h4,h5,h6,pre', TALE = /^(?:서사|story)$/i, first = t => t.split(/\s+/)[0];
   const text = e => { const c = e.cloneNode(true); $$('br', c).forEach(b => b.replaceWith('\n')); return c.textContent.replace(/[\u00a0\u200b\ufeff]/g, ' ').split('\n').map(v => v.trim()).filter(Boolean).join('\n'); };
   const read = root => {
     const all = []; let who = null;
-    const next = () => { all.push(who = { pics: [], name: '', latin: '', lines: [] }); return who; };
+    const next = () => { all.push(who = { pics: [], name: '', latin: '', info: '', lines: [] }); return who; };
+    const put = t => {
+      const cut = t.indexOf('\n'), top = (cut < 0 ? t : t.slice(0, cut)).split('/').map(v => v.trim()), tale = TALE.test(top[0]);
+      if (!who || (tale && who.name)) next();
+      if (!who.name) {                                       // 이름 뒤에 Shift+Enter 로 소개를 이어 써도 된다
+        const rest = top.slice(1).filter(Boolean), latin = v => /^[A-Za-z\u00c0-\u024f .'’-]+$/.test(v);
+        who.name = top[0]; who.tale = tale; who.latin = [...rest, top[0]].find(latin) || ''; who.info = rest.filter(v => tale || v !== who.latin).join(', '); t = cut < 0 ? '' : t.slice(cut + 1);
+      }
+      if (t) who.lines.push(t);
+    };
     $$(`img,hr,${BLOCK}`, root).forEach(e => {
       if (e.closest('.container_postbtn,.another_category,figure[data-ke-type=opengraph],figcaption')) return;
       if (e.matches('hr')) { who = null; return; }
-      if (e.matches('img')) { const src = e.getAttribute('src') || e.closest('[data-url]')?.dataset.url; if (src) (who && !who.name ? who : next()).pics.push(src); return; }
+      if (e.matches('img')) { const src = e.getAttribute('src') || e.closest('[data-url]')?.dataset.url; if (src) (who && (who.tale || !who.name) ? who : next()).pics.push(src); return; }
       if ($(BLOCK, e)) return;
-      let t = text(e); if (!t) return; if (!who) next();
-      if (!who.name) {                                       // 이름 뒤에 Shift+Enter 로 소개를 이어 써도 된다
-        const cut = t.indexOf('\n'), top = cut < 0 ? t : t.slice(0, cut);
-        [who.name, who.latin = ''] = top.split('/').map(v => v.trim()); t = cut < 0 ? '' : t.slice(cut + 1);
-      }
-      if (t) who.lines.push(t);
+      const t = text(e); if (t) t.split(/\n(?=(?:서사|story) *(?:\n|\/|$))/i).forEach(put);
     });
     return all.filter(p => p.name || p.pics.length);
   };
   const draw = all => {
-    let n = 0;
-    return all.map((p, i) => {
-      const words = el('div', 'words'), feet = el('ol', 'feet'), mini = p.pics.slice(1), MARK = /^(?:사진|photo)\s*(\d*)$/i, marked = p.lines.some(t => /\[\s*(?:사진|photo)\s*\d*\s*\]/i.test(t));
-      let turn = 0, shown = marked || !p.name || !p.pics.length;
+    let n = 0, no = 0;
+    const people = all.filter(p => !p.tale), tales = all.filter(p => p.tale), head = right => el('header', '', el('span', '', 'Report ' + String(++no).padStart(2, '0')), el('span', '', right));
+    const calls = t => [t, /\s/.test(t) ? first(t) : /^[가-힣]{3}$/.test(t) ? t.slice(1) : t];      // 노아 벨 → 노아, 세 글자 한글 이름 → 이름만
+    const write = p => {
+      const words = el('div', 'words'), feet = el('ol', 'feet'), faces = people.map(v => v.pics[0]).filter(Boolean), mini = p.tale ? p.pics : p.pics.slice(1), spare = p.tale ? faces : p.pics.slice(0, 1);
+      const marked = p.lines.some(t => /\[\s*(?:사진|photo)\s*\d*\s*\]/i.test(t)); let turn = 0;
+      const wait = marked ? [] : p.tale ? people.filter(v => v.name && v.pics.length).map(v => ({ names: calls(v.name), src: v.pics[0] })) : p.name && mini.length ? [{ names: [p.name], src: mini[turn++] }] : [];
+      const say = (line, s) => {                             // 이름이 처음 나오는 곳 뒤에 작은 사진
+        const hit = wait.flatMap(w => w.names.map(k => ({ w, k, at: s.indexOf(k) }))).filter(h => h.at >= 0).sort((a, b) => a.at - b.at || b.k.length - a.k.length)[0];
+        if (!hit) { line.append(s); return; }
+        const end = hit.at + hit.k.length; wait.splice(wait.indexOf(hit.w), 1); line.append(s.slice(0, end), pic(hit.w.src)); say(line, s.slice(end));
+      };
       p.lines.forEach(t => {
         const line = el('p');
         t.split(/\s*\[([^[\]]+)\]/).forEach((s, k) => {
-          const mark = k % 2 && s.trim().match(MARK);
-          if (mark) { const src = mark[1] ? mini[mark[1] - 1] : mini[turn++] || (mini.length ? '' : p.pics[0]); if (src) line.append(pic(src)); return; }
+          const mark = k % 2 && s.trim().match(/^(?:사진|photo)\s*(\d*)$/i);
+          if (mark) { const src = mark[1] ? mini[mark[1] - 1] : mini.length ? mini[turn++] : spare[turn++ % spare.length]; if (src) line.append(pic(src)); return; }
           if (k % 2) {                                       // 각주 번호가 혼자 다음 줄로 넘어가지 않게 앞 글자와 묶는다
             const last = line.lastChild, tail = last?.nodeType === 3 ? last.textContent.match(/\S{1,3}$/)?.[0] || '' : '';
             if (tail) last.textContent = last.textContent.slice(0, -tail.length);
             line.append(el('span', 'tie', tail, el('sup', '', String(++n)))); feet.append(el('li', '', el('span', '', String(n)), el('p', '', s.trim()))); return;
           }
-          const at = shown ? -1 : s.indexOf(p.name);
-          if (at < 0) line.append(s); else { shown = true; line.append(s.slice(0, at + p.name.length), pic(mini[turn++] || p.pics[0]), s.slice(at + p.name.length)); }
+          say(line, s);
         });
         words.append(line);
       });
-      if (!marked) mini.slice(turn).forEach(src => words.lastChild?.append(pic(src)));
+      (p.tale ? [] : wait).concat(marked ? [] : mini.slice(turn).map(src => ({ src }))).forEach(w => words.lastChild?.append(pic(w.src)));   // 넣을 자리가 없던 사진은 끝에
       if (feet.children.length) words.append(feet);
-      return el('article', p.pics.length ? '' : 'plain', el('header', '', el('span', '', 'Report ' + String(i + 1).padStart(2, '0')), el('span', '', p.latin || p.name)), el('div', 'who', ...(p.pics.length ? [el('figure', '', pic(p.pics[0]))] : []), words));
-    });
+      return words;
+    };
+    const fit = new ResizeObserver(list => list.forEach(({ target: t }) => {
+      const w = t.clientWidth, h = t.clientHeight; if (!w || !h) return;
+      if (t.matches('canvas')) {                             // 오른쪽 위와 왼쪽 아래 구석에서 가운데로 옅어지는 망점
+        const rx = w * .7, ry = Math.min(h * .74, w), blot = (dx, dy) => Math.max(0, 1 - Math.hypot(dx / rx, dy / ry)) ** 1.9 * .84;
+        stamp(t, w, h, w > 400 ? 5 : 4.4, (x, y) => Math.max(blot(w - x, y), blot(x, h - y))); return;
+      }
+      const em = $('em', t); em.style.fontSize = ''; const size = parseFloat(getComputedStyle(em).fontSize); ruler.font = inkFont(size, em);
+      const m = ruler.measureText(em.textContent), wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight; if (wide > w) em.style.fontSize = size * w / wide + 'px';      // 긴 이름은 칸 너비에 맞춘다
+    }));
+    const card = p => {
+      const box = el('section'); if (p.pics.length) box.append(el('figure', '', pic(p.pics[0])));
+      if (p.latin) { const em = el('em', '', first(p.latin)); box.append(em); fontReady(em).then(() => fit.observe(box)); } else if (p.name) box.append(el('b', '', p.name));
+      const info = p.info || (p.latin && p.latin !== p.name ? p.name : ''); if (info) box.append(el('small', '', info));
+      if (p.lines.length) box.append(write(p));
+      return box;
+    };
+    const mist = el('canvas'); fit.observe(mist);
+    const short = people.map(p => p.latin ? first(p.latin) : p.name).filter(Boolean).join(', ');
+    return [...(people.length ? [el('article', (people.length > 1 ? '' : 'solo ') + (tales.length ? 'more' : ''), head(people.map(p => p.latin || p.name).filter(Boolean).join(', ')), el('div', 'cards', mist, ...people.map(card)))] : []), ...tales.map(p => el('article', 'tale', head(p.info || short), write(p)))];
   };
   const load = async () => {
     const sample = $('.sample', guest); if (sample) return read(sample);      // 미리보기 도구가 넣는 샘플

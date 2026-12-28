@@ -285,10 +285,13 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .guest.wait .script{visibility:hidden}.pair .script{display:none}#tt-body-guestbook .paging{display:none}
 .pair .verso{overflow:hidden auto;scrollbar-width:none;gap:30px;font-size:11.5px;word-break:keep-all;overflow-wrap:anywhere}.pair .verso::-webkit-scrollbar{display:none}
 .pair h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pair article{flex:none}.pair header{display:flex;justify-content:space-between;gap:12px;padding-bottom:5px;border-bottom:1px solid;font:10.5px/1.5 var(--mono)}
-.pair .who{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;padding-top:14px}.pair .plain .who{display:block}.pair figure{margin:0}.pair figure img{display:block;width:100%;height:auto}
-.pair .words>p{margin:0;font-size:15px;line-height:1.6;letter-spacing:-.025em;white-space:pre-line}.pair .words>p+p{margin-top:.35em}.pair .words>p img{display:inline-block;width:auto;height:1.25em;max-width:2.4em;margin:0 .14em;vertical-align:-.3em}
+.pair .cards{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:34px 20px;padding:26px 0 22px}.pair .cards>canvas{position:absolute;left:0;top:0;width:100%;height:100%}.pair .more .cards>canvas{height:calc(100% + 51px)}.pair .tale{position:relative}.pair .solo .cards{grid-template-columns:minmax(0,300px);justify-content:center}.pair .cards section{position:relative;display:flex;flex-direction:column;min-width:0;text-align:center}
+.pair figure{position:relative;width:142px;aspect-ratio:142/206;margin:0 auto 27px;padding:7px;border:1px solid;border-radius:50%;box-sizing:border-box}.pair figure::before{content:"";position:absolute;inset:-9px;border:1px solid;border-radius:50%}.pair figure img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;border-radius:50%}
+.pair em{font:400 54px/62px var(--script);letter-spacing:0;white-space:nowrap}.pair section>b{font-weight:500;font-size:20px;line-height:1.5;letter-spacing:-.035em}.pair small{margin-top:4px;font-size:11.5px;line-height:1.55;letter-spacing:-.02em}
+.pair .words>p{margin:0;font-size:17px;line-height:1.62;letter-spacing:-.03em;white-space:pre-line}.pair .words>p+p{margin-top:.35em}.pair .words>p img{display:inline-block;width:auto;height:1.25em;max-width:2.4em;margin:0 .14em;vertical-align:-.3em}.pair .tale .words{padding-top:14px}
+.pair .cards .words{margin-top:16px;padding:0 12px;text-align:left}.pair .cards .words>p{font-size:12.5px;line-height:1.72;letter-spacing:-.02em;text-align:justify;word-break:break-all}
 .pair .tie{white-space:nowrap}.pair sup{margin-left:1px;font:9px/1 var(--mono);letter-spacing:0;vertical-align:.75em}
-.pair .feet{display:grid;gap:1px;margin:14px 0 0;padding:0;list-style:none}.pair .feet li{display:grid;grid-template-columns:16px minmax(0,1fr);font-size:10.5px;line-height:1.55}.pair .feet span{font:9.5px/16px var(--mono)}.pair .feet p{margin:0}
+.pair .feet{display:grid;gap:1px;margin:14px 0 0;padding:0;list-style:none}.pair .feet li{display:grid;grid-template-columns:16px minmax(0,1fr);font-size:10.5px;line-height:1.55}.pair .feet span{font:9.5px/16px var(--mono)}.pair .feet p{margin:0}.pair .tale .feet{grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
 .locked input{border-bottom:1px solid;font-size:16px;outline:0;text-align:center}.locked button{font:12px/1 var(--mono);padding:14px 0}
 
 /* 태그: 가사집처럼 빗금으로 이어 쓴다 */
@@ -389,8 +392,8 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
   .post dl{margin-top:44px}
   :is(#tt-body-page,body) .post .body blockquote{margin-left:36%}:is(#tt-body-page,body) .post .body blockquote::before{width:calc(56.25% - 14px)}
   .tags .recto{font-size:20px}
-  .guest .recto{padding-top:20px}.pair .verso{gap:18px;padding-top:14px;padding-bottom:0}.pair .who{grid-template-columns:78px minmax(0,1fr);gap:13px;padding-top:10px}.pair .words>p{font-size:13.5px;line-height:1.55}
-  .pair .feet{margin-top:8px}.pair .feet li{font-size:10px;line-height:1.5}.pair .recto{margin-top:24px;padding-top:0}.pair .recto .tt-comment-cont{border-top:1px solid;padding-top:12px}
+  .guest .recto{padding-top:20px}.pair .verso{gap:18px;padding-top:14px;padding-bottom:0}.pair .cards{gap:28px 12px}.pair figure{width:122px}.pair em{font-size:46px;line-height:54px}.pair small{font-size:10.5px}.pair .cards .words{margin-top:12px;padding:0 6px}.pair .words>p{font-size:15.5px}.pair .cards .words>p{font-size:11.5px;line-height:1.65}.pair .tale .words{padding-top:10px}
+  .pair .more .cards>canvas{height:calc(100% + 39px)}.pair .feet{margin-top:8px}.pair .tale .feet{grid-template-columns:1fr;gap:1px;margin-top:12px}.pair .feet li{font-size:10px;line-height:1.5}.pair .recto{margin-top:24px;padding-top:0}.pair .recto .tt-comment-cont{border-top:1px solid;padding-top:12px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
