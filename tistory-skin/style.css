@@ -384,11 +384,3 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .layer_tooltip{left:0!important;right:0;bottom:0!important;transform:none!important;border-radius:0!important;padding:46px 0 22px!important;text-align:center;pointer-events:none;background:linear-gradient(#fff,#fff0 70%),radial-gradient(circle,#a9aab0 0 30%,#fff 38%) 0 0/6px 6px!important;animation:tip 1s both}.layer_tooltip .inner_layer_tooltip{padding:0!important}
 .layer_tooltip .inner_layer_tooltip .desc_g{display:inline-block;margin:0!important;padding:4px 14px!important;background:#fff;font:500 14px/1.6 var(--sans)!important;letter-spacing:-.02em!important;color:#0b0b0c!important}
 @keyframes tip{0%{opacity:0;translate:0 14px}16%,82%{opacity:1;translate:none}100%{opacity:0}}
-
-/* ── 브금 버튼: 동그라미 안에 동그라미. 켜지면 바깥 선이 돈다 ─ */
-.bgm{position:fixed;z-index:40;right:calc(var(--pad) - 9px);bottom:calc(var(--pad) - 9px);width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
-.bgm::before,.bgm::after,.bgm i{content:"";position:absolute;border-radius:50%}.bgm::before{inset:9px;background:var(--paper);border:1px solid var(--ink)}.bgm i{inset:19px;background:var(--ink);transition:inset .4s}.bgm::after{inset:5px;border:1px solid #0000;border-top-color:var(--ink);border-right-color:var(--ink);opacity:0;transition:opacity .4s;animation:spin 3.6s linear infinite paused}
-.bgm.on i{inset:16px}.bgm.on::after{opacity:1;animation-play-state:running}@media(hover:hover){.bgm:hover i{inset:16px}}
-body:has(.bgm) .home .br{right:calc(var(--pad) + 40px)}
-@media(max-width:760px){.bgm{top:16px;bottom:auto}#tt-body-index .bgm{top:38px}}
-@media(prefers-reduced-motion:reduce){.bgm::after{animation:none}}@media print{.bgm{display:none}}

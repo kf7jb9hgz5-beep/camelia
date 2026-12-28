@@ -731,32 +731,27 @@ if (list) {
 }
 
 /* ── 브금 ───────────────────────────────────
-   첫 화면의 그림, 오른쪽 아래 동그라미, Archive 의 판을 누르면 켜진다. 브라우저는 누르기 전에는 소리를 못 내게 한다.
-   켜고 끈 것과 듣던 곳을 기억해 다음 화면에서 이어 튼다. bgm.mp3 가 없으면 아무것도 나오지 않는다. */
+   Archive 의 판을 눌러 켜고 끈다.
+   켜고 끈 것과 듣던 곳을 기억해 다음 화면에서 이어 튼다. bgm.mp3 가 없으면 판은 메뉴로 가는 버튼이 된다. */
 {
-  const song = new Audio(), knob = document.createElement('button'), disc = $('.archive .disc'), LOUD = .6;
+  const song = new Audio(), disc = $('.archive .disc'), LOUD = .6;
   const keep = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
   let on = keep('bgm') === 'on', fade = 0, vol = 0, gone = false;
   song.loop = true; song.preload = 'metadata'; song.volume = 0;
-  knob.type = 'button'; knob.className = 'bgm'; knob.append(document.createElement('i'));
-  const mark = () => { const p = !song.paused; knob.classList.toggle('on', p); knob.setAttribute('aria-pressed', p); knob.setAttribute('aria-label', p ? '음악 끄기' : '음악 켜기'); };
   // 아이폰은 소리 크기를 못 바꾸게 하므로, 크기는 따로 세고 끌 때는 반드시 멈춘다
   const ramp = to => { clearInterval(fade); fade = setInterval(() => { vol = Math.abs(to - vol) < .03 ? to : vol + Math.sign(to - vol) * .03; song.volume = vol; if (vol === to) { clearInterval(fade); if (!to) song.pause(); } }, 40); };
   const play = () => song.play().then(() => { wait(false); ramp(LOUD); }).catch(e => { if (on && e.name === 'NotAllowedError') wait(true); });
-  const turn = v => { on = v; keep('bgm', v ? 'on' : 'off'); if (v) play(); else { wait(false); ramp(0); knob.classList.remove('on'); } };
+  const turn = v => { on = v; keep('bgm', v ? 'on' : 'off'); if (v) play(); else { wait(false); ramp(0); } };
   // 브라우저가 이어 트는 걸 막으면 화면을 처음 누를 때 이어 튼다
-  const first = e => { if (!e.target.closest?.('.bgm, .archive .disc')) play(); };
+  const first = e => { if (!e.target.closest?.('.archive .disc')) play(); };
   const wait = v => ['click', 'keydown'].forEach(t => document[v ? 'addEventListener' : 'removeEventListener'](t, first, true));
   const flip = () => turn(!on || song.paused);
   song.addEventListener('loadedmetadata', () => { const t = +keep('bgm-at'); if (t > 0 && t < song.duration) song.currentTime = t; }, { once: true });
   song.addEventListener('timeupdate', () => { if (!song.paused) keep('bgm-at', song.currentTime); });
-  ['play', 'pause'].forEach(t => song.addEventListener(t, mark));
-  song.addEventListener('error', () => { gone = true; wait(false); knob.remove(); if (disc) disc.setAttribute('aria-label', '메뉴로'); });
-  knob.addEventListener('click', flip);
-  if (home) $('.enter')?.addEventListener('click', () => { if (!gone && song.paused && keep('bgm') !== 'off') turn(true); });
+  song.addEventListener('error', () => { gone = true; wait(false); if (disc) disc.setAttribute('aria-label', '메뉴로'); });
   if (disc) { disc.setAttribute('aria-label', '음악 켜고 끄기'); disc.addEventListener('click', e => { if (gone) return; e.preventDefault(); if ($('.archive .band').hidden) flip(); }); }
   // 다른 탭이나 앱으로 가 있는 동안은 멈춘다
   document.addEventListener('visibilitychange', () => { if (!on || gone) return; if (document.hidden) { clearInterval(fade); song.pause(); song.volume = vol = 0; } else play(); });
-  mark(); document.body.append(knob); song.src = BGM; if (on) play();
+  song.src = BGM; if (on) play();
 }
 })();
