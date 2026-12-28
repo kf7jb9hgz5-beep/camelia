@@ -342,7 +342,8 @@ if (cheer && stampMark) {
 
 /* ── 글: 댓글 날짜 ─────────────────────
    댓글은 티스토리가 나중에 그려 넣으므로, 그릴 때마다 날짜를 12.20 처럼 줄여 옆에 적어 둔다 */
-const notes = $('.post .comments');
+$('.guest .recto')?.classList.add('comments');   // 방명록도 글의 댓글과 같은 모양으로 적는다
+const notes = $('.post .comments, .guest .comments');
 if (notes) {
   const shorten = () => $$('.tt_date', notes).forEach(e => {
     const m = e.textContent.match(/\d{4}\D+(\d{1,2})\D+(\d{1,2})/), day = m ? m[1].padStart(2, '0') + '.' + m[2].padStart(2, '0') : '';
@@ -375,6 +376,9 @@ if (after && (others || mates)) {
    커서를 올리거나 누르면 문장 길이만큼 긴 띠가 펼쳐진다. */
 // Archive 로 쓰는 카테고리인지 이름으로 알아본다 (Archive 또는 아카이브. 상위/하위 로 적혀도 된다)
 const isArchive = t => /^(archive|아카이브)$/i.test(t.split('/').pop().replace(/[^\p{L}]/gu, ''));
+const isPair = t => /^(pair|페어)$/i.test(t.split('/').pop().replace(/[^\p{L}]/gu, ''));      // 방명록 옆에 싣는 소개서
+// 같은 블로그의 다른 화면을 읽어 온다. 비공개 글은 로그인한 주인에게만 읽힌다
+const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html'); };
 const vault = home && $('.archive');
 if (vault) {
   const disc = $('.disc', vault), tracks = $('.tracks', vault), band = $('.band', vault), side = $('.side', vault), flip = $('.flip', vault);
@@ -399,7 +403,6 @@ if (vault) {
     const root = $('.contents_style', body) || body, ps = $$(BLOCK, root).filter(e => !$(BLOCK, e) && !e.closest('.container_postbtn,.another_category,figure'));
     return (ps.length ? ps.map(text) : text(root).split('\n')).filter(Boolean).map(line);
   };
-  const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html'); };
   const load = async () => {
     const said = $('.said', vault); if (said.children.length) return read(said);
     const urls = new Set(), bodies = [];
@@ -694,6 +697,66 @@ $$('.script').forEach(e => { if (/[^\x00-\u024f]/.test(e.textContent)) e.remove(
 const large = $$('.script, .profile .ghost'), press = () => large.forEach(e => e.isConnected && fontReady(e).then(() => halftone(e)));
 press(); let pressing = 0; addEventListener('resize', () => { clearTimeout(pressing); pressing = setTimeout(press, 140); });
 
+/* ── 방명록: 페어 소개서 ─────────────────────
+   "Pair" 카테고리의 가장 새 글을 읽어 방명록 왼쪽(휴대폰은 위)에 한 사람씩 싣는다.
+   사진 다음 첫 줄이 이름(한글 / 영문), 그다음 줄부터 소개이고, 문장 안의 [대괄호]는 번호가 붙은 각주로 내려간다.
+   글이 없거나 읽을 수 없으면 원래대로 Guest 글자가 나온다 */
+const guest = $('.guest');
+if (guest) (async () => {
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+  const pic = src => Object.assign(el('img'), { src, alt: '' }), BLOCK = 'p,li,blockquote,h1,h2,h3,h4,h5,h6,pre';
+  const text = e => { const c = e.cloneNode(true); $$('br', c).forEach(b => b.replaceWith('\n')); return c.textContent.replace(/[\u00a0\u200b\ufeff]/g, ' ').split('\n').map(v => v.trim()).filter(Boolean).join('\n'); };
+  const read = root => {
+    const all = []; let who = null;
+    const next = () => { all.push(who = { pics: [], name: '', latin: '', lines: [] }); return who; };
+    $$(`img,hr,${BLOCK}`, root).forEach(e => {
+      if (e.closest('.container_postbtn,.another_category,figure[data-ke-type=opengraph],figcaption')) return;
+      if (e.matches('hr')) { who = null; return; }
+      if (e.matches('img')) { const src = e.getAttribute('src') || e.closest('[data-url]')?.dataset.url; if (src) (who && !who.name ? who : next()).pics.push(src); return; }
+      if ($(BLOCK, e)) return;
+      let t = text(e); if (!t) return; if (!who) next();
+      if (!who.name) {                                       // 이름 뒤에 Shift+Enter 로 소개를 이어 써도 된다
+        const cut = t.indexOf('\n'), top = cut < 0 ? t : t.slice(0, cut);
+        [who.name, who.latin = ''] = top.split('/').map(v => v.trim()); t = cut < 0 ? '' : t.slice(cut + 1);
+      }
+      if (t) who.lines.push(t);
+    });
+    return all.filter(p => p.name || p.pics.length);
+  };
+  const draw = all => {
+    let n = 0;
+    return all.map((p, i) => {
+      const words = el('div', 'words'), feet = el('ol', 'feet'), small = p.pics[1] || p.pics[0]; let shown = !small || !p.name;
+      p.lines.forEach(t => {
+        const line = el('p');
+        t.split(/\s*\[([^[\]]+)\]/).forEach((s, k) => {
+          if (k % 2) {                                       // 각주 번호가 혼자 다음 줄로 넘어가지 않게 앞 글자와 묶는다
+            const last = line.lastChild, tail = last?.nodeType === 3 ? last.textContent.match(/\S{1,3}$/)?.[0] || '' : '';
+            if (tail) last.textContent = last.textContent.slice(0, -tail.length);
+            line.append(el('span', 'tie', tail, el('sup', '', String(++n)))); feet.append(el('li', '', el('span', '', String(n)), el('p', '', s.trim()))); return;
+          }
+          const at = shown ? -1 : s.indexOf(p.name);
+          if (at < 0) line.append(s); else { shown = true; line.append(s.slice(0, at + p.name.length), pic(small), s.slice(at + p.name.length)); }
+        });
+        words.append(line);
+      });
+      if (feet.children.length) words.append(feet);
+      return el('article', p.pics.length ? '' : 'plain', el('header', '', el('span', '', 'Report ' + String(i + 1).padStart(2, '0')), el('span', '', p.latin || p.name)), el('div', 'who', ...(p.pics.length ? [el('figure', '', pic(p.pics[0]))] : []), words));
+    });
+  };
+  const load = async () => {
+    for (const name of ['Pair', '페어']) {
+      const shelf = await get('/category/' + encodeURIComponent(name)).catch(() => null); if (!shelf || shelf.body.id !== 'tt-body-category') continue;
+      const first = $('main .row', shelf)?.getAttribute('href'), post = first ? await get(first).catch(() => null) : shelf, text = post && $('.post .body', post); if (!text) continue;
+      const all = read($('.contents_style', text) || text); if (all.length) return all;
+    }
+  };
+  guest.classList.add('wait');
+  const all = await load().catch(() => null);
+  if (all) { guest.classList.add('pair'); $('.verso', guest).append(...draw(all)); }
+  guest.classList.remove('wait');
+})();
+
 /* ── 목록 ───────────────────────────── */
 // 티스토리 설정이 '목록 + 내용' 이면 같은 글이 목록 밖에도 한 번 더 나온다(.loose). 모두 목록 하나로 모으고 겹치는 글은 뺀다
 const loose = $$('.row.loose');
@@ -709,9 +772,10 @@ if (loose.length && !home) {
 }
 const list = $('.list');
 if (list) {
-  // Archive 에 모아둔 글은 글 목록과 사진 목록에 섞지 않는다. Archive 카테고리를 직접 열었을 때와 검색 결과에서는 그대로 보인다
-  if (!/^tt-body-search$/.test(body.id) && !isArchive($('h1', list).textContent)) {
-    const all = $$('.row', list), hide = all.filter(r => isArchive($('.m', r)?.textContent.replace(/^\s*,/, '').replace(/,[^,]*$/, '') || '')); hide.forEach(r => r.remove());
+  // Archive 와 Pair 에 모아둔 글은 글 목록과 사진 목록에 섞지 않는다. 그 카테고리를 직접 열었을 때와 검색 결과에서는 그대로 보인다
+  const kept = t => isArchive(t) || isPair(t);
+  if (!/^tt-body-search$/.test(body.id) && !kept($('h1', list).textContent)) {
+    const all = $$('.row', list), hide = all.filter(r => kept($('.m', r)?.textContent.replace(/^\s*,/, '').replace(/,[^,]*$/, '') || '')); hide.forEach(r => r.remove());
     if (hide.length && hide.length === all.length) $('.rows', list).insertAdjacentHTML('beforeend', '<p class="empty">아직 비어 있습니다.</p>');
   }
   // 사진은 자르지 않고 원본 비율대로 건다
