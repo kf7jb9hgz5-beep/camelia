@@ -90,7 +90,7 @@ const LogDesign = (() => {
   // 창이 있는 디자인은 끝까지 남은 미전송 메시지를 입력 칸에 둔다
   const unsent = G => { const g = [...G].reverse().find(x => x.p || x.x?.type === 'call'), m = g && g.p && g.draft && g.list[g.list.length - 1]; return m && !m.gone && !m.photo ? m : null; };
 
-  const CARET = el(`display:inline-block;width:1px;height:17px;margin-left:3px;vertical-align:-3px;background:${INK};font-size:0;line-height:0;`, blank, 'span');
+  const CARET = el(`display:inline-block;width:1px;height:17px;margin-left:3px;vertical-align:middle;background:${INK};font-size:0;line-height:0;`, blank, 'span');
 
   const D = {};
 
