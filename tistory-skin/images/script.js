@@ -797,6 +797,31 @@ if (guest) (async () => {
   guest.classList.remove('wait');
 })();
 
+/* ── 목록: 메신저 로그 미리보기 ─────────────────────
+   사진이 없는 글에 메신저 로그(Chat log 에서 만든 HTML)가 있으면 그 앞부분을 줄여서 사진 대신 건다.
+   말풍선이 잘리지 않게 말과 말 사이에서 끊는다. */
+const CHAT = 358, chatOf = async url => {   // 휴대폰 너비로 그린다
+  const doc = await get(url).catch(() => null), at = doc && $$('.post .body [data-log], .post .body div[style*="484px"]', doc)[0]; if (!at) return null;
+  const log = document.importNode(at, true); $$('script,style,link,iframe,object,form', log).forEach(e => e.remove());
+  [log, ...$$('*', log)].forEach(e => [...e.attributes].forEach(a => { if (/^on|^id$|^tabindex$/i.test(a.name)) e.removeAttribute(a.name); }));
+  $$('a', log).forEach(a => { const n = document.createElement('span'); n.style.cssText = a.style.cssText; n.append(...a.childNodes); a.replaceWith(n); });
+  $$('img', log).forEach(m => { m.loading = 'eager'; m.alt = ''; });
+  const desk = document.createElement('div'); desk.className = 'chat desk'; desk.inert = true; desk.append(log); body.append(desk);
+  await Promise.race([Promise.all([document.fonts?.ready, ...$$('img', log).map(m => m.decode().catch(() => {}))]), new Promise(f => setTimeout(f, 3000))]);
+  log.style.paddingBottom = '2px';
+  const top = log.getBoundingClientRect().top, all = Math.ceil(log.getBoundingClientRect().height), most = 480; let h = all;
+  if (all > most * 1.12) {
+    const solid = $$('*', log).map(e => [e.getBoundingClientRect(), e.tagName === 'IMG']).filter(([b, m]) => b.height > 3 && b.width > 3 && (m || b.height < 280)).map(([b]) => [b.top - top - 3, b.bottom - top + 3]);
+    for (h = most; h > most * .45 && solid.some(([a, z]) => a < h && z > h); h--);
+    if (h <= most * .45) h = most;
+  }
+  desk.remove();
+  return { r: CHAT / h, make() {
+    const e = document.createElement('span'); e.className = 'chat'; e.inert = true; e.setAttribute('aria-hidden', 'true'); e.style.setProperty('--r', (CHAT / h).toFixed(4)); e.append(log.cloneNode(true));
+    new ResizeObserver(() => e.clientWidth && e.style.setProperty('--s', e.clientWidth / CHAT)).observe(e); return e;
+  } };
+};
+
 /* ── 목록 ───────────────────────────── */
 // 티스토리 설정이 '목록 + 내용' 이면 같은 글이 목록 밖에도 한 번 더 나온다(.loose). 모두 목록 하나로 모으고 겹치는 글은 뺀다
 const loose = $$('.row.loose');
@@ -827,11 +852,16 @@ if (list) {
     if (!shots.has(src)) { const m = new Image(); m.alt = ''; m.src = src; shots.set(src, m.decode().then(() => m, () => { if (m.naturalWidth) return m; shots.delete(src); return null; })); }
     return shots.get(src);
   };
+  // 사진이 없는 글은 메신저 로그가 있는지 한 번만 읽어 본다
+  const chats = new Map(), chat = r => { if (!chats.has(r)) chats.set(r, chatOf(r.href)); return chats.get(r); };
+  const own = r => $('.im > img:not(.stand)', r);
   let now = 0;
+  const hang = (e, q) => { plate.style.setProperty('--r', q.toFixed(4)); plate.lastElementChild.replaceWith(e); plate.hidden = false; plate.classList.remove('none'); };
   const show = r => {
-    const im = $('img:not(.stand)', r), turn = ++now, blank = () => { if (turn === now) plate.classList.add('none'); }; if (!im) return blank();
+    const im = own(r), turn = ++now, blank = () => { if (turn === now) plate.classList.add('none'); };
     const late = setTimeout(blank, 160);   // 금방 뜨는 사진은 깜빡이지 않고 바로 바뀐다
-    shot(im.src).then(m => { clearTimeout(late); if (turn !== now) return; if (!m) return blank(); plate.style.setProperty('--r', (m.naturalWidth / m.naturalHeight).toFixed(4)); $('img', plate).replaceWith(m); plate.hidden = false; plate.classList.remove('none'); });
+    if (!im) return chat(r).then(c => { clearTimeout(late); if (turn !== now) return; if (!c) return blank(); hang(c.make(), c.r); list.classList.add('pic'); });
+    shot(im.src).then(m => { clearTimeout(late); if (turn !== now) return; if (!m) return blank(); hang(m, m.naturalWidth / m.naturalHeight); });
   };
   items.forEach((r, i) => {
     r.dataset.no = i + 1;
@@ -840,11 +870,17 @@ if (list) {
     // 손가락으로 누를 때는 바꾸지 않는다. 그 사이 화면이 바뀌면 아이폰은 한 번 더 눌러야 글을 연다
     r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') show(r); }); r.addEventListener('focus', () => { if (r.matches(':focus-visible')) show(r); });
   });
-  const first = items.find(r => $('img:not(.stand)', r)); if (first) { list.classList.add('pic'); show(first); }
+  const first = items.find(own); if (first) { list.classList.add('pic'); show(first); }
   // 커서를 대기 전에 나머지 사진도 하나씩 불러둔다
-  const stock = async () => { for (const r of items) { if (list.dataset.view === 'photo') return; const im = $('img:not(.stand)', r); if (im) await shot(im.src); } };
+  const stock = async () => { for (const r of items) { if (list.dataset.view === 'photo') return; const im = own(r); if (im) await shot(im.src); else if (await chat(r) && plate.hidden) show(r); } };
+  // 사진 목록: 로그가 있는 글은 프로필 그림 대신 로그를 건다. 읽는 동안은 비워 둔다
+  let filled = false; const fill = async () => {
+    if (filled) return; filled = true; const left = items.filter(r => !own(r)); left.forEach(r => r.classList.add('wait'));
+    const next = async () => { for (let r; (r = left.shift());) { const c = await chat(r), im = $('.im', r); if (c && im) { im.replaceChildren(c.make()); im.style.setProperty('--r', c.r.toFixed(4)); r.classList.remove('bare'); } r.classList.remove('wait'); } };
+    await Promise.all([next(), next(), next()]);
+  };
   const view = v => {
-    list.dataset.view = v; body.classList.toggle('strip', v === 'photo');
+    list.dataset.view = v; body.classList.toggle('strip', v === 'photo'); if (v === 'photo') fill();
     $$('.paging a[href]').forEach(a => { a.hash = v === 'photo' ? 'photo' : ''; });
   };
   const pick = () => view(location.hash === '#photo' || list.dataset.style === 'photo' && location.hash !== '#index' ? 'photo' : 'index');

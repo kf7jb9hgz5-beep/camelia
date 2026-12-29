@@ -208,9 +208,13 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 .strip .row:nth-child(6n+4){--h:22svh}
 .strip .row:nth-child(6n+5){--h:58svh;align-self:flex-end}
 .strip .row:nth-child(6n){--h:32svh;align-self:center}
-@media(hover:hover){.strip .rows:has(.row:hover) .row:not(:hover) img{opacity:.3}}
+@media(hover:hover){.strip .rows:has(.row:hover) .row:not(:hover) :is(.im>img,.chat){opacity:.3}}
 }
-.im img{transition:opacity .4s}
+.im img,.chat{transition:opacity .4s}
+/* 사진이 없는 글의 메신저 로그 미리보기: 358px 너비로 그려서 줄인다 */
+.chat{display:block;position:relative;overflow:hidden;background:var(--paper);width:100%;aspect-ratio:var(--r);text-align:left;font-weight:400;pointer-events:none}.chat>*{position:absolute;left:0;top:0;width:358px!important;max-width:none!important;margin:0!important;transform-origin:0 0;transform:scale(var(--s,1))}
+.chat.desk{position:absolute;left:0;top:0;width:358px;height:0;aspect-ratio:auto;visibility:hidden}
+.strip .wait .im>*{opacity:0}
 
 /* 글 */
 .post .verso h1{font:500 clamp(20px,1.9vw,28px)/1.28 var(--sans);letter-spacing:-.02em;max-width:15em;text-wrap:balance}
