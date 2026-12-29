@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chat log</title>
-<meta name="claude:search" content="AI 채팅 로그를 붙여넣으면 지문은 빼고 메신저 부분만 뽑아서, 디자인을 고르면 티스토리 게시물에 넣을 HTML 코드를 만들어 주는 도구. 여섯 가지 말풍선 디자인, 인물 사진, 구간 발췌, 미리보기, 코드 복사. 흰 바탕에 가는 선과 필기체로 된 화면. Chat log to HTML generator.">
+<meta name="claude:search" content="AI 채팅 로그에서 이름 뒤의 대사만 말풍선으로 뽑고, 디자인을 고르면 티스토리 게시물에 넣을 HTML 코드를 만들어 주는 도구. 여섯 가지 말풍선 디자인, 인물 사진, 구간 발췌, 미리보기, 코드 복사. 흰 바탕에 가는 선과 필기체로 된 화면. Chat log to HTML generator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=Ballet&family=Cutive+Mono&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="maker.css">
@@ -15,29 +15,24 @@
   <section class="edit">
     <div class="sec">
       <h2><label for="raw">로그</label></h2>
-      <textarea id="raw" spellcheck="false" placeholder="AI 답변을 그대로 붙여넣으세요"></textarea>
+      <textarea id="raw" spellcheck="false" placeholder="[이름 | 23:24]&#10;대사"></textarea>
+      <p class="note" id="lost"></p>
       <div class="row"><button id="pick" type="button">발췌하기</button><button id="undo" type="button" hidden>되돌리기</button><button id="clear" type="button">비우기</button><button id="sample" type="button">예시</button></div>
       <details class="how"><summary>쓰는 법</summary>
-        <p>AI 답변을 통째로 붙여넣으면 메신저 부분만 뽑고 지문은 빼요. 이런 모양을 알아봐요.</p>
+        <p>이름을 알아보고, 그 뒤에 붙은 대사만 말풍선에 넣어요. 이런 모양이면 돼요.</p>
 <pre>[노아 | 23:24]
 아직 안 자?
 
-[통화 기록]
-- [05:10] 노아 (수신) - 통화 시간: 12분
-  └ 상세 내역: 설명
+노아: 아직 안 자?
 
-[미전송 메시지]
-- 수신인: 노아
-- [06:22 입력] 잘 지내?
-- [06:24 전체 삭제 후 재입력] 자?</pre>
-        <p>이름: 내용처럼 써도 돼요. [사진]은 사진 자리, #으로 시작한 줄은 날짜나 구분이 돼요. 카카오톡과 디스코드에서 복사한 글도 읽어요.</p></details>
+노아 23:24: 아직 안 자?</pre>
+        <p>[노아 | 23:24 | 수정됨]처럼 쓰면 수정됨이 말풍선 아래 옅은 글씨로 들어가요. [사진]은 사진 자리, #으로 시작한 줄은 날짜가 돼요.</p></details>
     </div>
-    <div class="sec" id="peopleSec"><h2>인물</h2><div id="people"></div></div>
+    <div class="sec" id="peopleSec"><h2>인물</h2><div id="people"></div>
+      <form id="nameForm"><input type="text" id="newName" placeholder="이름을 못 찾으면 직접 적기" aria-label="이름 추가" autocomplete="off"><button>추가</button></form></div>
     <div class="sec" id="photoSec" hidden><h2>사진</h2><div id="photos"></div></div>
     <div class="sec"><h2>옵션</h2><div class="opts">
       <label><input type="checkbox" id="optTime" checked><span>시각 보이기</span></label>
-      <label><input type="checkbox" id="optNotes" checked><span>설명 보이기</span></label>
-      <label><input type="checkbox" id="optProse"><span>지문 넣기</span></label>
       <label><input type="checkbox" id="optGray"><span>사진 흑백</span></label>
       <label id="roundWrap"><input type="checkbox" id="optRound" checked><span>사진 둥글게</span></label></div></div>
   </section>
@@ -45,6 +40,7 @@
     <div id="kinds" role="radiogroup" aria-label="디자인"></div>
     <div class="bar"><div class="wide" role="group" aria-label="미리보기 너비"><button type="button" data-w="484" aria-pressed="true">PC</button><button type="button" data-w="358" aria-pressed="false">휴대폰</button></div><small id="size"></small><button id="copy" type="button">코드 복사</button></div>
     <p id="said" role="status"></p>
+    <p class="note tip">말풍선을 누르면 아래 글씨를 넣거나 고칠 수 있어요. <button type="button" id="back" hidden>뺀 말풍선 되살리기</button></p>
     <div id="stage"><div id="paper"></div></div>
     <p id="empty" hidden>로그를 붙여넣으면 여기에 보여요.</p>
     <details class="how code"><summary>코드 보기</summary><textarea id="out" readonly spellcheck="false" aria-label="HTML 코드"></textarea></details>
@@ -53,6 +49,13 @@
       <p>로그와 사진은 이 브라우저 안에서만 쓰이고 어디로도 전송되지 않아요.</p></details>
   </section>
 </main>
+<dialog id="bubble" aria-label="말풍선 고치기">
+  <div class="top"><b id="bWho"></b><button type="button" id="bPrev">이전</button><button type="button" id="bNext">다음</button><button type="button" id="bDone">닫기</button></div>
+  <div class="in"><textarea id="bText" aria-label="대사" spellcheck="false"></textarea>
+    <input type="text" id="bCap" placeholder="말풍선 아래 옅은 글씨" aria-label="말풍선 아래 옅은 글씨" autocomplete="off">
+    <div class="row" id="bChips"><button type="button">수정됨</button><button type="button">수정 후 재전송</button><button type="button">삭제됨</button><button type="button">미전송</button><button type="button">읽음</button></div>
+    <div class="opts"><label><input type="checkbox" id="bDash"><span>점선으로</span></label><label><input type="checkbox" id="bCut"><span>줄 긋기</span></label><button type="button" id="bOff">이 말풍선 빼기</button></div></div>
+</dialog>
 <dialog id="picker" aria-labelledby="pickTitle">
   <div class="top"><b id="pickTitle">시작할 말을 누르세요</b><button type="button" id="pickNo">취소</button><button type="button" id="pickOk" disabled>이 부분만 쓰기</button></div>
   <div id="pickList"></div>
