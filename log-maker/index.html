@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chat log</title>
-<meta name="claude:search" content="메신저 로그를 붙여넣고 디자인을 고르면 티스토리 게시물에 넣을 HTML 코드를 만들어 주는 도구. 여섯 가지 말풍선 디자인, 인물 사진, 구간 발췌, 미리보기, 코드 복사. 흰 바탕에 가는 선과 필기체로 된 화면. Chat log to HTML generator.">
+<meta name="claude:search" content="AI 채팅 로그를 붙여넣으면 지문은 빼고 메신저 부분만 뽑아서, 디자인을 고르면 티스토리 게시물에 넣을 HTML 코드를 만들어 주는 도구. 여섯 가지 말풍선 디자인, 인물 사진, 구간 발췌, 미리보기, 코드 복사. 흰 바탕에 가는 선과 필기체로 된 화면. Chat log to HTML generator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=Ballet&family=Cutive+Mono&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="maker.css">
@@ -15,23 +15,29 @@
   <section class="edit">
     <div class="sec">
       <h2><label for="raw">로그</label></h2>
-      <textarea id="raw" spellcheck="false" placeholder="이름: 내용"></textarea>
+      <textarea id="raw" spellcheck="false" placeholder="AI 답변을 그대로 붙여넣으세요"></textarea>
       <div class="row"><button id="pick" type="button">발췌하기</button><button id="undo" type="button" hidden>되돌리기</button><button id="clear" type="button">비우기</button><button id="sample" type="button">예시</button></div>
       <details class="how"><summary>쓰는 법</summary>
-        <p>카카오톡 대화 내보내기나 디스코드에서 복사한 글은 그대로 붙여넣으면 돼요. 직접 쓸 때는 이렇게 써요.</p>
-<pre># 2019. 11. 3
-노아 23:41: 아직 안 자요?
-아이리스 23:42: 네
-잠이 안 와서요
-[사진]
-# 며칠 뒤
-노아: 시각은 빼도 돼요</pre>
-        <p>이름 없이 쓴 줄은 바로 앞사람의 다음 말풍선이 되고, #으로 시작한 줄은 날짜나 구분이 돼요.</p></details>
+        <p>AI 답변을 통째로 붙여넣으면 메신저 부분만 뽑고 지문은 빼요. 이런 모양을 알아봐요.</p>
+<pre>[노아 | 23:24]
+아직 안 자?
+
+[통화 기록]
+- [05:10] 노아 (수신) - 통화 시간: 12분
+  └ 상세 내역: 설명
+
+[미전송 메시지]
+- 수신인: 노아
+- [06:22 입력] 잘 지내?
+- [06:24 전체 삭제 후 재입력] 자?</pre>
+        <p>이름: 내용처럼 써도 돼요. [사진]은 사진 자리, #으로 시작한 줄은 날짜나 구분이 돼요. 카카오톡과 디스코드에서 복사한 글도 읽어요.</p></details>
     </div>
     <div class="sec" id="peopleSec"><h2>인물</h2><div id="people"></div></div>
     <div class="sec" id="photoSec" hidden><h2>사진</h2><div id="photos"></div></div>
     <div class="sec"><h2>옵션</h2><div class="opts">
       <label><input type="checkbox" id="optTime" checked><span>시각 보이기</span></label>
+      <label><input type="checkbox" id="optNotes" checked><span>설명 보이기</span></label>
+      <label><input type="checkbox" id="optProse"><span>지문 넣기</span></label>
       <label><input type="checkbox" id="optGray"><span>사진 흑백</span></label>
       <label id="roundWrap"><input type="checkbox" id="optRound" checked><span>사진 둥글게</span></label></div></div>
   </section>

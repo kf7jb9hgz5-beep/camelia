@@ -9,19 +9,40 @@
     ['comic', '만화', '<path d="M12 23.500C6 22 3 19 3 15.500 3 10.500 9 6.500 17 6.500s14 4 14 9-6 9-14 9c0 2-1.500 4-5 5 1-2 1.200-4 0-6z"/>'],
     ['window', '옛날 창', '<path d="M4 7h26v20H4zM4 12h26M22 12v15"/><circle cx="27" cy="9.500" r=".9"/><circle cx="24" cy="9.500" r=".9"/>'],
     ['voice', '음성', '<circle cx="8" cy="17" r="5.500"/><path d="M17 15v4M20 12v10M23 9v16M26 13v8M29 15.500v3"/>']];
-  const SAMPLE = `# 2019. 11. 3
-Mina 23:41: 아직 안 자요?
-Karl 23:42: 네
-Karl 23:42: 잠이 안 와서요. 그쪽은요
-Mina 23:44: 옥상이에요. 하늘 좀 봐요
-Mina 23:44: [사진]
-Karl 23:51: 예쁘네요
-Karl 23:51: 거기 춥지 않아요?
-Mina 23:52: 추워요. 그래서 전화 기다리는 중
-# 2019. 11. 4
-Karl 00:03: 올라갈게요. 외투 두 벌 들고
-Mina 00:03: 한 벌이면 돼요`;
-  const S = Object.assign({ raw: SAMPLE, kind: 'vine', people: {}, photos: {}, skip: [], time: true, gray: false, round: true, wide: 484 }, load());
+  const SAMPLE = `창문을 닫고도 한참을 서 있던 Mina가 침대 끝에 걸터앉아 휴대폰을 들었다.
+
+[Mina | 23:41]
+아직 안 자요?
+
+[Karl | 23:42]
+네
+
+[Karl | 23:42]
+잠이 안 와서요. 그쪽은요
+
+[Mina | 23:44]
+옥상이에요. 하늘 좀 봐요
+
+[Mina | 23:44]
+[사진]
+
+그는 커튼을 걷었다. 별이 많은 밤이었다.
+
+[Karl | 23:51]
+거기 춥지 않아요?
+
+**[통화 기록]**
+- [23:52] **Karl (발신)** - 통화 시간: **42분 10초**
+  └ 상세 내역: 외투를 챙겨 옥상까지 올라오는 동안 끊지 않음. 마지막 3분은 두 사람 다 말이 없었음.
+
+**[미전송 메시지]**
+- 수신인: **Karl (옆에서 잠든 사람)**
+- [02:10 입력] 오늘 와줘서 고마워요
+- [02:12 수정] 외투는 내일 돌려줄게요
+- [02:15 전체 삭제 후 재입력] 내일도 옥상 갈래요?`;
+  const OLD = /^# 2019\. 11\. 3\nMina 23:41: 아직 안 자요\?/; // 예전 예시
+  const S = Object.assign({ raw: SAMPLE, kind: 'vine', people: {}, photos: {}, skip: [], time: true, notes: true, prose: false, gray: false, round: true, wide: 484 }, load());
+  if (OLD.test(S.raw)) S.raw = SAMPLE;
   let items = [], names = [], code = '', before = null, timer;
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { try { localStorage.setItem(KEY, JSON.stringify({ ...S, photos: {} })); } catch {} } }
@@ -41,11 +62,11 @@ Mina 00:03: 한 벌이면 돼요`;
   const isUrl = u => /^https?:\/\/[^\s"'<>()]+$/.test(u);
 
   function read() {
-    items = parseLog(S.raw, new Set(S.skip));
-    names = [...new Set(items.filter(i => i.type === 'msg').map(i => i.who))];
+    items = parseLog(S.raw, new Set(S.skip)).filter(i => S.prose || i.type !== 'prose');
+    names = [...new Set(items.filter(i => i.who).map(i => i.who))];
     names.forEach(n => { S.people[n] = S.people[n] || { show: n, photo: '', me: null }; });
     // 오른쪽(내 쪽)이 아무도 없으면 두 번째 사람을 오른쪽에 둔다
-    if (names.length && !names.some(n => S.people[n].me)) { const free = names.filter(n => S.people[n].me === null); const pick = S.raw === SAMPLE ? 'Mina' : names.length > 1 && free.includes(names[1]) ? names[1] : names.length > 1 ? free[0] : null; if (pick) S.people[pick].me = true; }
+    if (names.length && !names.some(n => S.people[n].me)) { const free = names.filter(n => S.people[n].me === null); const writer = items.find(i => i.draft)?.who, pick = S.raw === SAMPLE ? 'Mina' : writer && free.includes(writer) ? writer : names.length > 1 && free.includes(names[1]) ? names[1] : names.length > 1 ? free[0] : null; if (pick) S.people[pick].me = true; }
     names.forEach(n => { S.people[n].me = !!S.people[n].me; });
   }
 
@@ -73,7 +94,7 @@ Mina 00:03: 한 벌이면 돼요`;
     const any = names.length > 0; let n = 0;
     const list = items.map(m => m.photo ? { ...m, src: S.photos[n++] || m.url } : m);
     const P = Object.fromEntries(names.map(k => [k, { ...S.people[k], key: k, show: S.people[k].show.trim() || k }]));
-    code = any ? LogDesign.render(S.kind, list, { people: P, time: S.time, gray: S.gray, round: S.round }) : '';
+    code = any ? LogDesign.render(S.kind, list, { people: P, time: S.time, notes: S.notes, gray: S.gray, round: S.round }) : '';
     paper.innerHTML = code; $('#out').value = code; $('#copy').disabled = !any; $('#empty').hidden = any; $('#stage').hidden = !any;
     const kb = code.length / 1024; $('#size').textContent = any ? `말 ${items.filter(i => i.type === 'msg').length}개, ${kb < 1000 ? Math.ceil(kb) + 'KB' : (kb / 1024).toFixed(1) + 'MB'}` : '';
     $('#paper').style.maxWidth = S.wide + 'px';
@@ -102,7 +123,8 @@ Mina 00:03: 한 벌이면 돼요`;
   $('#photos').addEventListener('click', e => { if (e.target.dataset.do !== 'nophoto') return; delete S.photos[e.target.closest('.ph').dataset.i]; photos(); draw(); });
 
   $('#kinds').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; S.kind = b.dataset.k; kinds(); $(`[data-k="${S.kind}"]`).focus({ preventScroll: true }); say(''); draw(); });
-  [['#optTime', 'time'], ['#optGray', 'gray'], ['#optRound', 'round']].forEach(([s, k]) => { $(s).checked = S[k]; $(s).onchange = e => { S[k] = e.target.checked; draw(); }; });
+  $('#optProse').checked = S.prose; $('#optProse').onchange = e => { S.prose = e.target.checked; all(); };
+  [['#optTime', 'time'], ['#optNotes', 'notes'], ['#optGray', 'gray'], ['#optRound', 'round']].forEach(([s, k]) => { $(s).checked = S[k]; $(s).onchange = e => { S[k] = e.target.checked; draw(); }; });
   const wide = () => document.querySelectorAll('.wide button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === S.wide));
   document.querySelectorAll('.wide button').forEach(b => { b.onclick = () => { S.wide = +b.dataset.w; wide(); draw(); }; });
 
@@ -117,14 +139,14 @@ Mina 00:03: 한 벌이면 돼요`;
   const pick = () => { document.querySelectorAll('#pickList button').forEach((b, i) => { const a = Math.min(from ?? -1, to ?? from ?? -1), z = Math.max(from ?? -1, to ?? from ?? -1), on = from !== null && i >= a && i <= z; b.className = `${items[i].type === 'day' ? 'd' : ''}${on ? ' in' : ''}${on && (i === a || i === z) ? ' end' : ''}`; });
     $('#pickTitle').textContent = from === null ? '시작할 말을 누르세요' : to === null ? '끝낼 말을 누르세요' : `${Math.abs(to - from) + 1}줄을 골랐어요`; $('#pickOk').disabled = from === null; };
   $('#pick').onclick = () => { if (!items.length) return say('먼저 로그를 붙여넣으세요.'); from = to = null;
-    $('#pickList').innerHTML = items.map(m => m.type === 'day' ? `<button type="button">${esc(m.text || (m.date || []).filter(Boolean).join('. ') || '구분')}</button>` : `<button type="button"><b>${esc(S.people[m.who].show)}</b><span>${esc(m.text)}</span></button>`).join(''); pick(); $('#picker').showModal(); $('#pickList').scrollTop = 0; };
+    $('#pickList').innerHTML = items.map(m => m.type === 'day' ? `<button type="button">${esc(m.text || (m.date || []).filter(Boolean).join('. ') || '구분')}</button>` : m.type === 'prose' ? `<button type="button"><b></b><span>${esc(m.text)}</span></button>` : m.type !== 'msg' ? `<button type="button"><b>${esc(S.people[m.who].show)}</b><span>${esc(m.type === 'to' ? '받는 사람' : ['통화', m.way, m.long].filter(Boolean).join(', '))}</span></button>` : `<button type="button"><b>${esc(S.people[m.who].show)}</b><span>${esc(m.text)}</span></button>`).join(''); pick(); $('#picker').showModal(); $('#pickList').scrollTop = 0; };
   $('#pickList').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = [...b.parentNode.children].indexOf(b); if (from === null || to !== null) { from = i; to = null; } else to = i; pick(); };
   $('#pickNo').onclick = () => $('#picker').close();
   $('#pickOk').onclick = () => {
     const a = Math.min(from, to ?? from), z = Math.max(from, to ?? from), L = S.raw.split(/\r?\n/), cut = items.slice(a, z + 1), out = L.slice(cut[0].line, cut[cut.length - 1].end + 1);
     // 앞에서 정해진 날짜와 이름이 잘려 나가면 다시 적어 준다
-    const f = cut[0]; if (f.type === 'msg') { const again = parseLog(out.join('\n'), new Set(S.skip)).find(x => x.type === 'msg'); if (!again || again.who !== f.who || again.text !== f.text || again.time !== f.time) out.splice(0, f.end - f.line + 1, `${f.who}${f.time ? ' ' + f.time : ''}: ${f.text}`);
-      const d = items.slice(0, a).reverse().find(x => x.type === 'day'); if (d && !(cut.some(x => x.type === 'day') && !d.text && d.line === f.line)) out.unshift('# ' + (d.text || (d.date || []).filter(Boolean).join('. '))); }
+    const f = cut[0]; if (f.ctx?.length) out.unshift(...f.ctx.map(n => L[n])); else if (f.type === 'msg') { const again = parseLog(out.join('\n'), new Set(S.skip)).find(x => x.type === 'msg'); if (!again || again.who !== f.who || again.text !== f.text || again.time !== f.time) out.splice(0, f.end - f.line + 1, `${f.who}${f.time ? ' ' + f.time : ''}: ${f.text}`);
+      const d = items.slice(0, a).reverse().find(x => x.type === 'day' && x.date); if (d && !(cut.some(x => x.type === 'day') && !d.text && d.line === f.line)) out.unshift('# ' + (d.text || (d.date || []).filter(Boolean).join('. '))); }
     const skip = items.slice(0, a).filter(x => x.photo).length, old = S.photos, keep = {}; cut.filter(x => x.photo).forEach((x, i) => { if (old[skip + i]) keep[i] = old[skip + i]; });
     $('#picker').close(); before = { raw: S.raw, photos: old }; S.photos = keep; setRaw(out.join('\n'));
   };
