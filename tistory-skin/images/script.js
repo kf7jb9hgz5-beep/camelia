@@ -812,7 +812,12 @@ const picId = u => { u = plain(u); return u.match(/\/dna?\/([\w-]+\/[\w-]+)/)?.[
 // { chat } 로그, { src } 글 안의 첫 사진, { src: '' } 걸 것 없음, null 그대로 둔다
 const lookAt = async (url, thumb) => {
   const doc = await get(url).catch(() => null), text = doc && $('.post .body', doc); if (!text) return null;
-  if (thumb) { const id = picId(thumb), has = [...$$('[src],[data-url],[srcset]', text)].some(e => ['src', 'data-url', 'srcset'].some(k => plain(e.getAttribute(k) || '').includes(id))); if (!id || has || plain(text.innerHTML).includes(id)) return null; }
+  // 사진을 바꾸거나 편집해도 티스토리는 원본 주소를 data-phocus 나 겉의 data-url 에 남겨 둔다. 그래서 눈에 보이는 사진(img)만 보고, 동영상 같은 다른 블록은 나머지 속성으로 본다
+  if (thumb) {
+    const id = picId(thumb), extra = e => !!e.closest('.container_postbtn,.another_category'), side = e => /^(IMG|SCRIPT|STYLE)$/.test(e.tagName) || !!$('img', e) || extra(e);
+    const shown = id && ($$('img', text).some(m => !extra(m) && ['src', 'srcset'].some(k => plain(m.getAttribute(k) || '').includes(id))) || $$('*', text).some(e => !side(e) && [...e.attributes].some(a => a.name !== 'data-phocus' && plain(a.value).includes(id))));
+    if (!id || shown) return null;
+  }
   const at = $('[data-log], div[style*="484px"]', text); if (at) return { key: at.outerHTML, chat: await chatOf(at) };
   const src = thumb && $$('img', text).filter(m => !m.closest('.container_postbtn,.another_category,figure[data-ke-type=opengraph],figure[data-ke-type=emoticon]')).map(m => m.getAttribute('src')).find(Boolean) || ''; return { key: src, src };
 };
