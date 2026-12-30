@@ -379,6 +379,8 @@ const isArchive = t => /^(archive|아카이브)$/i.test(t.split('/').pop().repla
 const isPair = t => /^(pair|페어)$/i.test(t.split('/').pop().replace(/[^\p{L}]/gu, ''));      // 방명록 옆에 싣는 소개서
 // 같은 블로그의 다른 화면을 읽어 온다. 비공개 글은 로그인한 주인에게만 읽힌다
 const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html'); };
+// 다른 탭이나 앱에서 글을 고치고 돌아오면 다시 읽는다
+const onReturn = f => { let left = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 2500) { left = 0; f(); } }); addEventListener('pageshow', e => { if (e.persisted) f(); }); };
 const vault = home && $('.archive');
 if (vault) {
   const disc = $('.disc', vault), tracks = $('.tracks', vault), band = $('.band', vault), side = $('.side', vault), flip = $('.flip', vault);
@@ -447,12 +449,14 @@ if (vault) {
     side.textContent = all.length ? 'Side ' + abc(0) + (cut < now.length ? ', ' + abc(1) : '') : '';
     flip.replaceChildren(); if (pages > 1) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `next ${page + 1}/${pages}`; b.onclick = () => { page = (page + 1) % pages; print(); }; flip.append(b); } else if (all.length) flip.textContent = 'Total ' + all.length;
   };
-  let begun = false;
-  const enter = () => {
-    close(); if (location.hash !== '#archive') return; press(); print(); if (begun) return; begun = true;
-    load().then(v => { all = v; print(); }, () => { begun = false; tracks.replaceChildren(Object.assign(document.createElement('p'), { textContent: '문장을 불러오지 못했습니다. 새로고침해 주세요.' })); });
+  // 들어올 때마다 다시 읽고, 달라진 게 있을 때만 새로 싣는다
+  let busy = false, last = 0;
+  const fresh = () => {
+    if (busy || location.hash !== '#archive' || Date.now() - last < 2500) return; busy = true;
+    load().then(v => { last = Date.now(); if (JSON.stringify(v) !== JSON.stringify(all)) { all = v; print(); } }, () => { if (!all) tracks.replaceChildren(Object.assign(document.createElement('p'), { textContent: '문장을 불러오지 못했습니다. 새로고침해 주세요.' })); }).finally(() => { busy = false; });
   };
-  enter(); addEventListener('hashchange', enter); let later = 0, lastW = innerWidth;
+  const enter = () => { close(); if (location.hash !== '#archive') return; press(); print(); fresh(); };
+  enter(); addEventListener('hashchange', enter); onReturn(fresh); let later = 0, lastW = innerWidth;
   addEventListener('resize', () => { if (innerWidth <= 760 && innerWidth === lastW) return; lastW = innerWidth; clearTimeout(later); later = setTimeout(() => { if (location.hash === '#archive') { press(); print(); } }, 120); });   // 휴대폰 주소창이 접힐 때는 그대로 둔다
   band.addEventListener('click', () => { if (matchMedia('(hover:none)').matches) close(); });
   vault.addEventListener('scroll', close, { passive: true }); vault.addEventListener('click', e => { if (held && !band.contains(e.target)) { close(); if (e.target.closest('.disc')) e.preventDefault(); } });
@@ -792,16 +796,27 @@ if (guest) (async () => {
     }
   };
   guest.classList.add('wait');
-  const all = await load().catch(() => null);
-  if (all) { guest.classList.add('pair'); $('.verso', guest).append(...draw(all)); }
-  guest.classList.remove('wait');
+  let was = '';
+  const put = all => { if (!all || JSON.stringify(all) === was) return; was = JSON.stringify(all); guest.classList.add('pair'); $('.verso', guest).replaceChildren(...[...$('.verso', guest).children].filter(e => e.tagName !== 'ARTICLE'), ...draw(all)); };
+  put(await load().catch(() => null)); guest.classList.remove('wait');
+  onReturn(async () => put(await load().catch(() => null)));
 })();
 
 /* ── 목록: 메신저 로그 미리보기 ─────────────────────
    사진이 없는 글에 메신저 로그(Chat log 에서 만든 HTML)가 있으면 그 앞부분을 줄여서 사진 대신 건다.
-   말풍선이 잘리지 않게 말과 말 사이에서 끊는다. */
-const CHAT = 358, chatOf = async url => {   // 휴대폰 너비로 그린다
-  const doc = await get(url).catch(() => null), at = doc && $$('.post .body [data-log], .post .body div[style*="484px"]', doc)[0]; if (!at) return null;
+   말풍선이 잘리지 않게 말과 말 사이에서 끊는다.
+   티스토리는 글을 고쳐도 예전 대표 이미지를 그대로 줄 때가 있어서, 그 사진이 글에 아직 있는지도 본다. */
+const plain = u => { try { return decodeURIComponent(u.replace(/%(?![0-9a-f]{2})/gi, '%25')); } catch { return u; } };
+// 사진 주소에서 그 사진만의 이름. 크기나 서명이 달라도 같은 사진이면 같다
+const picId = u => { u = plain(u); return u.match(/\/dna?\/([\w-]+\/[\w-]+)/)?.[1] || u.match(/([\w-]{12,})(?:\.\w{3,4})?(?:[?#]|$)/)?.[1] || ''; };
+// { chat } 로그, { src } 글 안의 첫 사진, { src: '' } 걸 것 없음, null 그대로 둔다
+const lookAt = async (url, thumb) => {
+  const doc = await get(url).catch(() => null), text = doc && $('.post .body', doc); if (!text) return null;
+  if (thumb) { const id = picId(thumb), has = [...$$('[src],[data-url],[srcset]', text)].some(e => ['src', 'data-url', 'srcset'].some(k => plain(e.getAttribute(k) || '').includes(id))); if (!id || has || plain(text.innerHTML).includes(id)) return null; }
+  const at = $('[data-log], div[style*="484px"]', text); if (at) return { key: at.outerHTML, chat: await chatOf(at) };
+  const src = thumb && $$('img', text).filter(m => !m.closest('.container_postbtn,.another_category,figure[data-ke-type=opengraph],figure[data-ke-type=emoticon]')).map(m => m.getAttribute('src')).find(Boolean) || ''; return { key: src, src };
+};
+const CHAT = 358, chatOf = async at => {   // 휴대폰 너비로 그린다
   const log = document.importNode(at, true); $$('script,style,link,iframe,object,form', log).forEach(e => e.remove());
   [log, ...$$('*', log)].forEach(e => [...e.attributes].forEach(a => { if (/^on|^id$|^tabindex$/i.test(a.name)) e.removeAttribute(a.name); }));
   $$('a', log).forEach(a => { const n = document.createElement('span'); n.style.cssText = a.style.cssText; n.append(...a.childNodes); a.replaceWith(n); });
@@ -823,6 +838,7 @@ const CHAT = 358, chatOf = async url => {   // 휴대폰 너비로 그린다
 };
 
 /* ── 목록 ───────────────────────────── */
+const rowsOf = d => [...new Set($$('.row', d).map(r => [r.getAttribute('href'), $('.t', r)?.textContent.trim(), picId($('.im img', r)?.getAttribute('src') || '')].join('|')))].join('\n'), rowsWere = rowsOf(document);
 // 티스토리 설정이 '목록 + 내용' 이면 같은 글이 목록 밖에도 한 번 더 나온다(.loose). 모두 목록 하나로 모으고 겹치는 글은 뺀다
 const loose = $$('.row.loose');
 if (loose.length && !home) {
@@ -852,33 +868,56 @@ if (list) {
     if (!shots.has(src)) { const m = new Image(); m.alt = ''; m.src = src; shots.set(src, m.decode().then(() => m, () => { if (m.naturalWidth) return m; shots.delete(src); return null; })); }
     return shots.get(src);
   };
-  // 사진이 없는 글은 메신저 로그가 있는지 한 번만 읽어 본다
-  const chats = new Map(), chat = r => { if (!chats.has(r)) chats.set(r, chatOf(r.href)); return chats.get(r); };
+  // 글마다 한 번 읽어 본다. 사진이 없으면 메신저 로그를, 대표 이미지가 예전 것이면 지금 글에 있는 것을 건다
+  const looks = new Map(), thumbs = new Map(items.map(r => [r, $('img', r)?.src || '']));
+  const look = r => { if (!looks.has(r)) looks.set(r, lookAt(r.href, thumbs.get(r)).then(v => put(r, v), () => null)); return looks.get(r); };
   const own = r => $('.im > img:not(.stand)', r);
+  const stand = r => { const c = face?.cloneNode(true), im = $('.im', r); if (c && im) { c.classList.add('stand'); im.replaceChildren(c); if (c.matches('img')) ratio(c, im); } else r.classList.add('bare'); };
+  const frame = (r, src) => { const im = $('.im', r), m = Object.assign(new Image(), { alt: '', src }); im.replaceChildren(m); ratio(m, im); r.classList.remove('bare'); };
+  // 읽은 결과를 그 줄에 반영한다
+  const put = (r, v) => {
+    const im = $('.im', r); if (!v || !im) return v;
+    if (v.chat) { im.replaceChildren(v.chat.make()); im.style.setProperty('--r', v.chat.r.toFixed(4)); r.classList.remove('bare'); }
+    else if (v.src) frame(r, v.src);
+    else if (own(r) || $('.chat', im)) { im.replaceChildren(); im.style.removeProperty('--r'); stand(r); }
+    return v;
+  };
   let now = 0;
   const hang = (e, q) => { plate.style.setProperty('--r', q.toFixed(4)); plate.lastElementChild.replaceWith(e); plate.hidden = false; plate.classList.remove('none'); };
+  let live = null;   // 지금 미리보기에 걸린 줄
   const show = r => {
-    const im = own(r), turn = ++now, blank = () => { if (turn === now) plate.classList.add('none'); };
-    const late = setTimeout(blank, 160);   // 금방 뜨는 사진은 깜빡이지 않고 바로 바뀐다
-    if (!im) return chat(r).then(c => { clearTimeout(late); if (turn !== now) return; if (!c) return blank(); hang(c.make(), c.r); list.classList.add('pic'); });
-    shot(im.src).then(m => { clearTimeout(late); if (turn !== now) return; if (!m) return blank(); hang(m, m.naturalWidth / m.naturalHeight); });
+    const turn = ++now, blank = () => { if (turn === now) plate.classList.add('none'); }, late = setTimeout(blank, 160); live = r;   // 금방 뜨는 사진은 깜빡이지 않고 바로 바뀐다
+    const hold = () => { const im = own(r); if (im) shot(im.src).then(m => { if (own(r) !== im) return; clearTimeout(late); if (turn !== now) return; if (!m) return blank(); hang(m, m.naturalWidth / m.naturalHeight); }); };
+    const had = own(r); hold();
+    look(r).then(v => {
+      if (own(r)) { if (own(r) !== had) hold(); return; }
+      clearTimeout(late); if (turn !== now) return; if (!v?.chat) return blank(); hang(v.chat.make(), v.chat.r); list.classList.add('pic');
+    });
   };
   items.forEach((r, i) => {
     r.dataset.no = i + 1;
-    if (!$('img', r)) { const c = face?.cloneNode(true), im = $('.im', r); if (c && im) { c.classList.add('stand'); im.append(c); } else r.classList.add('bare'); }
-    $$('img', r).forEach(m => ratio(m, m.closest('.im')));
+    if ($('img', r)) ratio($('img', r), $('.im', r)); else stand(r);
     // 손가락으로 누를 때는 바꾸지 않는다. 그 사이 화면이 바뀌면 아이폰은 한 번 더 눌러야 글을 연다
     r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') show(r); }); r.addEventListener('focus', () => { if (r.matches(':focus-visible')) show(r); });
   });
   const first = items.find(own); if (first) { list.classList.add('pic'); show(first); }
   // 커서를 대기 전에 나머지 사진도 하나씩 불러둔다
-  const stock = async () => { for (const r of items) { if (list.dataset.view === 'photo') return; const im = own(r); if (im) await shot(im.src); else if (await chat(r) && plate.hidden) show(r); } };
+  const stock = async () => { for (const r of items) { if (list.dataset.view === 'photo') return; if (own(r)) await shot(own(r).src); const v = await look(r); if (own(r)) await shot(own(r).src); else if (v?.chat && plate.hidden) show(r); } };
   // 사진 목록: 로그가 있는 글은 프로필 그림 대신 로그를 건다. 읽는 동안은 비워 둔다
   let filled = false; const fill = async () => {
-    if (filled) return; filled = true; const left = items.filter(r => !own(r)); left.forEach(r => r.classList.add('wait'));
-    const next = async () => { for (let r; (r = left.shift());) { const c = await chat(r), im = $('.im', r); if (c && im) { im.replaceChildren(c.make()); im.style.setProperty('--r', c.r.toFixed(4)); r.classList.remove('bare'); } r.classList.remove('wait'); } };
+    if (filled) return; filled = true; const left = [...items].sort((a, b) => !!own(a) - !!own(b)); left.forEach(r => { if (!own(r)) r.classList.add('wait'); });
+    const next = async () => { for (let r; (r = left.shift());) { await look(r); r.classList.remove('wait'); } };
     await Promise.all([next(), next(), next()]);
   };
+  // 글을 고치고 돌아왔을 때: 목록이 달라졌으면 새로 열고, 글 내용만 달라졌으면 그 줄만 바꾼다
+  onReturn(async () => {
+    const d = await get(location.href).catch(() => null); if (!d) return; if (rowsOf(d) !== rowsWere) return location.reload();
+    for (const [r, was] of [...looks]) {
+      const a = await was, v = await lookAt(r.href, thumbs.get(r)).catch(() => a); if (v?.key === a?.key) continue;
+      if (v) put(r, v); else if (thumbs.get(r)) frame(r, thumbs.get(r)); else continue;
+      looks.set(r, Promise.resolve(v)); if (live === r && list.dataset.view !== 'photo') show(r);
+    }
+  });
   const view = v => {
     list.dataset.view = v; body.classList.toggle('strip', v === 'photo'); if (v === 'photo') fill();
     $$('.paging a[href]').forEach(a => { a.hash = v === 'photo' ? 'photo' : ''; });
