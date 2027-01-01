@@ -152,22 +152,22 @@ const body = document.body, home = body.id === 'tt-body-index';
    첫 화면은 십자가가 박힌 관. 누르면 관의 테두리가 벽으로 펼쳐지고 십자가는 로고가 놓인 방이 된다.
    방 번호는 핀 번호(1~8)와 같고, 이름과 주소는 스킨 편집의 '버튼'에서 바꾼다. 오른쪽 위 버튼은 평면과 입체를 오간다.
    입체는 끌어서 돌리고 눕히며, 휠이나 두 손가락으로 확대한다(방향키로도 돌아간다). 평면으로 돌아가면 처음 각도로 되돌린다.
-   좌표는 도면 안의 단위(가로 640, 세로 520). b 방, way 입구에서 방까지 가는 길, from 입구에서 떠나는 자리 */
+   좌표는 도면 안의 단위(가로 640, 세로 520). b 방, lab·up 평면·입체일 때 이름이 놓이는 자리, way 입구에서 방까지 가는 길, from 입구에서 떠나는 자리 */
 if (home && $('.plan')) {
   const ROOMS = [
-    { b: [0, 330, 190, 520], way: [[300, 422], [95, 422]] },
-    { b: [0, 150, 150, 330], way: [[300, 422], [170, 422], [170, 238], [75, 238]] },
-    { b: [190, 90, 450, 360], from: 320, way: [[320, 420], [320, 346]] },
-    { b: [150, 0, 310, 90], way: [[300, 422], [170, 422], [170, 45], [230, 45]] },
-    { b: [310, 0, 450, 90], way: [[300, 345], [420, 345], [420, 116], [380, 116], [380, 45]] },
-    { b: [450, 0, 640, 200], way: [[300, 345], [420, 345], [420, 142], [545, 142], [545, 100]] },
-    { b: [450, 200, 640, 360], way: [[300, 345], [420, 345], [420, 282], [545, 282]] },
-    { b: [190, 360, 640, 520], way: [[300, 440], [415, 440]] },
+    { b: [0, 330, 190, 520], lab: [16, 354], up: [95, 410], way: [[300, 422], [95, 422]] },
+    { b: [0, 150, 150, 330], lab: [16, 174], up: [75, 226], way: [[300, 422], [170, 422], [170, 238], [75, 238]] },
+    { b: [190, 90, 450, 360], lab: [206, 114], from: 320, way: [[320, 420], [320, 346]] },
+    { b: [150, 0, 310, 90], lab: [166, 24], up: [230, 50], way: [[300, 422], [170, 422], [170, 64], [230, 64]] },
+    { b: [310, 0, 450, 90], lab: [326, 24], up: [380, 50], way: [[300, 345], [420, 345], [420, 116], [380, 116], [380, 64]] },
+    { b: [450, 0, 640, 200], lab: [466, 24], up: [545, 90], way: [[300, 345], [420, 345], [420, 142], [545, 142], [545, 100]] },
+    { b: [450, 200, 640, 360], lab: [466, 224], up: [545, 276], way: [[300, 345], [420, 345], [420, 282], [545, 282]] },
+    { b: [190, 360, 640, 520], lab: [206, 384], up: [450, 440], way: [[300, 440], [415, 440]] },
   ];
   const HALL = 2, LOGO = [320, 222.2], WIDE = 168, CLEAR = [320, 225, 93];   // 로고가 놓인 방, 로고 자리와 폭(그림의 가운데가 방 한가운데에 오는 자리), 둘레를 비우는 원
   const OUTER = 'M264 520V529H-9V141H141V-9|M336 520V529H649V-9H141|M264 520H0V150H150V0|M336 520H640V0H150', INNER = 'M150 150V212|M150 256V330|M0 330H150|M190 90V130|M190 180V396|M190 448V520|M190 90H360|M404 90H450|M310 0V90|M450 0V120|M450 164V262|M450 306V360|M450 200H640|M190 360H276|M340 360H640';
   const DOORS = [[150, 212, 44, 90, 1, 1], [150, 90, 40, 0, -1, 3], [360, 90, 44, 0, -1, 4], [450, 120, 44, 90, -1, 5], [450, 262, 44, 90, -1, 6], [190, 396, 52, 90, 1, 0]];   // x, y, 폭, 각도, 열리는 쪽, 방
-  const HULL = [[100, 0], [360, 0], [460, 230], [350, 860], [110, 860], [0, 230]], RIM = [[112, 18], [348, 18], [440, 231], [334, 842], [126, 842], [20, 231]], GREY = '#a9abb3';
+  const HULL = [[100, 0], [360, 0], [460, 230], [350, 860], [110, 860], [0, 230]], RIM = [[112, 18], [348, 18], [440, 231], [334, 842], [126, 842], [20, 231]], GREY = '#a9abb3', PALE = '#c2c4cb';
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (v, a, b) => clamp((v - a) / (b - a)), mix = (a, b, t) => a + (b - a) * t, io = t => t * t * (3 - 2 * t), out = t => 1 - (1 - t) ** 4;
   const f = v => (+v).toFixed(2), rad = d => d * Math.PI / 180, line = P => 'M' + P.map(p => p.map(f).join(' ')).join('L');
@@ -189,12 +189,24 @@ if (home && $('.plan')) {
   const scale = (k, [x, y]) => { const was = eye.Z; eye.Z = clamp(was * k, FAR, NEAR); const g = 1 - eye.Z / was; eye.X += (x - center[0] - eye.X) * g; eye.Y += (y - center[1] - eye.Y) * g; bound(); };
   const onPlan = (x, y) => { const h = root.getBoundingClientRect(); return [(x - h.left - map[1]) / map[0], (y - h.top - map[2]) / map[0]]; };
 
-  /* 망점: 방마다 검정과 회색이 번갈아 나오고 점의 크기는 모두 같다. 비워 둘 자리는 점을 빼지 않고 매끈하게 도려내서 둘레의 간격이 어디나 같다 */
-  const fill = ([x0, y0, x1, y1], v, tint, cell, [fx, fy], big, cut) => {
-    const w = x1 - x0, h = y1 - y0, D = Math.max(...[[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => Math.hypot(x - fx, y - fy))), nx = Math.max(2, Math.round(w / cell)), ny = Math.max(2, Math.round(h / cell)), R = cell * .7071 * mix(.62, 1.5, big);
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.beginPath();
-    for (let j = 0; j <= ny; j++) for (let i = j % 2; i <= nx; i += 2) { const x = x0 + i * w / nx, y = y0 + j * h / ny, r = R * seg(v * 1.03 - Math.hypot(x - fx, y - fy) / D, 0, .03); if (r > .04) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.283); } }
-    ctx.fillStyle = tint; ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out'; cut(); ctx.restore();
+  /* 십자가 무늬: 방마다 모양이 다르고, 가리키면 검정과 회색이 번갈아 차오른다. PAPER 에 적은 방에는 평소에도 옅게 깔린다.
+     비워 둘 자리는 십자가를 빼지 않고 매끈하게 도려내서 둘레의 간격이 어디나 같다 */
+  const PAPER = [7], spin = (x, y, i) => [[x, y], [-y, x], [-x, -y], [y, -x]][i], four = q => [0, 1, 2, 3].map(q).join(''), arm = P => four(i => line(P.map(p => spin(...p, i))) + 'Z'), bead = (x, y, r) => `M${f(x - r)} ${f(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+  const PATTEE = 'M0 0' + four(i => { const [x, y] = spin(0, -1, i), p = (u, v) => f(x * u - y * v) + ' ' + f(y * u + x * v); return `L${p(1.3, -1.3)}L${p(10, -4.2)}Q${p(9.2, 0)} ${p(10, 4.2)}L${p(1.3, 1.3)}`; }) + 'Z';
+  const MOTIF = [PATTEE,                                                                                                            // 끝이 벌어진 십자가
+    arm([[-.7, 0], [-.7, -7.2], [.7, -7.2], [.7, 0]]) + four(i => [[0, -9.8], [-2, -7], [2, -7]].map(p => bead(...spin(...p, i), 1.7)).join('')),   // 세 잎
+    PATTEE,
+    arm([[0, -3], [-2.7, -6.6], [0, -10.5], [2.7, -6.6]]) + bead(0, 0, 1.3),                                                         // 마름모 넷
+    arm([[0, 0], [-4.2, -10], [0, -7], [4.2, -10]]),                                                                                 // 몰타
+    'M0 -11.5Q1.2 -1.2 11.5 0Q1.2 1.2 0 11.5Q-1.2 1.2 -11.5 0Q-1.2 -1.2 0 -11.5Z',                                                   // 별빛
+    arm([[0, 0], [-3.4, -10], [3.4, -10]]),                                                                                          // 쐐기
+    'M-.65 -10.3H.65V12.7H-.65ZM-6.2 -4.25H6.2V-2.95H-6.2Z'].map(d => new Path2D(d));                                                // 아래가 긴 십자가
+  const sew = (i, v, tint, size, gap, big, alpha, cut) => {
+    const { b: [x0, y0, x1, y1], way } = ROOMS[i], [fx, fy] = way.at(-1), w = x1 - x0, h = y1 - y0, D = Math.max(...[[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => Math.hypot(x - fx, y - fy))), nx = Math.max(2, Math.round(w / gap) * 2), ny = Math.max(2, Math.round(h / gap) * 2), M = ctx.getTransform();
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.fillStyle = tint; ctx.globalAlpha = alpha;
+    for (let k = 1; k < ny; k++) for (let j = 1 + k % 2; j < nx; j += 2) { const x = x0 + j * w / nx, y = y0 + k * h / ny, u = size * (1 + 3.6 * big) * seg(v * 1.25 - Math.hypot(x - fx, y - fy) / D, 0, .25) / 10; if (u < .01) continue; ctx.setTransform(M); ctx.translate(x, y); ctx.scale(u, u); ctx.fill(MOTIF[i]); }
+    ctx.setTransform(M); if (big > .5) { ctx.globalAlpha = alpha * seg(big, .5, .95); ctx.fillRect(x0, y0, w, h); }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out'; cut(); ctx.restore();
   };
   const hole = (x, y, r) => { if (r > .05) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); } }, lane = (P, r, cap = 'butt') => { if (r > .05) { ctx.lineWidth = r * 2; ctx.lineCap = cap; ctx.lineJoin = 'miter'; ctx.beginPath(); P.forEach(p => ctx.lineTo(...p)); ctx.stroke(); } };
 
@@ -204,7 +216,7 @@ if (home && $('.plan')) {
     map = [k, ox, oy]; INK = getComputedStyle(root).getPropertyValue('--ink').trim() || '#0b0b0c'; art.setAttribute('viewBox', [vx, vy, vw, vh].join(' ')); art.replaceChildren();
     dots.style.cssText = `left:${h.left - r.left}px;top:${h.top - r.top}px;width:${h.width}px;height:${h.height}px`; dots.width = h.width * dpr; dots.height = h.height * dpr;
     const s = Math.min(root.clientWidth * .92, root.clientHeight * .8); halo.style.width = halo.style.height = s + 'px'; stamp(halo, s, s, s / 70, () => .3, '#d3d4d9');
-    const V = pc ? { k: 1.04, x: 720, y: 448, k3: .94, y3: 446, h: 50, dx: -36, turn: -36, lie: .56 } : { k: .555, x: 195, y: 410, k3: .45, y3: 404, h: 26, dx: -13, turn: -24, lie: .66 }, box = pc ? { k: .6, x: 720, y: 456 } : { k: .5, x: 195, y: 412 };
+    const V = pc ? { k: 1.04, x: 720, y: 448, k3: .94, y3: 446, h: 50, dx: -36, size: 16.5, gap: 21, motif: 6.2, turn: -36, lie: .56 } : { k: .555, x: 195, y: 410, k3: .45, y3: 404, h: 26, dx: -13, size: 14, gap: 30, motif: 9, turn: -24, lie: .66 }, box = pc ? { k: .6, x: 720, y: 456 } : { k: .5, x: 195, y: 412 };
     lid.style.cssText = `left:${ox + (box.x - 230 * box.k) * k}px;top:${oy + (box.y - 430 * box.k) * k}px;width:${460 * box.k * k}px;height:${860 * box.k * k}px`;
     wide = pc; LOW = pc ? 20 : 28; lean0 = V.turn; rest = Math.asin(V.lie) * 180 / Math.PI; center = [V.x + V.dx, V.y3]; bound(); draw = make(pc, V, box, dpr);
   };
@@ -233,6 +245,7 @@ if (home && $('.plan')) {
     };
     const flying = el('g', { class: 'k' }, art);   // 십자가에서 태어날 때와 탭으로 날아갈 때의 로고
     const ways = ROOMS.map(r => { const P = [[r.from || 300, 566], ...r.way]; let T = 0; return { P, L: P.map((v, j) => j ? T += Math.hypot(v[0] - P[j - 1][0], v[1] - P[j - 1][1]) : 0) }; });
+    const names = ROOMS.map((_, i) => { const plate = el('path', { class: 'plate', 'data-i': i }, zoom), e = el('text', { 'text-anchor': 'middle', 'font-size': V.size }, zoom); e.textContent = pins[i]?.lastElementChild.textContent || ''; return { e, plate, w: e.textContent ? e.getComputedTextLength() : 0 }; });
     let to = 7, walk = 0;
 
     return () => {
@@ -263,15 +276,21 @@ if (home && $('.plan')) {
       const { P, L } = ways[to], far = L.at(-1) * io(walk), trod = [P[0]]; for (let j = 1; j < P.length; j++) { if (far >= L[j]) { trod.push(P[j]); continue; } const u = (far - L[j - 1]) / (L[j] - L[j - 1]); trod.push([mix(P[j - 1][0], P[j][0], u), mix(P[j - 1][1], P[j][1], u)]); break; }
       const go = late * (pick === HALL && q > 0 ? 1 - seg(q, .02, .16) : 1); trace.setAttribute('d', line(trod)); put(me, `translate(${trod.at(-1).map(f)})`); op(me, go); op(trace, go);
 
-      // 망점
+      // 십자가 무늬와 이름 자리
       const k = map[0] * dpr; ctx.setTransform(k, 0, 0, k, map[1] * dpr, map[2] * dpr); ctx.transform(zz, 0, 0, zz, zx, zy); ctx.transform(...m);
+      const way = (pc ? 4.5 : 3.6) / K, tag = (i, v) => { const { lab: [x, y] } = ROOMS[i], w = names[i].w / 2 / K, tall = V.size * .84 / K * v, half = Math.max(.01, (w + 9 / K) * v - tall); if (w) lane([[x + w - half, y], [x + w + half, y]], tall, 'round'); };
+      PAPER.forEach(i => { if (pins[i] && hv[i] < .995) sew(i, 1.25, PALE, mix(.7, 1, hv[i]) * V.motif, V.gap, 0, late * hush * (1 - hv[i]) * (1 - seg(big, .05, .5)), () => { tag(i, 1 - t); if (go > .02) { lane(trod, way); hole(...trod.at(-1), RING + GAP); } }); });
       ROOMS.forEach((r, i) => {
-        if (hv[i] < .01) return; const end = r.way.at(-1), pre = r.way.at(-2), grown = i === pick ? big : 0, mine = i === HALL, road = (go > .02 ? 1 : 0) * (mine && pick === HALL ? 1 - seg(q, .02, .2) : 1);
-        ctx.globalAlpha = hush;
-        fill(r.b, hv[i], i % 2 ? GREY : INK, (pc ? 4.9 : 3.9) / K, [(end[0] + pre[0]) / 2, (end[1] + pre[1]) / 2], grown, () => {
-          if (mine) hole(...CLEAR);
-          lane(trod, (pc ? 4.5 : 3.6) / K * road); hole(...trod.at(-1), (RING + GAP) * road);
+        if (hv[i] < .01) return; const grown = i === pick ? big : 0, mine = i === HALL, road = (go > .02 ? 1 : 0) * (mine && pick === HALL ? 1 - seg(q, .02, .2) : 1);
+        sew(i, hv[i], i % 2 ? GREY : INK, V.motif, V.gap, grown, hush * (PAPER.includes(i) ? seg(hv[i], 0, .4) : 1), () => {
+          tag(i, (1 - io(seg(grown, .05, .55))) * (1 - t)); if (mine) hole(...CLEAR);
+          lane(trod, way * road); hole(...trod.at(-1), (RING + GAP) * road);
         });
+      });
+      // 이름. 입체에서는 벽 위에 떠서 읽히도록 뒤에 종이색 판을 대고, 로고가 놓인 방의 이름은 늘 로고 너머에 둔다
+      names.forEach(({ e, plate, w }, i) => {
+        const r = ROOMS[i], up = r.up || [LOGO[0] - Math.sin(a) * 106, LOGO[1] - Math.cos(a) * 106], [x, y] = at([mix(r.lab[0] + w / 2 / K, up[0], t), mix(r.lab[1], up[1], t)], h * (i === HALL ? .06 + hv[i] * .2 : mix(.72, 1.2, hv[i]))), n = seg(on, .55 + i * .03, .7 + i * .03) * (i === pick ? 1 - q * 3 : 1), W = w / 2 + 4, H = V.size * .56;
+        e.setAttribute('x', f(x)); e.setAttribute('y', f(y + V.size * .34)); op(e, n); plate.setAttribute('d', w ? `M${f(x - W)} ${f(y - H)}H${f(x + W)}V${f(y + H)}H${f(x - W)}Z` : ''); op(plate, n * seg(t, .5, 1));
       });
 
       // 벽과 문. 입체에서 방을 가리키거나 고르면 벽이 유리처럼 맑아져 안쪽의 동그라미가 가려지지 않는다
@@ -326,7 +345,7 @@ if (home && $('.plan')) {
 
   // 누른 방: 휴대폰 브라우저는 손끝을 근처의 누를 만한 곳으로 옮겨 판단하므로, 처음 닿은 자리로 직접 찾는다
   const roomFrom = ([x, y]) => roomAt({ target: document.elementFromPoint(x, y) });
-  const roomAt = e => { const g = e.target?.closest?.('.hit'); return g ? +g.dataset.i : -1; }, stir = () => { last = performance.now(); wake(); };
+  const roomAt = e => { const g = e.target?.closest?.('.hit,.plate'); return g ? +g.dataset.i : -1; }, stir = () => { last = performance.now(); wake(); };
   addEventListener('pointermove', e => {
     if (covered()) return; tx = clamp(e.clientX / innerWidth * 2 - 1, -1); ty = clamp(e.clientY / innerHeight * 2 - 1, -1); if (down) moved = Math.max(moved, Math.hypot(e.clientX - down[0], e.clientY - down[1]));
     if (e.pointerType === 'mouse' && !e.buttons && fingers.delete(e.pointerId)) root.classList.remove('turning');

@@ -31,6 +31,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .plan{position:absolute;inset:56px 0}.plan canvas{position:absolute;pointer-events:none}
 .plan svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:none;-webkit-tap-highlight-color:transparent}
 .plan svg *{pointer-events:none;vector-effect:non-scaling-stroke}.plan svg .hit{fill:transparent;pointer-events:auto;cursor:pointer}
+.plan text{fill:var(--ink);font-family:var(--sans);font-weight:500;letter-spacing:-.025em;user-select:none;-webkit-user-select:none;text-rendering:geometricPrecision}.plan .plate{fill:var(--paper)}
 .plan .l{fill:none;stroke:var(--ink);stroke-width:1}.plan .g{fill:none;stroke:#b9bbc2;stroke-width:.8}.plan .k{fill:var(--ink)}.plan .me circle{fill:var(--paper)}
 .plan .wall{fill:var(--paper);fill-opacity:calc(.82*var(--clear,1));stroke:var(--ink);stroke-linejoin:round}
 .halo{position:absolute;inset:0;margin:auto;pointer-events:none;transition:opacity .6s;-webkit-mask:radial-gradient(closest-side,#000 18%,#0000 92%);mask:radial-gradient(closest-side,#000 18%,#0000 92%)}.open .halo{opacity:0}
@@ -41,7 +42,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .home>.corner,.dim{transition:opacity .4s,visibility 0s}.home:not(.open)>.corner:not(.tl),.home:not(.open)>:is(.dim,.pins),.leaving>.corner,.leaving>.dim{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .home{touch-action:pan-y}.panel{touch-action:auto}
 /* 입체: 잡아서 돌린다 */
-.solid :is(h1 a,.dim){background:var(--paper);box-shadow:0 0 0 5px var(--paper)}.solid .dim{box-shadow:none;border-radius:50%}.solid.near>.corner:not(.tl){opacity:0;visibility:hidden}.solid .plan svg{cursor:grab}.turning{user-select:none;-webkit-user-select:none}.turning .plan svg,.turning .plan svg .hit{cursor:grabbing}
+.solid :is(h1 a,.dim){background:var(--paper);box-shadow:0 0 0 5px var(--paper)}.solid .dim{box-shadow:none;border-radius:50%}.solid.near>.corner:not(.tl){opacity:0;visibility:hidden}.solid .plan svg{cursor:grab}.solid .plan svg .plate{pointer-events:auto;cursor:pointer}.turning{user-select:none;-webkit-user-select:none}.turning .plan svg,.turning .plan svg :is(.hit,.plate){cursor:grabbing}
 /* 방에서 탭으로: 망점이 커지며 다음 화면을 드러내거나 덮는다 */
 @property --dots-r{syntax:"<length>";inherits:false;initial-value:0px}
 @keyframes dots{from{--dots-r:0px}to{--dots-r:13px}}
