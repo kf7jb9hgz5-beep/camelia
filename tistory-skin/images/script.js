@@ -174,14 +174,16 @@ if (home && $('.plan')) {
   // cubic-bezier(.3,1.4,.4,1): 탭 위 로고(.seal)가 도는 것과 같은 곡선
   const swing = x => { if (x <= 0 || x >= 1) return clamp(x); let a = 0, b = 1, u = x; const B = (p, q) => 3 * (1 - u) ** 2 * u * p + 3 * (1 - u) * u * u * q + u ** 3; for (let i = 0; i < 18; i++) { u = (a + b) / 2; B(.3, .4) < x ? a = u : b = u; } return B(1.4, 1); };
   const el = (tag, at, par) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); par.append(e); return e; };
-  const put = (e, v) => e.setAttribute('transform', v), op = (e, v) => e.setAttribute('opacity', f(clamp(v))), seen = (e, v) => e.style.display = v ? '' : 'none';
+  // 값이 그대로면 건드리지 않는다: 바뀐 선만 다시 그려져 가볍다
+  const set = (e, k, v) => { const was = e.was ||= {}; if (was[k] !== v) { was[k] = v; e.setAttribute(k, v); } }, thick = (e, v) => { if (e.sw !== v) e.style.strokeWidth = e.sw = v; };
+  const put = (e, v) => set(e, 'transform', v), op = (e, v) => set(e, 'opacity', f(clamp(v))), seen = (e, v) => { v = !!v; if (e.vis !== v) { e.vis = v; e.style.display = v ? '' : 'none'; } };
   const inked = (g, o, key = JSON.stringify(o)) => { if (g.key !== key) { g.key = key; ornament(g, o); } };
 
-  const root = $('.home'), plan = $('.plan', root), dots = $('canvas', plan), ctx = dots.getContext('2d'), art = $('svg', plan), halo = $('.halo', root), lid = $('.enter', root), dim = $('.dim', root), cube = $('svg', dim);
+  const root = $('.home'), plan = $('.plan', root), art = $('svg', plan), halo = $('.halo', root), lid = $('.enter', root), dim = $('.dim', root), cube = $('svg', dim);
   const pins = []; $$('.pin', root).forEach(a => pins[parseInt(a.textContent) - 1] = a);
   const opened = () => !['', '#', '#home'].includes(location.hash), covered = () => document.hidden || !!$('.panel:target') || document.documentElement.classList.contains('paned');
   /* p 관이 열린 정도, q 고른 방으로 넘어가는 정도, d3 입체가 된 정도, hv 방마다 가리킨 정도, near 닫힌 관을 가리킨 정도 */
-  let spot = null, p = 0, q = 0, d3 = 0, near = 0, mx = 0, my = 0, clock = 0, dt = 0, hv = ROOMS.map(() => 0), want = opened(), want3 = false, pick = -1, hot = -1, over = -1, keyed = -1, close = false, tip = 0, lean = 0, tx = 0, ty = 0, last = -1e9, moved = 0, down = null, raf = 0, prev = 0, draw = null, gone = false, seal = [0, 0, 1], map = [1, 0, 0], INK = '#000';
+  let spot = null, p = 0, q = 0, d3 = 0, near = 0, mx = 0, my = 0, clock = 0, dt = 0, hv = ROOMS.map(() => 0), want = opened(), want3 = false, pick = -1, hot = -1, over = -1, keyed = -1, close = false, tip = 0, lean = 0, tx = 0, ty = 0, last = -1e9, moved = 0, down = null, raf = 0, prev = 0, draw = null, drawn = '', ready = false, busy = false, gone = false, seal = [0, 0, 1], map = [1, 0, 0], INK = '#000';
   /* 입체를 보는 눈: yaw 돌린 각도, tilt 세운 각도, vy·vt 놓은 뒤 미끄러지는 속도, z·x·y 확대와 옮긴 거리(대문자는 가려는 값), free 손으로 돌리기 시작한 정도 */
   const eye = { yaw: 0, tilt: 0, vy: 0, vt: 0, z: 1, x: 0, y: 0, Z: 1, X: 0, Y: 0, free: 0 }, fingers = new Map(), HIGH = 86, NEAR = 2.8, FAR = .7; let rest = 34, lean0 = -36, wide = true, LOW = 20, center = [0, 0], swung = 0;
   const bound = () => { eye.tilt = clamp(eye.tilt, LOW - rest, HIGH - rest); eye.Z = clamp(eye.Z, FAR, NEAR); const m = Math.max(0, eye.Z - 1) * (wide ? 340 : 130); eye.X = clamp(eye.X, -m, m); eye.Y = clamp(eye.Y, -m, m); root.classList.toggle('near', eye.Z > 1.2); };
@@ -190,8 +192,8 @@ if (home && $('.plan')) {
   const onPlan = (x, y) => { const h = root.getBoundingClientRect(); return [(x - h.left - map[1]) / map[0], (y - h.top - map[2]) / map[0]]; };
 
   /* 십자가 무늬: 방마다 모양이 다르고, 가리키면 검정과 회색이 번갈아 차오른다. PAPER 에 적은 방에는 평소에도 옅게 깔린다.
-     비워 둘 자리는 십자가를 빼지 않고 매끈하게 도려내서 둘레의 간격이 어디나 같다 */
-  const PAPER = [7], spin = (x, y, i) => [[x, y], [-y, x], [-x, -y], [y, -x]][i], four = q => [0, 1, 2, 3].map(q).join(''), arm = P => four(i => line(P.map(p => spin(...p, i))) + 'Z'), bead = (x, y, r) => `M${f(x - r)} ${f(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+     비워 둘 자리는 십자가를 빼지 않고 그 위를 종이색으로 덮어서 둘레가 매끈하다 */
+  const PAPER = [7], spin = (x, y, i) => [[x, y], [-y, x], [-x, -y], [y, -x]][i], four = q => [0, 1, 2, 3].map(q).join(''), arm = P => four(i => line(P.map(p => spin(...p, i))) + 'Z'), bead = (x, y, r) => `M${x - r} ${y}Q${x - r} ${y - r} ${x} ${y - r}Q${x + r} ${y - r} ${x + r} ${y}Q${x + r} ${y + r} ${x} ${y + r}Q${x - r} ${y + r} ${x - r} ${y}Z`;
   const PATTEE = 'M0 0' + four(i => { const [x, y] = spin(0, -1, i), p = (u, v) => f(x * u - y * v) + ' ' + f(y * u + x * v); return `L${p(1.3, -1.3)}L${p(10, -4.2)}Q${p(9.2, 0)} ${p(10, 4.2)}L${p(1.3, 1.3)}`; }) + 'Z';
   const MOTIF = [PATTEE,                                                                                                            // 끝이 벌어진 십자가
     arm([[-.7, 0], [-.7, -7.2], [.7, -7.2], [.7, 0]]) + four(i => [[0, -9.8], [-2, -7], [2, -7]].map(p => bead(...spin(...p, i), 1.7)).join('')),   // 세 잎
@@ -200,28 +202,25 @@ if (home && $('.plan')) {
     arm([[0, 0], [-4.2, -10], [0, -7], [4.2, -10]]),                                                                                 // 몰타
     'M0 -11.5Q1.2 -1.2 11.5 0Q1.2 1.2 0 11.5Q-1.2 1.2 -11.5 0Q-1.2 -1.2 0 -11.5Z',                                                   // 별빛
     arm([[0, 0], [-3.4, -10], [3.4, -10]]),                                                                                          // 쐐기
-    'M-.65 -10.3H.65V12.7H-.65ZM-6.2 -4.25H6.2V-2.95H-6.2Z'].map(d => new Path2D(d));                                                // 아래가 긴 십자가
-  const sew = (i, v, tint, size, gap, big, alpha, cut) => {
-    const { b: [x0, y0, x1, y1], way } = ROOMS[i], [fx, fy] = way.at(-1), w = x1 - x0, h = y1 - y0, D = Math.max(...[[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => Math.hypot(x - fx, y - fy))), nx = Math.max(2, Math.round(w / gap) * 2), ny = Math.max(2, Math.round(h / gap) * 2), M = ctx.getTransform();
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.fillStyle = tint; ctx.globalAlpha = alpha;
-    for (let k = 1; k < ny; k++) for (let j = 1 + k % 2; j < nx; j += 2) { const x = x0 + j * w / nx, y = y0 + k * h / ny, u = size * (1 + 3.6 * big) * seg(v * 1.25 - Math.hypot(x - fx, y - fy) / D, 0, .25) / 10; if (u < .01) continue; ctx.setTransform(M); ctx.translate(x, y); ctx.scale(u, u); ctx.fill(MOTIF[i]); }
-    ctx.setTransform(M); if (big > .5) { ctx.globalAlpha = alpha * seg(big, .5, .95); ctx.fillRect(x0, y0, w, h); }
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out'; cut(); ctx.restore();
+    'M-.65 -10.3L.65 -10.3L.65 -4.25L6.2 -4.25L6.2 -2.95L.65 -2.95L.65 12.7L-.65 12.7L-.65 -2.95L-6.2 -2.95L-6.2 -4.25L-.65 -4.25Z'].map(d => [...d.matchAll(/([MLQZ])([^MLQZ]*)/g)].map(([, c, n]) => [c, (n.match(/-?[\d.]+(?:e-?\d+)?/g) || []).map(Number)]));                                                // 아래가 긴 십자가
+  const two = v => Math.round(v * 100) / 100;
+  const sew = (i, v, size, gap, big) => {
+    const { b: [x0, y0, x1, y1], way } = ROOMS[i], [fx, fy] = way.at(-1), w = x1 - x0, h = y1 - y0, D = Math.max(...[[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => Math.hypot(x - fx, y - fy))), nx = Math.max(2, Math.round(w / gap) * 2), ny = Math.max(2, Math.round(h / gap) * 2); let d = '';
+    for (let k = 1; k < ny; k++) for (let j = 1 + k % 2; j < nx; j += 2) { const x = x0 + j * w / nx, y = y0 + k * h / ny, u = size * (1 + 3.6 * big) * seg(v * 1.25 - Math.hypot(x - fx, y - fy) / D, 0, .25) / 10; if (u < .01) continue; for (const [c, n] of MOTIF[i]) { d += c; for (let e = 0; e < n.length; e += 2) d += two(x + n[e] * u) + ' ' + two(y + n[e + 1] * u) + ' '; } }
+    return d;
   };
-  const hole = (x, y, r) => { if (r > .05) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); } }, lane = (P, r, cap = 'butt') => { if (r > .05) { ctx.lineWidth = r * 2; ctx.lineCap = cap; ctx.lineJoin = 'miter'; ctx.beginPath(); P.forEach(p => ctx.lineTo(...p)); ctx.stroke(); } };
 
   const build = () => {
     const W = plan.clientWidth, H = plan.clientHeight; if (!W || !H) return;
-    const pc = W > 640 && W > H * .95, [vx, vy, vw, vh] = pc ? [0, 60, 1440, 800] : [0, 70, 390, 690], dpr = Math.min(2, devicePixelRatio || 1), k = Math.min(W / vw, H / vh), r = plan.getBoundingClientRect(), h = root.getBoundingClientRect(), ox = r.left - h.left + (W - vw * k) / 2 - vx * k, oy = r.top - h.top + (H - vh * k) / 2 - vy * k;
+    const pc = W > 640 && W > H * .95, [vx, vy, vw, vh] = pc ? [0, 60, 1440, 800] : [0, 70, 390, 690], k = Math.min(W / vw, H / vh), r = plan.getBoundingClientRect(), h = root.getBoundingClientRect(), ox = r.left - h.left + (W - vw * k) / 2 - vx * k, oy = r.top - h.top + (H - vh * k) / 2 - vy * k;
     map = [k, ox, oy]; INK = getComputedStyle(root).getPropertyValue('--ink').trim() || '#0b0b0c'; art.setAttribute('viewBox', [vx, vy, vw, vh].join(' ')); art.replaceChildren();
-    dots.style.cssText = `left:${h.left - r.left}px;top:${h.top - r.top}px;width:${h.width}px;height:${h.height}px`; dots.width = h.width * dpr; dots.height = h.height * dpr;
     const s = Math.min(root.clientWidth * .92, root.clientHeight * .8); halo.style.width = halo.style.height = s + 'px'; stamp(halo, s, s, s / 70, () => .3, '#d3d4d9');
     const V = pc ? { k: 1.04, x: 720, y: 448, k3: .94, y3: 446, h: 50, dx: -36, size: 16.5, gap: 21, motif: 6.2, turn: -36, lie: .56 } : { k: .555, x: 195, y: 410, k3: .45, y3: 404, h: 26, dx: -13, size: 14, gap: 30, motif: 9, turn: -24, lie: .66 }, box = pc ? { k: .6, x: 720, y: 456 } : { k: .5, x: 195, y: 412 };
     lid.style.cssText = `left:${ox + (box.x - 230 * box.k) * k}px;top:${oy + (box.y - 430 * box.k) * k}px;width:${460 * box.k * k}px;height:${860 * box.k * k}px`;
-    wide = pc; LOW = pc ? 20 : 28; lean0 = V.turn; rest = Math.asin(V.lie) * 180 / Math.PI; center = [V.x + V.dx, V.y3]; bound(); draw = make(pc, V, box, dpr);
+    wide = pc; LOW = pc ? 20 : 28; lean0 = V.turn; rest = Math.asin(V.lie) * 180 / Math.PI; center = [V.x + V.dx, V.y3]; bound(); draw = make(pc, V, box); drawn = '';
   };
 
-  const make = (pc, V, box, dpr) => {
+  const make = (pc, V, box) => {
     /* 관의 꼭짓점마다 옮겨 갈 벽의 자리. 왼쪽 어깨는 접혀서 집의 꺾인 모서리가 된다 */
     const fold = P => [...P, [0, 1].map(i => (P[5][i] + P[0][i]) / 2)], wall = d => [[150 - d, -d], [640 + d, -d], [640 + d, 200], [640 + d, 520 + d], [-d, 520 + d], [-d, 150 - d], [150 - d, 150 - d]];
     const latin = (up, side, low, w, e) => [[-w, -w], [-e, -up], [e, -up], [w, -w], [side, -e], [side, e], [w, w], [e, low], [-e, low], [-w, w], [-side, e], [-side, -e]].map(([a, b]) => [230 + a, 262 + b]);
@@ -231,6 +230,11 @@ if (home && $('.plan')) {
 
     const zoom = el('g', {}, art), floor = el('g', {}, zoom);
     ROOMS.forEach(({ b: [x, y, X, Y] }, i) => pins[i] && el('rect', { class: 'hit', 'data-i': i, x, y, width: X - x, height: Y - y }, floor));
+    // 십자가 무늬(옅은 벽지, 차오르는 무늬, 들어갈 때 방을 채우는 색)와 그 위를 비우는 종이색
+    const cloth = ROOMS.map(({ b: [x, y, X, Y] }, i) => { const at = { x, y, width: X - x, height: Y - y }; el('rect', at, el('clipPath', { id: 'room' + i }, floor)); return { pale: PAPER.includes(i) && el('path', { fill: PALE }, floor), ink: el('path', { fill: i % 2 ? GREY : INK }, floor), flood: el('rect', { ...at, fill: i % 2 ? GREY : INK }, floor) }; });
+    const veils = ROOMS.map(() => el('path', { class: 'veil' }, floor)), road = el('path', { class: 'veil road' }, floor), ring = el('circle', { class: 'blank' }, floor), yard = el('circle', { class: 'blank', cx: CLEAR[0], cy: CLEAR[1], r: CLEAR[2] }, floor);
+    const weave = (e, o, v, ...rest) => { const on = o > .003 && v > .005; seen(e, on); if (!on) return; op(e, o); const key = [v.toFixed(3), ...rest.map(n => n.toFixed(3))].join(); if (e.key !== key) { e.key = key; e.setAttribute('d', sew(+e.room, v, ...rest)); } };
+    cloth.forEach((c, i) => [c.pale, c.ink].forEach(e => e && (e.room = i)));
     const doors = DOORS.map(d => ({ d, arc: el('path', { class: 'g' }, floor), leaf: el('path', { class: 'l' }, floor) })), trace = el('path', { class: 'l' }, floor), me = el('g', { class: 'me' }, floor), RING = pc ? 12.5 : 18, GAP = pc ? 7 : 11; trace.style.strokeWidth = pc ? 1.2 : 1.1;
     el('circle', { class: 'l', r: RING }, me); el('path', { class: 'k', d: line(latin(.6, .44, .76, .05, .1).map(([x, y]) => [(x - 230) * RING, (y - 262.08) * RING])) + 'Z' }, me);   // 길 끝의 동그라미: 관과 같은 십자가가 든다
     const logo = el('g', { class: 'k' }, floor), shell = el('g', {}, zoom);
@@ -250,16 +254,15 @@ if (home && $('.plan')) {
 
     return () => {
       const t = io(d3), on = seg(p, .54, 1), aim = pick >= 0 ? pick : hot, fly = pick === HALL && q > 0 && !still, n = near * (1 - seg(p, 0, .2)), late = seg(on, .55, .85);
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, dots.width, dots.height);
 
       // 관
       casing.forEach(({ a, b, w, e }, i) => {
         const cross = i === 2, show = p < (cross ? .78 : .56) && t < .3; seen(e, show); if (!show) return;
-        e.setAttribute('d', line(a.map((v, j) => { const d = cross ? 0 : Math.abs(j / a.length - .5) * .16, u = (cross ? io(seg(p, .06, .5)) : io(seg(p, .02 + d, .44 + d))) + n * .025; return [mix(v[0], b[j][0], u), mix(v[1], b[j][1], u)]; })) + 'Z');
-        e.style.strokeWidth = f(mix(w, pc ? 1.3 : 1.1, seg(p, 0, .5))); if (cross) op(e, 1 - seg(p, .6, .78));
+        set(e, 'd', line(a.map((v, j) => { const d = cross ? 0 : Math.abs(j / a.length - .5) * .16, u = (cross ? io(seg(p, .06, .5)) : io(seg(p, .02 + d, .44 + d))) + n * .025; return [mix(v[0], b[j][0], u), mix(v[1], b[j][1], u)]; })) + 'Z');
+        thick(e, f(mix(w, pc ? 1.3 : 1.1, seg(p, 0, .5)))); if (cross) op(e, 1 - seg(p, .6, .78));
       });
       seen(body, p < .3); const rise = io(seg(p, .06, .5));
-      if (p < .3) { const z = 1 - io(seg(p, 0, .26)); body.setAttribute('d', line(latin(172 * mix(.2, .93, z), 128 * mix(.2, .9, z), 456 * mix(.1, .97, z), 7 * z, 15 * z).map(A).map(([x, y]) => [x, y + (y2 - y1) * rise])) + 'Z'); }
+      if (p < .3) { const z = 1 - io(seg(p, 0, .26)); set(body, 'd', line(latin(172 * mix(.2, .93, z), 128 * mix(.2, .9, z), 456 * mix(.1, .97, z), 7 * z, 15 * z).map(A).map(([x, y]) => [x, y + (y2 - y1) * rise])) + 'Z'); }
       const born = p > .2 && p < .9 && t < .3; seen(flying, born || fly);
       if (born) { inked(flying, { grow: io(seg(p, .2, .56)), bold: 1.35 }); put(flying, `translate(${box.x} ${f(mix(y1, y2, rise))}) scale(${WIDE * V.k / 1240})`); op(flying, 1 - t * 4); }
 
@@ -274,40 +277,40 @@ if (home && $('.plan')) {
       // 입구에서 방까지 가는 길
       if (still) { if (aim >= 0) to = aim; walk = aim >= 0 ? 1 : 0; } else if (aim >= 0 && aim !== to) { walk = Math.max(0, walk - dt * 4.5); if (!walk) to = aim; } else walk = clamp(walk + (pick >= 0 ? .9 : aim >= 0 ? 1.1 : -1.5) * dt);
       const { P, L } = ways[to], far = L.at(-1) * io(walk), trod = [P[0]]; for (let j = 1; j < P.length; j++) { if (far >= L[j]) { trod.push(P[j]); continue; } const u = (far - L[j - 1]) / (L[j] - L[j - 1]); trod.push([mix(P[j - 1][0], P[j][0], u), mix(P[j - 1][1], P[j][1], u)]); break; }
-      const go = late * (pick === HALL && q > 0 ? 1 - seg(q, .02, .16) : 1); trace.setAttribute('d', line(trod)); put(me, `translate(${trod.at(-1).map(f)})`); op(me, go); op(trace, go);
+      const go = late * (pick === HALL && q > 0 ? 1 - seg(q, .02, .16) : 1); set(trace, 'd', line(trod)); put(me, `translate(${trod.at(-1).map(f)})`); op(me, go); op(trace, go);
 
-      // 십자가 무늬와 이름 자리
-      const k = map[0] * dpr; ctx.setTransform(k, 0, 0, k, map[1] * dpr, map[2] * dpr); ctx.transform(zz, 0, 0, zz, zx, zy); ctx.transform(...m);
-      const way = (pc ? 4.5 : 3.6) / K, tag = (i, v) => { const { lab: [x, y] } = ROOMS[i], w = names[i].w / 2 / K, tall = V.size * .84 / K * v, half = Math.max(.01, (w + 9 / K) * v - tall); if (w) lane([[x + w - half, y], [x + w + half, y]], tall, 'round'); };
-      PAPER.forEach(i => { if (pins[i] && hv[i] < .995) sew(i, 1.25, PALE, mix(.7, 1, hv[i]) * V.motif, V.gap, 0, late * hush * (1 - hv[i]) * (1 - seg(big, .05, .5)), () => { tag(i, 1 - t); if (go > .02) { lane(trod, way); hole(...trod.at(-1), RING + GAP); } }); });
-      ROOMS.forEach((r, i) => {
-        if (hv[i] < .01) return; const grown = i === pick ? big : 0, mine = i === HALL, road = (go > .02 ? 1 : 0) * (mine && pick === HALL ? 1 - seg(q, .02, .2) : 1);
-        sew(i, hv[i], i % 2 ? GREY : INK, V.motif, V.gap, grown, hush * (PAPER.includes(i) ? seg(hv[i], 0, .4) : 1), () => {
-          tag(i, (1 - io(seg(grown, .05, .55))) * (1 - t)); if (mine) hole(...CLEAR);
-          lane(trod, way * road); hole(...trod.at(-1), (RING + GAP) * road);
-        });
+      // 십자가 무늬와 비워 둘 자리
+      const way = (pc ? 4.5 : 3.6) / K, lane = pick === HALL ? 1 - seg(q, .02, .2) : 1;
+      cloth.forEach(({ pale, ink, flood }, i) => {
+        const v = hv[i], grown = i === pick ? big : 0, { lab: [x, y] } = ROOMS[i], w = names[i].w / 2 / K, g = v < .01 ? 1 - t : (1 - io(seg(grown, .05, .55))) * (1 - t), tall = V.size * .84 / K * g, half = Math.max(.01, (w + 9 / K) * g - tall), held = w && tall > .05 && (v > .01 || pale);
+        if (pale) weave(pale, pins[i] && v < .995 ? late * (1 - v) * (1 - seg(big, .05, .5)) : 0, 1.25, mix(.7, 1, v) * V.motif, V.gap, 0);
+        weave(ink, v < .01 || grown > .96 ? 0 : pale ? seg(v, 0, .4) : 1, v, V.motif, V.gap, grown); set(ink, 'clip-path', grown ? `url(#room${i})` : 'none'); seen(flood, grown > .5); op(flood, seg(grown, .5, .95));
+        seen(veils[i], held); if (held) { set(veils[i], 'd', `M${f(x + w - half)} ${f(y)}H${f(x + w + half)}`); thick(veils[i], f(tall * 2)); }
       });
+      const shown = go > .02 && lane > .01; seen(road, shown); seen(ring, shown); seen(yard, hv[HALL] > .01);
+      if (shown) { set(road, 'd', line(trod)); thick(road, f(way * lane * 2)); const [x, y] = trod.at(-1); set(ring, 'cx', f(x)); set(ring, 'cy', f(y)); set(ring, 'r', f((RING + GAP) * lane)); }
       // 이름. 입체에서는 벽 위에 떠서 읽히도록 뒤에 종이색 판을 대고, 로고가 놓인 방의 이름은 늘 로고 너머에 둔다
       names.forEach(({ e, plate, w }, i) => {
         const r = ROOMS[i], up = r.up || [LOGO[0] - Math.sin(a) * 106, LOGO[1] - Math.cos(a) * 106], [x, y] = at([mix(r.lab[0] + w / 2 / K, up[0], t), mix(r.lab[1], up[1], t)], h * (i === HALL ? .06 + hv[i] * .2 : mix(.72, 1.2, hv[i]))), n = seg(on, .55 + i * .03, .7 + i * .03) * (i === pick ? 1 - q * 3 : 1), W = w / 2 + 4, H = V.size * .56;
-        e.setAttribute('x', f(x)); e.setAttribute('y', f(y + V.size * .34)); op(e, n); plate.setAttribute('d', w ? `M${f(x - W)} ${f(y - H)}H${f(x + W)}V${f(y + H)}H${f(x - W)}Z` : ''); op(plate, n * seg(t, .5, 1));
+        set(e, 'x', f(x)); set(e, 'y', f(y + V.size * .34)); op(e, n); set(plate, 'd', w ? `M${f(x - W)} ${f(y - H)}H${f(x + W)}V${f(y + H)}H${f(x - W)}Z` : ''); op(plate, n * seg(t, .5, 1));
       });
 
       // 벽과 문. 입체에서 방을 가리키거나 고르면 벽이 유리처럼 맑아져 안쪽의 동그라미가 가려지지 않는다
-      shell.style.setProperty('--clear', f((1 - io(seg(big, .02, .4))) * (1 - .5 * Math.max(...hv))));
-      walls.forEach((o, i) => { const n = o.outer ? 1 : io(seg(on, .12 + i * .004, .5 + i * .004)), [a, b] = o.q, e = [mix(a[0], b[0], n), mix(a[1], b[1], n)]; o.e.style.strokeWidth = f(mix(o.outer ? pc ? 1.3 : 1.1 : pc ? 1.25 : 1.1, pc ? 1.3 : 1.1, t)); o.e.setAttribute('d', n < .01 ? '' : `M${T(a)}L${T(e)}` + (h > .3 ? `L${T(e, h)}L${T(a, h)}Z` : '')); });
-      doors.forEach(({ d: [x, y, w, a, side, r], arc, leaf }) => { const e = rad(a + side * 90 * mix(.28, 1, hv[r]) * late), s = rad(a), q = `${f(x + w * Math.cos(e))} ${f(y + w * Math.sin(e))}`; leaf.setAttribute('d', `M${x} ${y}L${q}`); arc.setAttribute('d', `M${f(x + w * Math.cos(s))} ${f(y + w * Math.sin(s))}A${w} ${w} 0 0 ${side > 0 ? 1 : 0} ${q}`); const o = late * clamp(1 - t * 2) * (r === pick ? 1 - seg(big, 0, .33) : 1); op(leaf, o); op(arc, o); });
+      if (h > .3) { const v = f((1 - io(seg(big, .02, .4))) * (1 - .5 * Math.max(...hv))); if (shell.clear !== v) shell.style.setProperty('--clear', shell.clear = v); }
+      walls.forEach((o, i) => { const n = o.outer ? 1 : io(seg(on, .12 + i * .004, .5 + i * .004)), [a, b] = o.q, e = [mix(a[0], b[0], n), mix(a[1], b[1], n)]; thick(o.e, f(mix(o.outer ? pc ? 1.3 : 1.1 : pc ? 1.25 : 1.1, pc ? 1.3 : 1.1, t))); set(o.e, 'd', n < .01 ? '' : `M${T(a)}L${T(e)}` + (h > .3 ? `L${T(e, h)}L${T(a, h)}Z` : '')); });
+      doors.forEach(({ d: [x, y, w, a, side, r], arc, leaf }) => { const e = rad(a + side * 90 * mix(.28, 1, hv[r]) * late), s = rad(a), q = `${f(x + w * Math.cos(e))} ${f(y + w * Math.sin(e))}`; set(leaf, 'd', `M${x} ${y}L${q}`); set(arc, 'd', `M${f(x + w * Math.cos(s))} ${f(y + w * Math.sin(s))}A${w} ${w} 0 0 ${side > 0 ? 1 : 0} ${q}`); const o = late * clamp(1 - t * 2) * (r === pick ? 1 - seg(big, 0, .33) : 1); op(leaf, o); op(arc, o); });
 
       // 로고: 평소에는 가만히 있다가, 로고가 놓인 방을 고르면 반 바퀴 돌며 탭 위 로고 자리로 올라간다
       inked(logo, { grow: still ? 1 : out(seg(on, .3, .75)), bold: 1.35 }); put(logo, `translate(${LOGO}) scale(${WIDE / 1240})`); op(logo, fly ? 0 : seg(on, .3, .5));
       if (fly) { const u = io(seg(q, .1, 1)), v = io(seg(q, 0, .4)), [x, y] = at(LOGO), w = mix(WIDE * K, seal[2], u) / 1240, M = m.slice(0, 4).map((z, i) => (mix(z / K, i % 3 ? 0 : 1, v) * w).toFixed(5)); inked(flying, { bold: mix(1.35, 2.1, u) }); put(flying, `matrix(${M} ${f(mix(x, seal[0], u))} ${f(mix(y, seal[1], u))}) rotate(${f(180 * swing(seg(q, 0, .96)))})`); op(flying, 1); }
+      busy = aim >= 0 ? aim !== to || walk < 1 : walk > 0;
       return fly || still || to === pick && walk === 1 && hv[pick] > .98;   // 길이 방에 닿은 뒤에 탭을 연다
     };
   };
 
   /* 평면·입체 버튼: 누르면 바뀔 모습을 작은 십자 도면으로 보여 준다 */
   const sides = ['b', 'v', 't'].map(c => el('path', { class: c }, cube)), PLUS = [[-3, -11], [3, -11], [3, -5], [9, -5], [9, 1], [3, 1], [3, 12], [-3, 12], [-3, 1], [-9, 1], [-9, -5], [-3, -5]];
-  const glyph = e => { lean += (tip - lean) * e; const t = 1 - io(d3), a = rad(-36 * t + lean * (t > .5 ? -28 : 0)), h = 6.5 * t, z = mix(.94, 1.16, t) * (1 + lean * .08), P = PLUS.map(([x, y]) => [(x * Math.cos(a) - y * Math.sin(a)) * z, (x * Math.sin(a) + y * Math.cos(a)) * z * mix(1, .56, t) + h / 2]), at = d => line(P.map(([x, y]) => [x, y - d])) + 'Z'; sides[0].setAttribute('d', h > .2 ? at(0) : ''); sides[1].setAttribute('d', h > .2 ? P.map(([x, y]) => `M${f(x)} ${f(y)}V${f(y - h)}`).join('') : ''); sides[2].setAttribute('d', at(h)); };
+  const glyph = () => { const t = 1 - io(d3), a = rad(-36 * t + lean * (t > .5 ? -28 : 0)), h = 6.5 * t, z = mix(.94, 1.16, t) * (1 + lean * .08), P = PLUS.map(([x, y]) => [(x * Math.cos(a) - y * Math.sin(a)) * z, (x * Math.sin(a) + y * Math.cos(a)) * z * mix(1, .56, t) + h / 2]), at = d => line(P.map(([x, y]) => [x, y - d])) + 'Z'; sides[0].setAttribute('d', h > .2 ? at(0) : ''); sides[1].setAttribute('d', h > .2 ? P.map(([x, y]) => `M${f(x)} ${f(y)}V${f(y - h)}`).join('') : ''); sides[2].setAttribute('d', at(h)); };
   const facet = v => { want3 = v; dim.setAttribute('aria-pressed', v); root.classList.toggle('solid', v); eye.vy = eye.vt = 0; if (!v) { const a = lean0 + eye.yaw; eye.yaw = a - Math.round(a / 360) * 360 - lean0; } wake(); };   // 평면으로 갈 때는 가까운 쪽으로 돌아서 눕는다
 
   /* 고른 방으로 들어간다. 같은 화면 안의 탭은 망점이 퍼지며 열리고, 다른 화면으로 갈 때는 망점이 먼저 화면을 덮는다 */
@@ -331,8 +334,11 @@ if (home && $('.plan')) {
     if (pick < 0 && !fingers.size && (eye.vy || eye.vt)) { eye.yaw += eye.vy * dt; eye.tilt += eye.vt * dt; bound(); const slow = still ? 0 : Math.exp(-dt * 3); eye.vy = Math.abs(eye.vy) < 1 ? 0 : eye.vy * slow; eye.vt = Math.abs(eye.vt) < 1 ? 0 : eye.vt * slow; }
     for (const [a, b] of [['z', 'Z'], ['x', 'X'], ['y', 'Y']]) eye[a] = ease(eye[a], eye[b]); eye.free = ease(eye.free, +(eye.yaw || eye.tilt || eye.Z !== 1 ? 1 : 0)); if (!d3 && !want3) Object.assign(eye, { yaw: 0, tilt: 0, vy: 0, vt: 0, z: 1, x: 0, y: 0, Z: 1, X: 0, Y: 0, free: 0 }), root.classList.remove('near');
     if (pick < 0) { mx = ease(mx, tx); my = ease(my, ty); d3 = still ? +want3 : clamp(d3 + (want3 && want ? dt : -dt) / .9); }
-    const moving = pick >= 0 && q < 1; if (moving) q = clamp(q + dt / (pick === HALL ? 2.7 : 2.5));
-    glyph(e); const ready = draw(); if (pick >= 0 && q === 1 && ready) { arrive(); return; }
+    const moving = pick >= 0 && q < 1; if (moving) q = clamp(q + dt / (pick === HALL ? 1.3 : 2.5));
+    lean = ease(lean, tip);
+    // 바뀐 것이 없으면 다시 그리지 않는다
+    const state = [p, q, near, d3, pick, hot, lean, ...hv, ...(d3 ? [mx, my, clock, ...Object.values(eye)] : [])].join(); if (busy || state !== drawn) { drawn = state; glyph(); ready = draw(); }
+    if (pick >= 0 && q === 1 && ready) { arrive(); return; }
     if (want || p || near !== +close) wake();
   };
   const wake = () => { if (!raf && !covered() && !gone) { if (performance.now() - prev > 100) prev = performance.now(); raf = requestAnimationFrame(frame); } };
