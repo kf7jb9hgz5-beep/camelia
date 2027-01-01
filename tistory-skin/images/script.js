@@ -450,6 +450,22 @@ $$('.post .body .og-image').forEach(e => {
   if (!src || src === location.href) return blank();
   const test = new Image(); test.onerror = blank; test.src = src;
 });
+// 한 줄에 유튜브 주소만 적혀 있으면 제목과 그림을 받아 와 링크 카드로 바꾼다. 받아 오지 못하면 글자 링크로 둔다
+$$('.post .body p').forEach(async line => {
+  const text = line.textContent.replace(/[\u200b\u00a0]/g, ' ').trim(), id = text.match(/^(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|live\/))([\w-]{11})(?![\w-])\S*$/)?.[1];
+  if (!id || $('img,iframe,video', line)) return;
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id)); if (!r.ok) return;
+    const { title, thumbnail_url: low } = await r.json(); if (!title) return;
+    const card = document.createElement('figure'), a = document.createElement('a'), pic = document.createElement('div'), box = document.createElement('div'), test = new Image();
+    card.dataset.keType = 'opengraph'; a.href = /^http/.test(text) ? text : 'https://' + text; a.target = '_blank'; a.rel = 'noopener'; pic.className = 'og-image'; box.className = 'og-text';
+    [['og-title', title], ['og-host', 'youtube.com']].forEach(([c, t]) => { const e = document.createElement('p'); e.className = c; e.textContent = t; box.append(e); });
+    // 큰 그림이 없는 영상은 작은 그림으로, 그것도 없으면 글자만
+    const list = [`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, low].filter(Boolean), next = () => { const u = list.shift(); if (u) test.src = u; else pic.classList.add('blank'); };
+    test.onload = () => { if (test.naturalWidth > 120) pic.style.backgroundImage = `url("${test.src}")`; else next(); }; test.onerror = next; next();
+    a.append(pic, box); card.append(a); if (!line.previousElementSibling) card.style.marginTop = 0; line.replaceWith(card);
+  } catch { /* 인터넷이 막힌 경우 */ }
+});
 $$('.post .body .imageslideblock').forEach(f => {
   const box = $('.image-container', f), shots = $$('.image-wrap', f), first = shots.length && $('img', shots[0]); if (!box || !first) return;
   const bar = document.createElement('div'), no = document.createElement('span'), nav = document.createElement('div');
