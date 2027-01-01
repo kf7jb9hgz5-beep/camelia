@@ -152,19 +152,19 @@ const body = document.body, home = body.id === 'tt-body-index';
    첫 화면은 십자가가 박힌 관. 누르면 관의 테두리가 벽으로 펼쳐지고 십자가는 로고가 놓인 방이 된다.
    방 번호는 핀 번호(1~8)와 같고, 이름과 주소는 스킨 편집의 '버튼'에서 바꾼다. 오른쪽 위 버튼은 평면과 입체를 오간다.
    입체는 끌어서 돌리고 눕히며, 휠이나 두 손가락으로 확대한다(방향키로도 돌아간다). 평면으로 돌아가면 처음 각도로 되돌린다.
-   좌표는 도면 안의 단위(가로 640, 세로 520). b 방, way 입구에서 방까지 가는 길 */
+   좌표는 도면 안의 단위(가로 640, 세로 520). b 방, way 입구에서 방까지 가는 길, from 입구에서 떠나는 자리 */
 if (home && $('.plan')) {
   const ROOMS = [
     { b: [0, 330, 190, 520], way: [[300, 422], [95, 422]] },
     { b: [0, 150, 150, 330], way: [[300, 422], [170, 422], [170, 238], [75, 238]] },
-    { b: [190, 90, 450, 360], way: [[300, 340], [222, 340]] },
+    { b: [190, 90, 450, 360], from: 320, way: [[320, 360], [320, 236]] },
     { b: [150, 0, 310, 90], way: [[300, 422], [170, 422], [170, 45], [230, 45]] },
     { b: [310, 0, 450, 90], way: [[300, 345], [420, 345], [420, 116], [380, 116], [380, 45]] },
     { b: [450, 0, 640, 200], way: [[300, 345], [420, 345], [420, 142], [545, 142], [545, 100]] },
     { b: [450, 200, 640, 360], way: [[300, 345], [420, 345], [420, 282], [545, 282]] },
     { b: [190, 360, 640, 520], way: [[300, 440], [415, 440]] },
   ];
-  const HALL = 2, LOGO = [320, 236], WIDE = 168, CLEAR = 93;   // 로고가 놓인 방, 로고 자리와 폭, 둘레를 비우는 반지름
+  const HALL = 2, LOGO = [320, 236], WIDE = 168, CLEAR = 104;   // 로고가 놓인 방, 로고 자리와 폭, 둘레를 비우는 반지름
   const OUTER = 'M264 520V529H-9V141H141V-9|M336 520V529H649V-9H141|M264 520H0V150H150V0|M336 520H640V0H150', INNER = 'M150 150V212|M150 256V330|M0 330H150|M190 90V130|M190 180V396|M190 448V520|M190 90H360|M404 90H450|M310 0V90|M450 0V120|M450 164V262|M450 306V360|M450 200H640|M190 360H276|M340 360H640';
   const DOORS = [[150, 212, 44, 90, 1, 1], [150, 90, 40, 0, -1, 3], [360, 90, 44, 0, -1, 4], [450, 120, 44, 90, -1, 5], [450, 262, 44, 90, -1, 6], [190, 396, 52, 90, 1, 0]];   // x, y, 폭, 각도, 열리는 쪽, 방
   const HULL = [[100, 0], [360, 0], [460, 230], [350, 860], [110, 860], [0, 230]], RIM = [[112, 18], [348, 18], [440, 231], [334, 842], [126, 842], [20, 231]], GREY = '#a9abb3';
@@ -219,8 +219,8 @@ if (home && $('.plan')) {
 
     const zoom = el('g', {}, art), floor = el('g', {}, zoom);
     ROOMS.forEach(({ b: [x, y, X, Y] }, i) => pins[i] && el('rect', { class: 'hit', 'data-i': i, x, y, width: X - x, height: Y - y }, floor));
-    const doors = DOORS.map(d => ({ d, arc: el('path', { class: 'g' }, floor), leaf: el('path', { class: 'l' }, floor) })), trace = el('path', { class: 'l' }, floor), me = el('g', { class: 'me' }, floor), RING = pc ? 12.5 : 18; trace.style.strokeWidth = pc ? 1.2 : 1.1;
-    el('circle', { class: 'l', r: RING }, me); el('path', { class: 'k', d: line(latin(.6, .44, .76, .05, .1).map(([x, y]) => [(x - 230) * RING, (y - 262.08) * RING])) + 'Z' }, me);   // 길 끝의 동그라미: 관과 같은 십자가가 든다
+    const doors = DOORS.map(d => ({ d, arc: el('path', { class: 'g' }, floor), leaf: el('path', { class: 'l' }, floor) })), trace = el('path', { class: 'l' }, floor), me = el('g', { class: 'me' }, floor), RING = pc ? 12.5 : 18, GAP = pc ? 7 : 11; trace.style.strokeWidth = pc ? 1.2 : 1.1;
+    const ring = el('circle', { class: 'l' }, me), cross = el('path', { class: 'k', d: line(latin(.6, .44, .76, .05, .1).map(([x, y]) => [(x - 230) * RING, (y - 262.08) * RING])) + 'Z' }, me);   // 길 끝의 동그라미: 관과 같은 십자가가 든다
     const logo = el('g', { class: 'k' }, floor), shell = el('g', {}, zoom);
     const split = (d, outer) => d.split('|').flatMap(s => { const r = []; let x = 0, y = 0; for (const [, c, n] of s.matchAll(/([MHV])([^MHV]*)/g)) { const v = n.trim().split(' ').map(Number), a = [x, y]; if (c === 'M') { [x, y] = v; continue; } c === 'H' ? x = v[0] : y = v[0]; r.push({ q: [a, [x, y]], outer }); } return r; });
     const walls = [...split(OUTER, true), ...split(INNER)].map(o => ({ ...o, e: el('path', { class: 'wall' }, shell) })); let stacked = '';
@@ -232,7 +232,7 @@ if (home && $('.plan')) {
       const key = out.join(); if (key !== stacked) { stacked = key; shell.append(...out.map(i => walls[i].e)); }
     };
     const flying = el('g', { class: 'k' }, art);   // 십자가에서 태어날 때와 탭으로 날아갈 때의 로고
-    const ways = ROOMS.map(r => { const P = [[300, 566], ...r.way]; let T = 0; return { P, L: P.map((v, j) => j ? T += Math.hypot(v[0] - P[j - 1][0], v[1] - P[j - 1][1]) : 0) }; });
+    const ways = ROOMS.map(r => { const P = [[r.from || 300, 566], ...r.way]; let T = 0; return { P, L: P.map((v, j) => j ? T += Math.hypot(v[0] - P[j - 1][0], v[1] - P[j - 1][1]) : 0) }; });
     let to = 7, walk = 0;
 
     return () => {
@@ -261,6 +261,7 @@ if (home && $('.plan')) {
       // 입구에서 방까지 가는 길
       if (still) { if (aim >= 0) to = aim; walk = aim >= 0 ? 1 : 0; } else if (aim >= 0 && aim !== to) { walk = Math.max(0, walk - dt * 4.5); if (!walk) to = aim; } else walk = clamp(walk + (pick >= 0 ? .9 : aim >= 0 ? 1.1 : -1.5) * dt);
       const { P, L } = ways[to], far = L.at(-1) * io(walk), trod = [P[0]]; for (let j = 1; j < P.length; j++) { if (far >= L[j]) { trod.push(P[j]); continue; } const u = (far - L[j - 1]) / (L[j] - L[j - 1]); trod.push([mix(P[j - 1][0], P[j][0], u), mix(P[j - 1][1], P[j][1], u)]); break; }
+      const wide = to === HALL ? io(seg(walk, .5, 1)) : 0; ring.setAttribute('r', f(mix(RING, CLEAR - GAP, wide))); op(cross, 1 - wide * 2.5);   // 로고가 놓인 방에서는 동그라미가 로고를 감싸는 원으로 펼쳐진다
       const go = late * (pick === HALL && q > 0 ? 1 - seg(q, .02, .16) : 1); trace.setAttribute('d', line(trod)); put(me, `translate(${trod.at(-1).map(f)})`); op(me, go); op(trace, go);
 
       // 망점
@@ -270,7 +271,7 @@ if (home && $('.plan')) {
         ctx.globalAlpha = hush;
         fill(r.b, hv[i], i % 2 ? GREY : INK, (pc ? 4.9 : 3.9) / K, [(end[0] + pre[0]) / 2, (end[1] + pre[1]) / 2], grown, () => {
           if (mine) hole(...LOGO, CLEAR);
-          lane(trod, (pc ? 4.5 : 3.6) / K * road); hole(...trod.at(-1), (RING + (pc ? 7 : 11)) * road);
+          lane(trod, (pc ? 4.5 : 3.6) / K * road); hole(...trod.at(-1), (mix(RING, CLEAR - GAP, wide) + GAP) * road);
         });
       });
 
