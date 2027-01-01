@@ -31,8 +31,8 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .plan{position:absolute;inset:56px 0}.plan canvas{position:absolute;pointer-events:none}
 .plan svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:none;-webkit-tap-highlight-color:transparent}
 .plan svg *{pointer-events:none;vector-effect:non-scaling-stroke}.plan svg .hit{fill:transparent;pointer-events:auto;cursor:pointer}
-.plan .l{fill:none;stroke:var(--ink);stroke-width:1}.plan .g{fill:none;stroke:#b9bbc2;stroke-width:.8}.plan .k{fill:var(--ink)}
-.plan .wall{fill:var(--paper);fill-opacity:.82;stroke:var(--ink);stroke-linejoin:round}
+.plan .l{fill:none;stroke:var(--ink);stroke-width:1}.plan .g{fill:none;stroke:#b9bbc2;stroke-width:.8}.plan .k{fill:var(--ink)}.plan .me circle{fill:var(--paper)}
+.plan .wall{fill:var(--paper);fill-opacity:calc(.82*var(--clear,1));stroke:var(--ink);stroke-linejoin:round}
 .halo{position:absolute;inset:0;margin:auto;pointer-events:none;transition:opacity .6s;-webkit-mask:radial-gradient(closest-side,#000 18%,#0000 92%);mask:radial-gradient(closest-side,#000 18%,#0000 92%)}.open .halo{opacity:0}
 .enter{position:absolute;z-index:4;clip-path:polygon(21.7% 0,78.3% 0,100% 26.7%,76% 100%,24% 100%,0 26.7%);-webkit-tap-highlight-color:transparent}.open .enter{display:none}
 .pins{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
