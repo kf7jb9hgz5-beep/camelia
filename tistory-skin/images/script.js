@@ -272,7 +272,7 @@ if (home && $('.plan')) {
       const hush = fly ? 1 - seg(q, .02, .34) : 1; put(zoom, `translate(${f(zx)} ${f(zy)}) scale(${zz.toFixed(5)})`); op(zoom, hush); put(floor, `matrix(${m.map(v => v.toFixed(5))})`);
 
       // 입구에서 방까지 가는 길
-      if (still) { if (aim >= 0) to = aim; walk = aim >= 0 ? 1 : 0; } else if (aim >= 0 && aim !== to) { walk = Math.max(0, walk - dt * 4.5); if (!walk) to = aim; } else walk = clamp(walk + (pick >= 0 ? 2 : aim >= 0 ? 1.1 : -1.5) * dt);
+      if (still) { if (aim >= 0) to = aim; walk = aim >= 0 ? 1 : 0; } else if (aim >= 0 && aim !== to) { walk = Math.max(0, walk - dt * 4.5); if (!walk) to = aim; } else walk = clamp(walk + (pick >= 0 ? 1.2 : aim >= 0 ? 1.1 : -1.5) * dt);
       const { P, L } = ways[to], far = L.at(-1) * io(walk), trod = [P[0]]; for (let j = 1; j < P.length; j++) { if (far >= L[j]) { trod.push(P[j]); continue; } const u = (far - L[j - 1]) / (L[j] - L[j - 1]); trod.push([mix(P[j - 1][0], P[j][0], u), mix(P[j - 1][1], P[j][1], u)]); break; }
       const go = late * (pick === HALL && q > 0 ? 1 - seg(q, .02, .16) : 1); trace.setAttribute('d', line(trod)); put(me, `translate(${trod.at(-1).map(f)})`); op(me, go); op(trace, go);
 
@@ -320,7 +320,7 @@ if (home && $('.plan')) {
   };
   const arrive = () => {
     const u = new URL(pins[pick].href, location.href), here = u.hash && u.pathname + u.search === location.pathname + location.search; if (here) root.classList.add('arrive'); else { gone = true; root.classList.toggle('veiled', pick !== HALL); }
-    if (here) { location.hash = u.hash; setTimeout(() => root.classList.remove('arrive'), 700); if (!$('.panel:target')) reset(); } else go(u.href);
+    if (here) { location.hash = u.hash; setTimeout(() => root.classList.remove('arrive'), 1150); if (!$('.panel:target')) reset(); } else go(u.href);
   };
 
   const frame = now => {
@@ -333,7 +333,7 @@ if (home && $('.plan')) {
     if (pick < 0 && !fingers.size && (eye.vy || eye.vt)) { eye.yaw += eye.vy * dt; eye.tilt += eye.vt * dt; bound(); const slow = still ? 0 : Math.exp(-dt * 3); eye.vy = Math.abs(eye.vy) < 1 ? 0 : eye.vy * slow; eye.vt = Math.abs(eye.vt) < 1 ? 0 : eye.vt * slow; }
     for (const [a, b] of [['z', 'Z'], ['x', 'X'], ['y', 'Y']]) eye[a] = ease(eye[a], eye[b]); eye.free = ease(eye.free, +(eye.yaw || eye.tilt || eye.Z !== 1 ? 1 : 0)); if (!d3 && !want3) Object.assign(eye, { yaw: 0, tilt: 0, vy: 0, vt: 0, z: 1, x: 0, y: 0, Z: 1, X: 0, Y: 0, free: 0 }), root.classList.remove('near');
     if (pick < 0) { mx = ease(mx, tx); my = ease(my, ty); d3 = still ? +want3 : clamp(d3 + (want3 && want ? dt : -dt) / .9); }
-    const moving = pick >= 0 && q < 1; if (moving) q = clamp(q + dt / (pick === HALL ? 1.2 : 1.05));
+    const moving = pick >= 0 && q < 1; if (moving) q = clamp(q + dt / (pick === HALL ? 2.1 : 1.9));
     glyph(e); const ready = draw(); if (pick >= 0 && q === 1 && ready) { arrive(); return; }
     if (want || p || near !== +close) wake();
   };

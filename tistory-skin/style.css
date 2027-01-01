@@ -46,7 +46,7 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 /* 방에서 탭으로: 망점이 커지며 다음 화면을 드러내거나 덮는다 */
 @property --dots-r{syntax:"<length>";inherits:false;initial-value:0px}
 @keyframes dots{from{--dots-r:0px}to{--dots-r:13px}}
-.arrive .panel:target,.veiled::after{--dots-r:13px;-webkit-mask:radial-gradient(circle,#000 var(--dots-r),#0000 calc(var(--dots-r) + .6px)) 50% 50%/16px 16px;mask:radial-gradient(circle,#000 var(--dots-r),#0000 calc(var(--dots-r) + .6px)) 50% 50%/16px 16px;animation:dots .55s cubic-bezier(.4,0,.3,1)}
+.arrive .panel:target,.veiled::after{--dots-r:13px;-webkit-mask:radial-gradient(circle,#000 var(--dots-r),#0000 calc(var(--dots-r) + .6px)) 50% 50%/16px 16px;mask:radial-gradient(circle,#000 var(--dots-r),#0000 calc(var(--dots-r) + .6px)) 50% 50%/16px 16px;animation:dots 1s cubic-bezier(.4,0,.3,1)}
 .arrive .panel:target{transition:none}.veiled::after{content:"";position:absolute;inset:0;z-index:5;background:var(--paper)}
 
 /* ── 공통 부속 ── */
