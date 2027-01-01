@@ -41,6 +41,8 @@ svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
 .dim path{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}.dim :is(.b,.v){stroke:#b4b6bd;stroke-width:.9}.dim .t{fill:var(--paper)}
 .home>.corner,.dim{transition:opacity .4s,visibility 0s}.home:not(.open)>.corner:not(.tl),.home:not(.open)>:is(.dim,.pins),.leaving>.corner,.leaving>.dim{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .home{touch-action:pan-y}.panel{touch-action:auto}
+/* 입체: 잡아서 돌린다 */
+.solid :is(h1 a,.dim){background:var(--paper);box-shadow:0 0 0 5px var(--paper)}.solid .dim{box-shadow:none;border-radius:50%}.solid.near>.corner:not(.tl){opacity:0;visibility:hidden}.solid .plan svg{cursor:grab}.solid .plan svg .plate{pointer-events:auto;cursor:pointer}.turning{user-select:none;-webkit-user-select:none}.turning .plan svg,.turning .plan svg :is(.hit,.plate){cursor:grabbing}
 /* 방에서 탭으로: 망점이 커지며 다음 화면을 드러내거나 덮는다 */
 @property --dots-r{syntax:"<length>";inherits:false;initial-value:0px}
 @keyframes dots{from{--dots-r:0px}to{--dots-r:13px}}
