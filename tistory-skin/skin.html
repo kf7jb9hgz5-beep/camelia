@@ -16,42 +16,24 @@
 
 <!-- ───────────── HOME ───────────── -->
 <div class="home">
-  <p class="ghost" aria-hidden="true"><s_if_var_script-word>[##_var_script-word_##]</s_if_var_script-word><s_not_var_script-word>[##_title_##]</s_not_var_script-word></p>
-
+  <canvas class="halo" aria-hidden="true"></canvas>
   <header class="corner tl"><h1><a href="/">[##_title_##]</a></h1></header>
-  <p class="corner tr">[##_desc_##]</p>
-  <p class="corner bl">Total [##_count_total_##]<br>Today [##_count_today_##]</p>
-  <p class="corner br"><a href="[##_rss_url_##]">RSS</a></p>
+  <button class="dim" type="button" aria-label="입체로 보기" aria-pressed="false"><svg viewBox="-16 -16 32 32" aria-hidden="true"></svg></button>
+  <p class="corner bl">[##_desc_##]</p>
+  <p class="corner br">Total [##_count_total_##]<br>Today [##_count_today_##]<br><a href="[##_rss_url_##]">RSS</a></p>
 
-  <div class="stage">
-    <s_if_var_home-image><img class="figure" src="[##_var_home-image_##]" alt="[##_title_##]"></s_if_var_home-image>
-    <s_not_var_home-image><svg class="figure" data-ornament="home" aria-hidden="true"></svg></s_not_var_home-image>
-  </div>
-
-  <!-- 첫 화면: 그림이 곧 버튼 -->
+  <!-- 첫 화면은 관, 누르면 평면도 메뉴. 그림은 script.js 의 '홈' -->
+  <div class="plan"><canvas aria-hidden="true"></canvas><svg aria-hidden="true"></svg></div>
   <a class="enter" href="#menu" aria-label="들어가기"></a>
-  <p class="mark" aria-hidden="true">[##_title_##]</p>
-
-  <svg class="wires" aria-hidden="true"></svg>
   <nav class="pins" aria-label="메뉴">
-      <s_if_var_b1-label><a class="pin" href="[##_var_b1-link_##]" data-pos="[##_var_b1-pos_##]"><i>1</i><b>[##_var_b1-label_##]</b></a></s_if_var_b1-label>
-      <s_if_var_b2-label><a class="pin" href="[##_var_b2-link_##]" data-pos="[##_var_b2-pos_##]"><i>2</i><b>[##_var_b2-label_##]</b></a></s_if_var_b2-label>
-      <s_if_var_b3-label><a class="pin" href="[##_var_b3-link_##]" data-pos="[##_var_b3-pos_##]"><i>3</i><b>[##_var_b3-label_##]</b></a></s_if_var_b3-label>
-      <s_if_var_b4-label><a class="pin" href="[##_var_b4-link_##]" data-pos="[##_var_b4-pos_##]"><i>4</i><b>[##_var_b4-label_##]</b></a></s_if_var_b4-label>
-      <s_if_var_b5-label><a class="pin" href="[##_var_b5-link_##]" data-pos="[##_var_b5-pos_##]"><i>5</i><b>[##_var_b5-label_##]</b></a></s_if_var_b5-label>
-      <s_if_var_b6-label><a class="pin" href="[##_var_b6-link_##]" data-pos="[##_var_b6-pos_##]"><i>6</i><b>[##_var_b6-label_##]</b></a></s_if_var_b6-label>
-      <s_if_var_b7-label><a class="pin" href="[##_var_b7-link_##]" data-pos="[##_var_b7-pos_##]"><i>7</i><b>[##_var_b7-label_##]</b></a></s_if_var_b7-label>
-      <a class="pin" href="#archive" data-pos="38.8,80.2,-30,80.2"><i>8</i><b>Archive</b></a>
-  </nav>
-  <nav class="legend" aria-label="메뉴 목록">
-      <s_if_var_b1-label><a href="[##_var_b1-link_##]"><span>1</span><u></u><span>[##_var_b1-label_##]</span></a></s_if_var_b1-label>
-      <s_if_var_b2-label><a href="[##_var_b2-link_##]"><span>2</span><u></u><span>[##_var_b2-label_##]</span></a></s_if_var_b2-label>
-      <s_if_var_b3-label><a href="[##_var_b3-link_##]"><span>3</span><u></u><span>[##_var_b3-label_##]</span></a></s_if_var_b3-label>
-      <s_if_var_b4-label><a href="[##_var_b4-link_##]"><span>4</span><u></u><span>[##_var_b4-label_##]</span></a></s_if_var_b4-label>
-      <s_if_var_b5-label><a href="[##_var_b5-link_##]"><span>5</span><u></u><span>[##_var_b5-label_##]</span></a></s_if_var_b5-label>
-      <s_if_var_b6-label><a href="[##_var_b6-link_##]"><span>6</span><u></u><span>[##_var_b6-label_##]</span></a></s_if_var_b6-label>
-      <s_if_var_b7-label><a href="[##_var_b7-link_##]"><span>7</span><u></u><span>[##_var_b7-label_##]</span></a></s_if_var_b7-label>
-      <a href="#archive"><span>8</span><u></u><span>Archive</span></a>
+    <s_if_var_b1-label><a class="pin" href="[##_var_b1-link_##]"><i>1</i><b>[##_var_b1-label_##]</b></a></s_if_var_b1-label>
+    <s_if_var_b2-label><a class="pin" href="[##_var_b2-link_##]"><i>2</i><b>[##_var_b2-label_##]</b></a></s_if_var_b2-label>
+    <s_if_var_b3-label><a class="pin" href="[##_var_b3-link_##]"><i>3</i><b>[##_var_b3-label_##]</b></a></s_if_var_b3-label>
+    <s_if_var_b4-label><a class="pin" href="[##_var_b4-link_##]"><i>4</i><b>[##_var_b4-label_##]</b></a></s_if_var_b4-label>
+    <s_if_var_b5-label><a class="pin" href="[##_var_b5-link_##]"><i>5</i><b>[##_var_b5-label_##]</b></a></s_if_var_b5-label>
+    <s_if_var_b6-label><a class="pin" href="[##_var_b6-link_##]"><i>6</i><b>[##_var_b6-label_##]</b></a></s_if_var_b6-label>
+    <s_if_var_b7-label><a class="pin" href="[##_var_b7-link_##]"><i>7</i><b>[##_var_b7-label_##]</b></a></s_if_var_b7-label>
+    <a class="pin" href="#archive"><i>8</i><b>Archive</b></a>
   </nav>
 
   <!-- PROFILE -->

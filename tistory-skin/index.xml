@@ -3,7 +3,7 @@
   <information>
     <name>Filigree</name>
     <version>1.0</version>
-    <description><![CDATA[그림에 꽂힌 핀을 눌러 들어가는 포트폴리오형 스킨]]></description>
+    <description><![CDATA[관이 열려 평면도가 되는 포트폴리오형 스킨]]></description>
     <license><![CDATA[개인 블로그용]]></license>
   </information>
   <author>
@@ -72,16 +72,6 @@
       <type>COLOR</type>
       <option />
       <default><![CDATA[#ffffff]]></default>
-    </variable>
-  </variablegroup>
-  <variablegroup name="홈 그림">
-    <variable>
-      <name>home-image</name>
-      <label><![CDATA[홈 그림]]></label>
-      <description><![CDATA[비워두면 장식 도안이 그려집니다. 정사각형 권장.]]></description>
-      <type>IMAGE</type>
-      <option />
-      <default><![CDATA[]]></default>
     </variable>
   </variablegroup>
   <variablegroup name="프로필">
@@ -414,7 +404,7 @@
     <variable>
       <name>b1-label</name>
       <label><![CDATA[이름]]></label>
-      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <description><![CDATA[메뉴 도면의 방 이름입니다. 비우면 그 방은 빈방이 됩니다.]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[Profile]]></default>
@@ -427,20 +417,12 @@
       <option />
       <default><![CDATA[#profile]]></default>
     </variable>
-    <variable>
-      <name>b1-pos</name>
-      <label><![CDATA[위치]]></label>
-      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
-      <type>STRING</type>
-      <option />
-      <default><![CDATA[27.6,6.3,-20,12]]></default>
-    </variable>
   </variablegroup>
   <variablegroup name="버튼 2">
     <variable>
       <name>b2-label</name>
       <label><![CDATA[이름]]></label>
-      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <description><![CDATA[메뉴 도면의 방 이름입니다. 비우면 그 방은 빈방이 됩니다.]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[Index]]></default>
@@ -453,20 +435,12 @@
       <option />
       <default><![CDATA[/category]]></default>
     </variable>
-    <variable>
-      <name>b2-pos</name>
-      <label><![CDATA[위치]]></label>
-      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
-      <type>STRING</type>
-      <option />
-      <default><![CDATA[17.9,55.2,-32,46]]></default>
-    </variable>
   </variablegroup>
   <variablegroup name="버튼 3">
     <variable>
       <name>b3-label</name>
       <label><![CDATA[이름]]></label>
-      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <description><![CDATA[메뉴 도면의 방 이름입니다. 비우면 그 방은 빈방이 됩니다.]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[Photo]]></default>
@@ -479,20 +453,12 @@
       <option />
       <default><![CDATA[/category#photo]]></default>
     </variable>
-    <variable>
-      <name>b3-pos</name>
-      <label><![CDATA[위치]]></label>
-      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
-      <type>STRING</type>
-      <option />
-      <default><![CDATA[72.4,6.3,120,12]]></default>
-    </variable>
   </variablegroup>
   <variablegroup name="버튼 4">
     <variable>
       <name>b4-label</name>
       <label><![CDATA[이름]]></label>
-      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <description><![CDATA[메뉴 도면의 방 이름입니다. 비우면 그 방은 빈방이 됩니다.]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[Category]]></default>
@@ -505,20 +471,12 @@
       <option />
       <default><![CDATA[#category]]></default>
     </variable>
-    <variable>
-      <name>b4-pos</name>
-      <label><![CDATA[위치]]></label>
-      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
-      <type>STRING</type>
-      <option />
-      <default><![CDATA[82.1,55.2,132,46]]></default>
-    </variable>
   </variablegroup>
   <variablegroup name="버튼 5">
     <variable>
       <name>b5-label</name>
       <label><![CDATA[이름]]></label>
-      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <description><![CDATA[메뉴 도면의 방 이름입니다. 비우면 그 방은 빈방이 됩니다.]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[Link]]></default>
@@ -531,20 +489,12 @@
       <option />
       <default><![CDATA[#link]]></default>
     </variable>
-    <variable>
-      <name>b5-pos</name>
-      <label><![CDATA[위치]]></label>
-      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
-      <type>STRING</type>
-      <option />
-      <default><![CDATA[25.9,96.7,-13,97]]></default>
-    </variable>
   </variablegroup>
   <variablegroup name="버튼 6">
     <variable>
       <name>b6-label</name>
       <label><![CDATA[이름]]></label>
-      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <description><![CDATA[메뉴 도면의 방 이름입니다. 비우면 그 방은 빈방이 됩니다.]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[Guest]]></default>
@@ -557,20 +507,12 @@
       <option />
       <default><![CDATA[/guestbook]]></default>
     </variable>
-    <variable>
-      <name>b6-pos</name>
-      <label><![CDATA[위치]]></label>
-      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
-      <type>STRING</type>
-      <option />
-      <default><![CDATA[74.1,96.7,113,97]]></default>
-    </variable>
   </variablegroup>
   <variablegroup name="버튼 7">
     <variable>
       <name>b7-label</name>
       <label><![CDATA[이름]]></label>
-      <description><![CDATA[비우면 버튼이 사라집니다.]]></description>
+      <description><![CDATA[메뉴 도면의 방 이름입니다. 비우면 그 방은 빈방이 됩니다.]]></description>
       <type>STRING</type>
       <option />
       <default><![CDATA[Search]]></default>
@@ -582,14 +524,6 @@
       <type>STRING</type>
       <option />
       <default><![CDATA[#search]]></default>
-    </variable>
-    <variable>
-      <name>b7-pos</name>
-      <label><![CDATA[위치]]></label>
-      <description><![CDATA[핀x,핀y,이름x,이름y (그림 기준 %). 블로그주소/#pins 에서 끌어서 값을 얻을 수 있습니다.]]></description>
-      <type>STRING</type>
-      <option />
-      <default><![CDATA[61.2,80.2,130,80.2]]></default>
     </variable>
   </variablegroup>
 </variables>

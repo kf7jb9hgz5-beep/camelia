@@ -3,6 +3,7 @@ const BGM = new URL('bgm.mp3', document.currentScript.src).href;   // 브금: �
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const go = u => { if (!window.skinBgm?.go(u)) location.href = u; };   // 노래가 켜져 있으면 끊기지 않게 창 안에 연다 (맨 아래 '브금')
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = matchMedia('(hover:none)').matches;   // 손가락으로 쓰는 화면. 누른 자리에 새로 뜬 것이 가리킨 것처럼 열리지 않게 한다
 
 /* ── 장식 도안 ─────────────────────────────
    곡률이 서서히 조여드는 선(클로소이드)을 그리고 좌우로 뒤집습니다.
@@ -132,7 +133,7 @@ const swash = el => {
 const swashReady = el => document.fonts?.load('40px ' + getComputedStyle(el).getPropertyValue('--script').split(',')[0], el.textContent).catch(() => {}) || Promise.resolve();
 
 // 필기체는 이름마다 같은 배율(--big)로 커진다. 숫자만 있는 이름은 숫자 모양이 또렷한 필기체를 쓰고, 한글 이름은 필기체가 없으니 조금만 커진다
-$$('.pin b, .linkset b').forEach(b => {
+$$('.linkset b').forEach(b => {
   const t = b.textContent, big = parseFloat(getComputedStyle(b).getPropertyValue('--big')) || 1; if (/[a-z]/i.test(t)) return;
   const number = /\d/.test(t) && !/\p{L}/u.test(t); if (number) b.style.setProperty('--script', '"Pinyon Script",cursive');
   b.style.setProperty('--big', number ? big * .86 : 1.3);
@@ -147,89 +148,204 @@ $$('.seal').forEach(a => a.addEventListener('touchend', e => {
 
 const body = document.body, home = body.id === 'tt-body-index';
 
-/* ── 홈: 핀과 지시선 ───────────────────── */
-if (home) {
-  const root = $('.home'), stage = $('.stage'), wires = $('.wires'), pins = $$('.pin');
-  const nums = p => { const v = (p.dataset.pos || '').split(',').map(Number); return v.length === 4 && v.every(isFinite) ? v : [50, 50, 120, 50]; };
-  const art = $('.stage [data-ornament]'); let yaw = 0, pitch = 0, box = null, hot = -1;
-  pins.forEach(() => wires.insertAdjacentHTML('beforeend', '<g><path class="halo"/><path/></g>'));
-  // 도안의 끝점 위에 놓인 핀은 도안이 돌 때 끝점을 따라간다
-  const ends = PATHS.map(p => p.pts.at(-1)), pct = v => 50 + v / 12.4;
-  const at = p => {
-    const [x, y] = nums(p), e = art && ends.find(e => Math.hypot(pct(e[0]) - x, pct(e[1]) - y) < 1.2); if (!e) return [x, y];
-    const [X, Y] = project(e, yaw, pitch); return [pct(X), pct(Y)];
-  };
-  const measure = () => {
-    const h = root.getBoundingClientRect(), s = stage.getBoundingClientRect();
-    box = { x: s.left - h.left, y: s.top - h.top, s: s.width, w: h.width, wide: innerWidth > 760, lab: hot < 0 || !box ? pins.map(p => p.lastElementChild.offsetWidth) : box.lab, ink: pins.map(p => swash(p.lastElementChild)) };
-  };
-  const follow = () => pins.forEach((p, i) => {
-    const [ox, , lx, ly] = nums(p), [x, y] = at(p), dot = p.firstElementChild, lab = p.lastElementChild;
-    const px = box.x + box.s * x / 100, py = box.y + box.s * y / 100;
-    dot.style.translate = `${px.toFixed(1)}px ${py.toFixed(1)}px`;
-    if (!box.wide) return;
-    const left = lx < ox, w = box.lab[i], m = 24, ey = box.y + box.s * ly / 100;
-    let ex = box.x + box.s * lx / 100;
-    ex = left ? Math.max(m + w + 10, ex) : Math.min(box.w - m - w - 10, ex);
-    let x0 = left ? ex - w - 10 : ex + 10;
-    if (i === hot) { const k = box.ink[i]; if (left) { x0 = Math.max(x0, k.l + 8); ex = x0 + k.r + 10; } else { x0 = Math.min(x0 + w, box.w - 8 - k.r + k.w * k.big) - k.w; ex = x0 + k.w - k.w * k.big - k.l - 10; } }
-    lab.style.translate = `${x0}px ${ey}px`;
-    lab.style.transformOrigin = left ? '0 50%' : '100% 50%';
-    const k = px + (left ? -1 : 1) * Math.min(Math.abs(ey - py), Math.abs(ex - px) * .8), d = `M${px.toFixed(1)} ${py.toFixed(1)}L${k.toFixed(1)} ${ey}H${ex}`;
-    [...wires.children[i].children].forEach(l => l.setAttribute('d', d));
-  });
-  const place = () => { measure(); follow(); };
-  place(); addEventListener('resize', place); document.fonts?.ready.then(place); document.fonts?.addEventListener?.('loadingdone', place); pins.forEach(p => swashReady(p).then(place));
-  pins.forEach((p, i) => {
-    const on = v => () => { wires.children[i].classList.toggle('on', v); hot = v ? i : -1; p.classList.toggle('hot', v); follow(); };
-    p.addEventListener('pointerenter', on(true)); p.addEventListener('pointerleave', on(false)); p.addEventListener('focus', () => p.matches(':focus-visible') && on(true)()); p.addEventListener('blur', on(false));
-  });
+/* ── 홈: 관이 열려 평면도가 되는 메뉴 ─────────────────
+   첫 화면은 십자가가 박힌 관. 누르면 관의 테두리가 벽으로 펼쳐지고 십자가는 로고가 놓인 방이 된다.
+   방 번호는 핀 번호(1~8)와 같고, 이름과 주소는 스킨 편집의 '버튼'에서 바꾼다. 오른쪽 위 버튼은 평면과 입체를 오간다.
+   좌표는 도면 안의 단위(가로 640, 세로 520). b 방, lab·up 평면·입체일 때 이름, sign 십자가와 그 모양, way 입구에서 방까지 가는 길 */
+if (home && $('.plan')) {
+  const ROOMS = [
+    { b: [0, 330, 190, 520], lab: [16, 354], up: [95, 410], sign: [24, 496, 0], way: [[300, 422], [96, 422]] },
+    { b: [0, 150, 150, 330], lab: [16, 174], up: [75, 226], sign: [24, 306, 1], way: [[300, 422], [170, 422], [170, 234], [75, 234]] },
+    { b: [190, 90, 450, 360], lab: [206, 114], up: [320, 138], way: [[300, 345], [208, 345], [208, 236]] },
+    { b: [150, 0, 310, 90], lab: [166, 24], up: [230, 50], sign: [292, 22, 4], way: [[300, 422], [170, 422], [170, 64], [232, 64]] },
+    { b: [310, 0, 450, 90], lab: [326, 24], up: [380, 50], sign: [432, 22, 5], way: [[300, 345], [420, 345], [420, 116], [382, 116], [382, 64]] },
+    { b: [450, 0, 640, 200], lab: [466, 24], up: [545, 90], sign: [616, 24, 2], way: [[300, 345], [420, 345], [420, 142], [545, 142]] },
+    { b: [450, 200, 640, 360], lab: [466, 224], up: [545, 276], sign: [616, 336, 6], way: [[300, 345], [420, 345], [420, 284], [545, 284]] },
+    { b: [190, 360, 640, 520], lab: [206, 384], up: [450, 440], sign: [616, 492, 3], way: [[300, 440], [470, 440]] },
+  ];
+  const HALL = 2, LOGO = [320, 236], WIDE = 168, CLEAR = 93, STUDS = [[250, 146], [390, 146], [250, 326], [390, 326]];   // 로고가 놓인 방, 로고 자리와 폭, 둘레를 비우는 반지름, 네 귀의 십자가
+  const OUTER = 'M264 520V529H-9V141H141V-9|M336 520V529H649V-9H141|M264 520H0V150H150V0|M336 520H640V0H150', INNER = 'M150 150V212|M150 256V330|M0 330H150|M190 90V130|M190 180V396|M190 448V520|M190 90H360|M404 90H450|M310 0V90|M450 0V120|M450 164V262|M450 306V360|M450 200H640|M190 360H276|M340 360H640';
+  const DOORS = [[150, 212, 44, 90, 1, 1], [150, 90, 40, 0, -1, 3], [360, 90, 44, 0, -1, 4], [450, 120, 44, 90, -1, 5], [450, 262, 44, 90, -1, 6], [190, 396, 52, 90, 1, 0]];   // x, y, 폭, 각도, 열리는 쪽, 방
+  const HULL = [[100, 0], [360, 0], [460, 230], [350, 860], [110, 860], [0, 230]], RIM = [[112, 18], [348, 18], [440, 231], [334, 842], [126, 842], [20, 231]], GREY = '#a9abb3';
 
-  backdrop(root, $('.home > .ghost'));
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (v, a, b) => clamp((v - a) / (b - a)), mix = (a, b, t) => a + (b - a) * t, io = t => t * t * (3 - 2 * t), out = t => 1 - (1 - t) ** 4, pop = t => 1 + 2.1 * (t - 1) ** 3 + 1.1 * (t - 1) ** 2;
+  const f = v => (+v).toFixed(2), rad = d => d * Math.PI / 180, line = P => 'M' + P.map(p => p.map(f).join(' ')).join('L');
+  // cubic-bezier(.3,1.4,.4,1): 탭 위 로고(.seal)가 도는 것과 같은 곡선
+  const swing = x => { if (x <= 0 || x >= 1) return clamp(x); let a = 0, b = 1, u = x; const B = (p, q) => 3 * (1 - u) ** 2 * u * p + 3 * (1 - u) * u * u * q + u ** 3; for (let i = 0; i < 18; i++) { u = (a + b) / 2; B(.3, .4) < x ? a = u : b = u; } return B(1.4, 1); };
+  const el = (tag, at, par) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); par.append(e); return e; };
+  const put = (e, v) => e.setAttribute('transform', v), op = (e, v) => e.setAttribute('opacity', f(clamp(v))), seen = (e, v) => e.style.display = v ? '' : 'none';
+  const inked = (g, o, key = JSON.stringify(o)) => { if (g.key !== key) { g.key = key; ornament(g, o); } };
 
-  // 첫 화면(그림만) ↔ 메뉴(핀이 펼쳐진 상태), 커서를 따라 도안이 돈다
-  const opened = () => !['', '#', '#home'].includes(location.hash), touch = matchMedia('(hover:none)').matches;
-  let was = opened(), t0 = performance.now(), gy = 0, gp = 0, raf = 0, held = 0;
-  const frame = t => {
-    const p = Math.min(1, (t - t0) / 2200);
-    if (touch && t - held > 1600) { gy = Math.sin((t - t0) / 1900) * .55; gp = Math.sin((t - t0) / 2700) * .1; }  // 손을 대지 않으면 천천히 흔들린다
-    yaw += (gy - yaw) * .07; pitch += (gp - pitch) * .07;
-    ornament(art, { grow: 1 - (1 - p) ** 3, yaw, pitch }); follow();
-    raf = !document.hidden && !$('.panel:target') && (touch || p < 1 || Math.abs(gy - yaw) + Math.abs(gp - pitch) > .002) ? requestAnimationFrame(frame) : 0;
+  /* 방마다 다른 작은 십자가. s 는 반지름 */
+  const spin = (x, y, i) => [[x, y], [-y, x], [-x, -y], [y, -x]][i], four = q => [0, 1, 2, 3].map(q).join(''), arm = (s, P) => four(i => line(P.map(([x, y]) => spin(x * s, y * s, i))) + 'Z'), bead = (x, y, r) => `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
+  const flared = (s, long = 0) => 'M0 0' + four(i => { const [x, y] = spin(0, -1, i), a = s * .13, w = s * .42, L = i === 2 ? s * (1 + long) : s; return `L${f(x * a + y * a)} ${f(y * a - x * a)}L${f(x * L + y * w)} ${f(y * L - x * w)}Q${f(x * L * .92)} ${f(y * L * .92)} ${f(x * L - y * w)} ${f(y * L + x * w)}`; }) + 'L0 0Z';
+  const SIGNS = [s => flared(s, .55),
+    s => arm(s, [[-.07, 0], [-.07, -.72], [.07, -.72], [.07, 0]]) + four(i => [[0, -.98], [-.2, -.7], [.2, -.7]].map(([x, y]) => bead(...spin(x * s, y * s, i), .17 * s)).join('')),
+    s => arm(s, [[0, 0], [-.42, -1], [0, -.7], [.42, -1]]),
+    s => line([[-.07, -1], [.07, -1], [.07, -.42], [.62, -.42], [.62, -.28], [.07, -.28], [.07, 1.25], [-.07, 1.25], [-.07, -.28], [-.62, -.28], [-.62, -.42], [-.07, -.42]].map(p => p.map(v => v * s))) + 'Z',
+    s => 'M0 ' + f(-1.15 * s) + [[1, -1, 1, 0], [1, 1, 0, 1], [-1, 1, -1, 0], [-1, -1, 0, -1]].map(([a, b, x, y]) => `Q${f(.12 * s * a)} ${f(.12 * s * b)} ${f(1.15 * s * x)} ${f(1.15 * s * y)}`).join('') + 'Z',
+    s => arm(s, [[0, 0], [-.3, -1.05], [.3, -1.05]]) + bead(0, 0, .62 * s),
+    s => arm(s, [[0, -.3], [-.27, -.66], [0, -1.05], [.27, -.66]]) + bead(0, 0, .13 * s)];
+
+  const root = $('.home'), plan = $('.plan', root), dots = $('canvas', plan), ctx = dots.getContext('2d'), art = $('svg', plan), halo = $('.halo', root), lid = $('.enter', root), dim = $('.dim', root), cube = $('svg', dim);
+  const pins = []; $$('.pin', root).forEach(a => pins[parseInt(a.textContent) - 1] = a);
+  const opened = () => !['', '#', '#home'].includes(location.hash), covered = () => document.hidden || !!$('.panel:target') || document.documentElement.classList.contains('paned');
+  /* p 관이 열린 정도, q 고른 방으로 넘어가는 정도, d3 입체가 된 정도, hv 방마다 가리킨 정도, near 닫힌 관을 가리킨 정도 */
+  let p = 0, q = 0, d3 = 0, near = 0, mx = 0, my = 0, clock = 0, dt = 0, hv = ROOMS.map(() => 0), want = opened(), want3 = false, pick = -1, hot = -1, over = -1, keyed = -1, close = false, tip = 0, lean = 0, tx = 0, ty = 0, last = -1e9, moved = 0, down = null, raf = 0, prev = 0, draw = null, gone = false, seal = [0, 0, 1], map = [1, 0, 0], INK = '#000';
+
+  /* 망점: 방마다 검정과 회색이 번갈아 나오고 점의 크기는 모두 같다. 비워 둘 자리는 점을 빼지 않고 매끈하게 도려내서 둘레의 간격이 어디나 같다 */
+  const fill = ([x0, y0, x1, y1], v, tint, cell, [fx, fy], big, cut) => {
+    const w = x1 - x0, h = y1 - y0, D = Math.max(...[[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => Math.hypot(x - fx, y - fy))), nx = Math.max(2, Math.round(w / cell)), ny = Math.max(2, Math.round(h / cell)), R = cell * .7071 * mix(.62, 1.5, big);
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.beginPath();
+    for (let j = 0; j <= ny; j++) for (let i = j % 2; i <= nx; i += 2) { const x = x0 + i * w / nx, y = y0 + j * h / ny, r = R * seg(v * 1.03 - Math.hypot(x - fx, y - fy) / D, 0, .03); if (r > .04) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.283); } }
+    ctx.fillStyle = tint; ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out'; cut(); ctx.restore();
   };
-  const wake = () => { if (art && !still) raf ||= requestAnimationFrame(frame); };
-  const gate = () => { root.classList.toggle('open', opened()); if (was !== opened()) { was = !was; t0 = performance.now(); } wake(); };
-  gate(); addEventListener('hashchange', gate); addEventListener('visibilitychange', wake);
+  const hole = (x, y, r) => { if (r > .05) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); } }, lane = (P, r, cap = 'butt') => { if (r > .05) { ctx.lineWidth = r * 2; ctx.lineCap = cap; ctx.lineJoin = 'miter'; ctx.beginPath(); P.forEach(p => ctx.lineTo(...p)); ctx.stroke(); } };
+
+  const build = () => {
+    const W = plan.clientWidth, H = plan.clientHeight; if (!W || !H) return;
+    const pc = W > 640 && W > H * .95, [vx, vy, vw, vh] = pc ? [0, 60, 1440, 800] : [0, 70, 390, 690], dpr = Math.min(2, devicePixelRatio || 1), k = Math.min(W / vw, H / vh), r = plan.getBoundingClientRect(), h = root.getBoundingClientRect(), ox = r.left - h.left + (W - vw * k) / 2 - vx * k, oy = r.top - h.top + (H - vh * k) / 2 - vy * k;
+    map = [k, ox, oy]; INK = getComputedStyle(root).getPropertyValue('--ink').trim() || '#0b0b0c'; art.setAttribute('viewBox', [vx, vy, vw, vh].join(' ')); art.replaceChildren();
+    dots.style.cssText = `left:${h.left - r.left}px;top:${h.top - r.top}px;width:${h.width}px;height:${h.height}px`; dots.width = h.width * dpr; dots.height = h.height * dpr;
+    const s = Math.min(root.clientWidth * .92, root.clientHeight * .8); halo.style.width = halo.style.height = s + 'px'; stamp(halo, s, s, s / 70, () => .3, '#d3d4d9');
+    const V = pc ? { k: 1.04, x: 720, y: 448, k3: .94, y3: 446, h: 50, dx: -36, size: 16.5, turn: -36, lie: .56 } : { k: .555, x: 195, y: 410, k3: .45, y3: 404, h: 26, dx: -13, size: 14, turn: -24, lie: .66 }, box = pc ? { k: .6, x: 720, y: 456 } : { k: .5, x: 195, y: 412 };
+    lid.style.cssText = `left:${ox + (box.x - 230 * box.k) * k}px;top:${oy + (box.y - 430 * box.k) * k}px;width:${460 * box.k * k}px;height:${860 * box.k * k}px`;
+    draw = make(pc, V, box, dpr);
+  };
+
+  const make = (pc, V, box, dpr) => {
+    /* 관의 꼭짓점마다 옮겨 갈 벽의 자리. 왼쪽 어깨는 접혀서 집의 꺾인 모서리가 된다 */
+    const fold = P => [...P, [0, 1].map(i => (P[5][i] + P[0][i]) / 2)], wall = d => [[150 - d, -d], [640 + d, -d], [640 + d, 200], [640 + d, 520 + d], [-d, 520 + d], [-d, 150 - d], [150 - d, 150 - d]];
+    const latin = (up, side, low, w, e) => [[-w, -w], [-e, -up], [e, -up], [w, -w], [side, -e], [side, e], [w, w], [e, low], [-e, low], [-w, w], [-side, e], [-side, -e]].map(([a, b]) => [230 + a, 262 + b]);
+    const A = v => [box.x + (v[0] - 230) * box.k, box.y + (v[1] - 430) * box.k], B = v => [V.x + (v[0] - 320) * V.k, V.y + (v[1] - 260) * V.k];
+    const room = [[190, 170], [190, 90], [450, 90], [450, 170], [450, 173], [450, 215], [450, 270], [450, 360], [190, 360], [190, 270], [190, 215], [190, 173]];
+    const casing = [[fold(HULL), wall(9), pc ? 2.2 : 2], [fold(RIM), wall(0), pc ? .9 : .8], [latin(172, 128, 456, 15, 28), room, pc ? .9 : .8]].map(([a, b, w]) => ({ a: a.map(A), b: b.map(B), w, e: el('path', { class: 'l' }, art) })), body = el('path', { class: 'k' }, art), y1 = A([0, 262])[1], y2 = B(LOGO)[1];
+
+    const zoom = el('g', {}, art), floor = el('g', {}, zoom);
+    ROOMS.forEach(({ b: [x, y, X, Y] }, i) => pins[i] && el('rect', { class: 'hit', 'data-i': i, x, y, width: X - x, height: Y - y }, floor));
+    const doors = DOORS.map(d => ({ d, arc: el('path', { class: 'g' }, floor), leaf: el('path', { class: 'l' }, floor) })), trace = el('path', { class: 'l' }, floor), me = el('g', {}, floor); trace.style.strokeWidth = pc ? 1.2 : 1.1;
+    el('circle', { class: 'l', r: pc ? 10 : 14 }, me); el('circle', { class: 'k', r: pc ? 5 : 7 }, me);
+    const studs = STUDS.map(([x, y]) => el('path', { class: 'k', d: flared(pc ? 7 : 8) }, floor)), logo = el('g', { class: 'k' }, floor), turn = rad(V.turn), deep = ([a, b]) => (a[0] + b[0]) * Math.sin(turn) + (a[1] + b[1]) * Math.cos(turn);
+    const split = (d, outer) => d.split('|').flatMap(s => { const r = []; let x = 0, y = 0; for (const [, c, n] of s.matchAll(/([MHV])([^MHV]*)/g)) { const v = n.trim().split(' ').map(Number), a = [x, y]; if (c === 'M') { [x, y] = v; continue; } c === 'H' ? x = v[0] : y = v[0]; r.push({ q: [a, [x, y]], outer }); } return r; });
+    const walls = [...split(OUTER, true), ...split(INNER)].sort((a, b) => deep(a.q) - deep(b.q)).map(o => ({ ...o, e: el('path', { class: 'wall' }, zoom) }));
+    const names = ROOMS.map((_, i) => { const plate = el('path', { class: 'plate' }, zoom), e = el('text', { 'text-anchor': 'middle', 'font-size': V.size }, zoom); e.textContent = pins[i]?.lastElementChild.textContent || ''; return { e, plate, w: e.textContent ? e.getComputedTextLength() : 0 }; });
+    const signs = ROOMS.map(r => r.sign && el('path', { class: 'k', d: SIGNS[r.sign[2]](pc ? 7.6 : 5.6) }, zoom));
+    const flying = el('g', { class: 'k' }, art);   // 십자가에서 태어날 때와 탭으로 날아갈 때의 로고
+    const ways = ROOMS.map(r => { const P = [[300, 566], ...r.way]; let T = 0; return { P, L: P.map((v, j) => j ? T += Math.hypot(v[0] - P[j - 1][0], v[1] - P[j - 1][1]) : 0) }; });
+    let to = 7, walk = 0;
+
+    return () => {
+      const t = io(d3), on = seg(p, .54, 1), aim = pick >= 0 ? pick : hot, fly = pick === HALL && q > 0 && !still, n = near * (1 - seg(p, 0, .2)), flat = 1 - t, late = seg(on, .55, .85);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, dots.width, dots.height);
+
+      // 관
+      casing.forEach(({ a, b, w, e }, i) => {
+        const cross = i === 2, show = p < (cross ? .78 : .56) && t < .3; seen(e, show); if (!show) return;
+        e.setAttribute('d', line(a.map((v, j) => { const d = cross ? 0 : Math.abs(j / a.length - .5) * .16, u = (cross ? io(seg(p, .06, .5)) : io(seg(p, .02 + d, .44 + d))) + n * .025; return [mix(v[0], b[j][0], u), mix(v[1], b[j][1], u)]; })) + 'Z');
+        e.style.strokeWidth = f(mix(w, pc ? 1.3 : 1.1, seg(p, 0, .5))); if (cross) op(e, 1 - seg(p, .6, .78));
+      });
+      seen(body, p < .3); const rise = io(seg(p, .06, .5));
+      if (p < .3) { const z = 1 - io(seg(p, 0, .26)); body.setAttribute('d', line(latin(172 * mix(.2, .93, z), 128 * mix(.2, .9, z), 456 * mix(.1, .97, z), 7 * z, 15 * z).map(A).map(([x, y]) => [x, y + (y2 - y1) * rise])) + 'Z'); }
+      const born = p > .2 && p < .9 && t < .3; seen(flying, born || fly);
+      if (born) { inked(flying, { grow: io(seg(p, .2, .56)), bold: 1.35 }); put(flying, `translate(${box.x} ${f(mix(y1, y2, rise))}) scale(${WIDE * V.k / 1240})`); op(flying, 1 - t * 4); }
+
+      // 도면을 놓는 자리. t 가 0 이면 평면, 1 이면 벽이 선 입체
+      seen(zoom, on > 0); if (!on) return;
+      const a = rad(V.turn * t + (mx * 12 + (still ? 0 : Math.sin(clock * .4) * 1.6)) * t), lie = mix(1, V.lie + my * .06, t), K = mix(V.k, V.k3, t), c = Math.cos(a) * K, s = Math.sin(a) * K, h = t * V.h, X = V.x + V.dx * t, Y = mix(V.y, V.y3, t) + h * .5;
+      const m = [c, s * lie, -s, c * lie, X - 320 * c + 260 * s, Y - 320 * s * lie - 260 * c * lie], at = ([x, y], z = 0) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5] - z], T = (v, z) => at(v, z).map(f).join(' ');
+      let zz = 1, zx = 0, zy = 0; const big = fly ? 0 : q;
+      if (big) { const b = ROOMS[pick].b, k = io(seg(big, .12, 1)), [x, y] = at(pick === HALL ? LOGO : [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]); zz = 1 + k * 3.4; zx = mix(x, pc ? 720 : 195, k) - x * zz; zy = mix(y, pc ? 460 : 415, k) - y * zz; }
+      const hush = fly ? 1 - seg(q, .02, .34) : 1; put(zoom, `translate(${f(zx)} ${f(zy)}) scale(${zz.toFixed(5)})`); op(zoom, hush); put(floor, `matrix(${m.map(v => v.toFixed(5))})`);
+
+      // 입구에서 방까지 가는 길
+      if (still) { if (aim >= 0) to = aim; walk = aim >= 0 ? 1 : 0; } else if (aim >= 0 && aim !== to) { walk = Math.max(0, walk - dt * 4.5); if (!walk) to = aim; } else walk = clamp(walk + (pick >= 0 ? 2 : aim >= 0 ? 1.1 : -1.5) * dt);
+      const { P, L } = ways[to], far = L.at(-1) * io(walk), trod = [P[0]]; for (let j = 1; j < P.length; j++) { if (far >= L[j]) { trod.push(P[j]); continue; } const u = (far - L[j - 1]) / (L[j] - L[j - 1]); trod.push([mix(P[j - 1][0], P[j][0], u), mix(P[j - 1][1], P[j][1], u)]); break; }
+      const go = late * (pick === HALL && q > 0 ? 1 - seg(q, .02, .16) : 1); trace.setAttribute('d', line(trod)); put(me, `translate(${trod.at(-1).map(f)})`); op(me, go); op(trace, go);
+
+      // 망점
+      const k = map[0] * dpr; ctx.setTransform(k, 0, 0, k, map[1] * dpr, map[2] * dpr); ctx.transform(zz, 0, 0, zz, zx, zy); ctx.transform(...m);
+      ROOMS.forEach((r, i) => {
+        if (hv[i] < .01) return; const end = r.way.at(-1), pre = r.way.at(-2), grown = i === pick ? big : 0, calm = 1 - io(seg(grown, .05, .55)), keep = calm * flat, mine = i === HALL, road = calm * (go > .02 ? 1 : 0) * (mine && pick === HALL ? 1 - seg(q, .02, .2) : 1);
+        ctx.globalAlpha = hush;
+        fill(r.b, hv[i], i % 2 ? GREY : INK, (pc ? 4.9 : 3.9) / K, [(end[0] + pre[0]) / 2, (end[1] + pre[1]) / 2], grown, () => {
+          const tall = V.size * .84 / K * keep, half = Math.max(.01, (names[i].w / 2 + 9) / K * keep - tall), [x, y] = [r.lab[0] + names[i].w / 2 / K, r.lab[1]]; if (names[i].w) lane([[x - half, y], [x + half, y]], tall, 'round');
+          if (mine) { STUDS.forEach(([x, y]) => hole(x, y, (pc ? 12.5 : 9) / K * calm)); hole(...LOGO, CLEAR); } else hole(r.sign[0], r.sign[1], (pc ? 13 : 9) / K * keep);
+          lane(trod, (pc ? 4.5 : 3.6) / K * road); hole(...trod.at(-1), (pc ? 15 : 12.5) / K * road);
+        });
+      });
+
+      // 벽과 문
+      walls.forEach((o, i) => { const n = o.outer ? 1 : io(seg(on, .12 + i * .004, .5 + i * .004)), [a, b] = o.q, e = [mix(a[0], b[0], n), mix(a[1], b[1], n)]; o.e.style.strokeWidth = f(mix(o.outer ? pc ? 1.3 : 1.1 : pc ? 1.25 : 1.1, pc ? 1.3 : 1.1, t)); o.e.setAttribute('d', n < .01 ? '' : `M${T(a)}L${T(e)}` + (h > .3 ? `L${T(e, h)}L${T(a, h)}Z` : '')); });
+      doors.forEach(({ d: [x, y, w, a, side, r], arc, leaf }) => { const e = rad(a + side * 90 * mix(.28, 1, hv[r]) * late), s = rad(a), q = `${f(x + w * Math.cos(e))} ${f(y + w * Math.sin(e))}`; leaf.setAttribute('d', `M${x} ${y}L${q}`); arc.setAttribute('d', `M${f(x + w * Math.cos(s))} ${f(y + w * Math.sin(s))}A${w} ${w} 0 0 ${side > 0 ? 1 : 0} ${q}`); op(leaf, late * (1 - t * 2)); op(arc, late * (1 - t * 2)); });
+
+      // 로고: 평소에는 가만히 있다가, 로고가 놓인 방을 고르면 반 바퀴 돌며 탭 위 로고 자리로 올라간다
+      inked(logo, { grow: still ? 1 : out(seg(on, .3, .75)), bold: 1.35 }); put(logo, `translate(${LOGO}) scale(${WIDE / 1240})`); op(logo, fly ? 0 : seg(on, .3, .5));
+      if (fly) { const u = io(seg(q, .1, 1)), v = io(seg(q, 0, .4)), [x, y] = at(LOGO), w = mix(WIDE * K, seal[2], u) / 1240, M = m.slice(0, 4).map((z, i) => (mix(z / K, i % 3 ? 0 : 1, v) * w).toFixed(5)); inked(flying, { bold: mix(1.35, 2.1, u) }); put(flying, `matrix(${M} ${f(mix(x, seal[0], u))} ${f(mix(y, seal[1], u))}) rotate(${f(180 * swing(seg(q, 0, .96)))})`); op(flying, 1); }
+      studs.forEach((e, i) => { op(e, pick === HALL ? 1 - q * 3 : 1); put(e, `translate(${STUDS[i]}) scale(${f(pop(seg(on, .6 + i * .05, .75 + i * .05)))})`); });
+
+      // 이름과 작은 십자가. 입체에서는 벽 위에 떠서 읽히도록 뒤에 종이색 판을 댄다
+      names.forEach(({ e, plate, w }, i) => {
+        const r = ROOMS[i], v = hv[i], [x, y] = at([mix(r.lab[0] + w / 2 / K, r.up[0], t), mix(r.lab[1], r.up[1], t)], h * (i === HALL ? .06 + v * .2 : mix(.72, 1.2, v))), n = seg(on, .55 + i * .03, .7 + i * .03) * (i === pick ? 1 - q * 3 : 1), gap = pc ? 20 : 14, a = w / 2 + 4, b = pc ? 10 : 7.5, u = V.size * .56;
+        e.setAttribute('x', f(x)); e.setAttribute('y', f(y + V.size * .34)); op(e, n); plate.setAttribute('d', w ? `M${f(x - a)} ${f(y - u)}` + (signs[i] ? `H${f(x - b)}V${f(y - gap - b)}H${f(x + b)}V${f(y - u)}` : '') + `H${f(x + a)}V${f(y + u)}H${f(x - a)}Z` : ''); op(plate, n * seg(t, .5, 1));
+        if (signs[i]) { const [X, Y] = at(r.sign); op(signs[i], n); put(signs[i], `translate(${f(mix(X, x, t))} ${f(mix(Y, y - gap, t))}) rotate(${f((i === 0 || i === 7 ? 360 : 90) * io(v))}) scale(${f(out(n) * mix(1, .84, t))})`); }
+      });
+      return fly || still || to === pick && walk === 1 && hv[pick] > .98;   // 길이 방에 닿은 뒤에 탭을 연다
+    };
+  };
+
+  /* 평면·입체 버튼: 누르면 바뀔 모습을 작은 십자 도면으로 보여 준다 */
+  const sides = ['b', 'v', 't'].map(c => el('path', { class: c }, cube)), PLUS = [[-3, -11], [3, -11], [3, -5], [9, -5], [9, 1], [3, 1], [3, 12], [-3, 12], [-3, 1], [-9, 1], [-9, -5], [-3, -5]];
+  const glyph = e => { lean += (tip - lean) * e; const t = 1 - io(d3), a = rad(-36 * t + lean * (t > .5 ? -28 : 0)), h = 6.5 * t, z = mix(.94, 1.16, t) * (1 + lean * .08), P = PLUS.map(([x, y]) => [(x * Math.cos(a) - y * Math.sin(a)) * z, (x * Math.sin(a) + y * Math.cos(a)) * z * mix(1, .56, t) + h / 2]), at = d => line(P.map(([x, y]) => [x, y - d])) + 'Z'; sides[0].setAttribute('d', h > .2 ? at(0) : ''); sides[1].setAttribute('d', h > .2 ? P.map(([x, y]) => `M${f(x)} ${f(y)}V${f(y - h)}`).join('') : ''); sides[2].setAttribute('d', at(h)); };
+  const facet = v => { want3 = v; dim.setAttribute('aria-pressed', v); wake(); };
+
+  /* 고른 방으로 들어간다. 같은 화면 안의 탭은 망점이 퍼지며 열리고, 다른 화면으로 갈 때는 망점이 먼저 화면을 덮는다 */
+  const reset = () => { pick = over = keyed = -1; q = 0; gone = false; root.classList.remove('leaving', 'veiled'); last = performance.now(); wake(); };
+  const choose = i => {
+    if (pick >= 0 || !want || p < .7 || !pins[i]) return; const h = root.getBoundingClientRect(), [k, x, y] = map; seal = [(innerWidth / 2 - h.left - x) / k, (40 - h.top - y) / k, 46 / k];   // 40, 46: .seal 의 가운데 높이와 로고 폭
+    pick = i; q = still ? 1 : 0; root.classList.add('leaving'); wake();
+  };
+  const arrive = () => {
+    const u = new URL(pins[pick].href, location.href), here = u.hash && u.pathname + u.search === location.pathname + location.search; if (here) root.classList.add('arrive'); else { gone = true; root.classList.toggle('veiled', pick !== HALL); }
+    if (here) { location.hash = u.hash; setTimeout(() => root.classList.remove('arrive'), 700); if (!$('.panel:target')) reset(); } else go(u.href);
+  };
+
+  const frame = now => {
+    raf = 0; dt = Math.min(.05, Math.max(0, now - prev) / 1000); prev = now; if (!draw) return; if (pick < 0) clock += dt;
+    const e = still ? 1 : 1 - Math.exp(-dt * 9), ease = (v, to) => Math.abs(to - v) < .002 ? to : v + (to - v) * e;
+    p = still ? +want : clamp(p + (want ? dt / 2.4 : -dt / .7)); near = ease(near, +(close && !want && !p));
+    // 가만히 두면 방을 하나씩 비춰 준다
+    hot = over >= 0 ? over : keyed; if (hot < 0 && !still && p === 1 && pick < 0 && now - last > 2600) hot = Math.floor((now - last - 2600) / 1700) % 8; if (p < .75 || !pins[hot]) hot = -1;
+    hv = hv.map((v, i) => ease(v, +((pick >= 0 ? pick : hot) === i)));
+    if (pick < 0) { mx = ease(mx, tx); my = ease(my, ty); d3 = still ? +want3 : clamp(d3 + (want3 && want ? dt : -dt) / .9); }
+    const moving = pick >= 0 && q < 1; if (moving) q = clamp(q + dt / (pick === HALL ? 1.2 : 1.05));
+    glyph(e); const ready = draw(); if (pick >= 0 && q === 1 && ready) { arrive(); return; }
+    if (want || p || near !== +close) wake();
+  };
+  const wake = () => { if (!raf && !covered() && !gone) { if (performance.now() - prev > 100) prev = performance.now(); raf = requestAnimationFrame(frame); } };
+  const gate = () => { const was = want; want = opened(); root.classList.toggle('open', want); if (!want) want3 = false, dim.setAttribute('aria-pressed', false); if (!$('.panel:target')) reset(); else if (!was) p = 1; };
+
+  // 다른 화면에서 메뉴로 돌아왔을 때는 관을 건너뛰고 벽부터 그린다
+  root.classList.toggle('open', want); if (want) p = still || $('.panel:target') ? 1 : .54; build(); gate();
+  addEventListener('hashchange', gate); addEventListener('popstate', () => setTimeout(() => covered() || reset())); addEventListener('pageshow', e => e.persisted && reset()); addEventListener('visibilitychange', wake);
+  let size = ''; new ResizeObserver(() => { const s = plan.clientWidth + ' ' + plan.clientHeight; if (s !== size) { size = s; build(); wake(); } }).observe(plan); document.fonts?.ready.then(() => { build(); wake(); });
+
+  const roomAt = e => { const g = e.target?.closest?.('.hit'); return g ? +g.dataset.i : -1; }, stir = () => { last = performance.now(); wake(); };
   addEventListener('pointermove', e => {
-    if (!e.clientX && !e.clientY || location.hash === '#pins') return;
-    held = performance.now(); gy = (e.clientX / innerWidth - .5) * 1.7; gp = (e.clientY / innerHeight - .5) * -.3; wake();
+    if (covered()) return; tx = clamp(e.clientX / innerWidth * 2 - 1, -1); ty = clamp(e.clientY / innerHeight * 2 - 1, -1); if (down) moved = Math.max(moved, Math.hypot(e.clientX - down[0], e.clientY - down[1]));
+    if (pick < 0 && want) over = e.pointerType !== 'touch' ? roomAt(e) : moved > 8 ? roomAt({ target: document.elementFromPoint(e.clientX, e.clientY) }) : over; stir();
   });
-
-  // 주소 뒤에 #pins 를 붙이면 핀을 끌어 위치값을 얻는 편집 모드
-  const edit = () => {
-    if (location.hash !== '#pins' || $('.readout')) return;
-    const out = document.createElement('pre'); out.className = 'readout'; root.append(out); gy = gp = 0; wake(); root.classList.add('editing');
-    const show = () => out.textContent = '핀과 이름을 끌어 놓고, 값을 스킨 편집의 "위치"에 붙여넣으세요\n\n' + pins.map(p => `${p.firstElementChild.textContent} ${p.lastElementChild.textContent}  ${p.dataset.pos}`).join('\n');
-    show();
-    pins.forEach(p => {
-      p.draggable = false; p.addEventListener('click', e => e.preventDefault());
-      [...p.children].forEach((el, j) => el.addEventListener('pointerdown', e => {
-        e.preventDefault(); el.setPointerCapture(e.pointerId);
-        const s = stage.getBoundingClientRect(), v = nums(p);
-        el.onpointermove = m => {
-          v[j * 2] = Math.round((m.clientX - s.left) / s.width * 100); v[j * 2 + 1] = Math.round((m.clientY - s.top) / s.height * 100);
-          p.dataset.pos = v.join(','); place(); show();
-        };
-        el.onpointerup = () => el.onpointermove = null;
-      }));
-    });
-  };
-  edit(); addEventListener('hashchange', edit);
+  art.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; moved = 0; stir(); }); ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { down = null; if (e.pointerType === 'touch' && pick < 0) over = -1; })); document.documentElement.addEventListener('pointerleave', () => { if (pick < 0) over = -1; });
+  const press = (e, i) => { if (i < 0 || moved > 8) return; if (e.metaKey || e.ctrlKey) open(pins[i].href); else choose(i); };
+  art.addEventListener('click', e => press(e, roomAt(e)));
+  pins.forEach((a, i) => { a.addEventListener('focus', () => { if (a.matches(':focus-visible')) { keyed = i; stir(); } }); a.addEventListener('blur', () => keyed = -1); a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); choose(i); }); });
+  const tease = v => () => { close = v; wake(); }; lid.addEventListener('pointerenter', e => e.pointerType === 'mouse' && tease(true)()); lid.addEventListener('focus', () => lid.matches(':focus-visible') && tease(true)()); ['pointerleave', 'blur', 'click'].forEach(t => lid.addEventListener(t, tease(false)));
+  dim.addEventListener('click', () => { if (pick < 0) { last = performance.now(); facet(!want3); } }); dim.addEventListener('pointerenter', e => tip = +(e.pointerType === 'mouse')); dim.addEventListener('pointerleave', () => tip = 0);
+  $('h1 a', root).addEventListener('click', e => { if (location.pathname !== '/') return; e.preventDefault(); if (opened()) location.hash = ''; });
 
   // 패널
   const focus = () => location.hash === '#search' && matchMedia('(hover:hover)').matches && $('#q')?.focus({ preventScroll: true });   // 손가락으로 쓰는 화면에서는 칸을 누를 때만 자판을 띄운다
   focus(); addEventListener('hashchange', focus);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && $('.panel:target')) location.hash = 'menu'; });
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('.panel:target')) location.hash = 'menu'; else if (pick >= 0) reset(); else if (want) location.hash = ''; });
 }
 
 /* ── 서치: 끈에 매달린 펀칭 태그 ─────────────────────
@@ -438,7 +554,7 @@ if (vault) {
       const ol = document.createElement('ol');
       v.forEach((s, j) => {
         const li = document.createElement('li'), b = document.createElement('button'), no = document.createElement('i'), t = document.createElement('span'); b.type = 'button'; no.textContent = abc(i) + (j + 1); t.textContent = s.t.replace(/\n+/g, ' '); b.append(no, t); li.append(b); ol.append(li);
-        b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !held) open(b, s); }); b.addEventListener('pointerleave', () => { if (!held) close(); });
+        b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !touch && !held) open(b, s); }); b.addEventListener('pointerleave', () => { if (!held) close(); });
         b.addEventListener('focus', () => { if (b.matches(':focus-visible') && !held) open(b, s); }); b.addEventListener('blur', () => { if (!held) close(); });
         b.addEventListener('click', e => { e.stopPropagation(); if (held === b) return close(); open(b, s); held = b; band.classList.add('held'); });
       });
@@ -903,7 +1019,7 @@ if (list) {
     r.dataset.no = i + 1;
     if ($('img', r)) ratio($('img', r), $('.im', r)); else stand(r);
     // 손가락으로 누를 때는 바꾸지 않는다. 그 사이 화면이 바뀌면 아이폰은 한 번 더 눌러야 글을 연다
-    r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') show(r); }); r.addEventListener('focus', () => { if (r.matches(':focus-visible')) show(r); });
+    r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch' && !touch) show(r); }); r.addEventListener('focus', () => { if (r.matches(':focus-visible')) show(r); });
   });
   const first = items.find(own); if (first) { list.classList.add('pic'); show(first); }
   // 커서를 대기 전에 나머지 사진도 하나씩 불러둔다

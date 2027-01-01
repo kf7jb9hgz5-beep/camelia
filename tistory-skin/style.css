@@ -17,43 +17,35 @@ button{cursor:pointer}
 #tt-body-index .top,#tt-body-index main{display:none}
 
 /* ── 홈 ── */
-.home{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden}
+.home{position:relative;height:100vh;height:100svh;min-height:340px;overflow:hidden}
 .ghost{position:absolute;font-family:var(--script);color:var(--dot);line-height:1;white-space:nowrap;pointer-events:none;user-select:none}
-.home>.ghost{left:50%;top:50%;font-size:46vw;translate:-52% -46%;rotate:-9deg}
 .corner{position:absolute;z-index:3;font-size:10.5px;line-height:1.4}
 .corner h1{font:500 12px/1.2 var(--sans);letter-spacing:-.01em}
-.tl{left:var(--pad);top:var(--pad);max-width:40vw}.tr{right:var(--pad);top:var(--pad);max-width:260px;text-align:right}
-.bl{left:var(--pad);bottom:var(--pad)}.br{right:var(--pad);bottom:var(--pad)}
-.stage{position:absolute;left:50%;top:50%;width:min(64svh,53vw);aspect-ratio:1;translate:-50% -50%}
+.tl{left:var(--pad);top:var(--pad);max-width:60vw}
+.bl{left:var(--pad);bottom:var(--pad);max-width:260px}.br{right:var(--pad);bottom:var(--pad);text-align:right}
 svg[data-ornament]{display:block;fill:var(--ink);overflow:visible}
-.figure{display:block;width:100%;height:100%;object-fit:contain;overflow:visible}
-.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:var(--ink);stroke-width:1}
-.wires .halo{stroke:var(--paper);stroke-width:7}.wires .on path:not(.halo){stroke-width:3}
-.pin i,.pin b{position:absolute;left:0;top:0;cursor:pointer}
-.pin i{width:44px;height:44px;margin:-22px;color:transparent;font-size:0}
-.pin i::before{content:"";position:absolute;inset:12px;border:1.5px solid var(--ink);border-radius:50%;background:var(--paper);transition:inset .35s cubic-bezier(.2,1.6,.4,1)}
-.pin i::after{content:"";position:absolute;inset:18px;border-radius:50%;background:var(--ink)}
-.pin b{font:400 clamp(22px,2.1vw,34px)/1 var(--sans);letter-spacing:-.04em;margin-top:-.56em;white-space:nowrap}
-.pin:hover i::before,.pin:focus-visible i::before{inset:3px;background:var(--accent)}
-.pin b{--big:1.65}.pin.hot b{font-family:var(--script);letter-spacing:0;scale:var(--big)}
-.pin:focus-visible{outline:0}
-.legend{display:none}
-.editing .pin i,.editing .pin b{cursor:grab;touch-action:none}
-.readout{position:absolute;right:var(--pad);bottom:var(--pad);z-index:9;margin:0;padding:16px;background:var(--ink);color:var(--paper);font:12px/1.7 var(--sans);white-space:pre-wrap;max-width:340px;user-select:text}
-
 /* 배경 하프톤: 색은 맨 위 --dot */
 .tone{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.home>.ghost{visibility:hidden}
 
-/* 첫 화면: 그림 하나만 */
-.enter{position:absolute;left:50%;top:50%;width:min(56vw,30svh);height:32svh;translate:-50% -50%;z-index:4}
-p.mark{position:absolute;z-index:3;left:calc(50% + 9svh);top:calc(50% - 20svh);font-size:11px;line-height:1.2;white-space:nowrap}
-.figure{transition:scale 1.3s cubic-bezier(.7,0,.15,1)}
-.home>.word,.home>.corner,.wires,.pins,.legend{transition:opacity .7s .7s,visibility 0s .7s}
-.home:not(.open) .figure{scale:.348}
+/* 관과 평면도 */
+.plan{position:absolute;inset:56px 0}.plan canvas{position:absolute;pointer-events:none}
+.plan svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:none;-webkit-tap-highlight-color:transparent}
+.plan svg *{pointer-events:none;vector-effect:non-scaling-stroke}.plan svg .hit{fill:transparent;pointer-events:auto;cursor:pointer}
+.plan text{fill:var(--ink);font-family:var(--sans);font-weight:500;letter-spacing:-.025em;user-select:none;-webkit-user-select:none;text-rendering:geometricPrecision}
+.plan .l{fill:none;stroke:var(--ink);stroke-width:1}.plan .g{fill:none;stroke:#b9bbc2;stroke-width:.8}.plan .k{fill:var(--ink)}.plan .plate{fill:var(--paper)}
+.plan .wall{fill:var(--paper);fill-opacity:.82;stroke:var(--ink);stroke-linejoin:round}
+.halo{position:absolute;inset:0;margin:auto;pointer-events:none;transition:opacity .6s;-webkit-mask:radial-gradient(closest-side,#000 18%,#0000 92%);mask:radial-gradient(closest-side,#000 18%,#0000 92%)}.open .halo{opacity:0}
+.enter{position:absolute;z-index:4;clip-path:polygon(21.7% 0,78.3% 0,100% 26.7%,76% 100%,24% 100%,0 26.7%);-webkit-tap-highlight-color:transparent}.open .enter{display:none}
+.pins{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dim{position:absolute;z-index:3;right:calc(var(--pad) - 8px);top:calc(var(--pad) - 16px);display:grid;place-items:center;width:44px;height:44px}.dim svg{width:32px;height:32px;overflow:visible}
+.dim path{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}.dim :is(.b,.v){stroke:#b4b6bd;stroke-width:.9}.dim .t{fill:var(--paper)}
+.home>.corner,.dim{transition:opacity .4s,visibility 0s}.home:not(.open)>.corner:not(.tl),.home:not(.open)>:is(.dim,.pins),.leaving>.corner,.leaving>.dim{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .home{touch-action:pan-y}.panel{touch-action:auto}
-.home:not(.open)>.word,.home:not(.open)>.corner,.home:not(.open) .wires,.home:not(.open) .pins,.home:not(.open) .legend{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
-.open .enter,.open p.mark{display:none}
+/* 방에서 탭으로: 망점이 커지며 다음 화면을 드러내거나 덮는다 */
+@property --dots-r{syntax:"<length>";inherits:false;initial-value:0px}
+@keyframes dots{from{--dots-r:0px}to{--dots-r:13px}}
+.arrive .panel:target,.veiled::after{--dots-r:13px;-webkit-mask:radial-gradient(circle,#000 var(--dots-r),#0000 calc(var(--dots-r) + .6px)) 50% 50%/16px 16px;mask:radial-gradient(circle,#000 var(--dots-r),#0000 calc(var(--dots-r) + .6px)) 50% 50%/16px 16px;animation:dots .55s cubic-bezier(.4,0,.3,1)}
+.arrive .panel:target{transition:none}.veiled::after{content:"";position:absolute;inset:0;z-index:5;background:var(--paper)}
 
 /* ── 공통 부속 ── */
 .seal{display:block;width:52px;height:52px;padding:3px}
@@ -342,19 +334,7 @@ main::before{content:"";position:fixed;z-index:1;left:50%;top:82px;bottom:0;bord
 @media(max-width:760px){
   :root{--pad:16px}
   .comments .tt-comment-cont .tt-area-write .tt-box-account input,.comments .tt-comment-cont .tt-box-textarea .tt-cmt,.comments .tt-comment-cont .tt-box-textarea textarea{font-size:16px}
-  .home{min-height:600px}
-  .home>.ghost{font-size:78vw;rotate:-16deg}
-  .stage{width:min(78vw,48svh,100svh - 354px);top:min(41%,50% - 126px)}
-  .home:not(.open) .figure{scale:.42;translate:0 max(9svh,126px)}
-  p.mark{left:calc(50% + 17vw)}
-  .corner{font-size:10px}.corner h1{font-size:11.5px}.tr{max-width:46vw}.owner{font-size:11.5px}.bl,.br,.wires,.pin b{display:none}
-  .pins{position:absolute;left:0;top:0;z-index:2}
-  .pin i{font:500 11px/44px var(--sans);text-align:center;color:var(--ink);font-style:normal;z-index:0}
-  .pin i::before{inset:9px;z-index:-1}.pin i::after{display:none}
-  .legend{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:block;font-size:19px;line-height:20px;letter-spacing:-.03em}
-  .legend a{display:flex;align-items:baseline;gap:8px;padding:7px 0}
-  .legend span:first-child{min-width:.8em}.legend u{flex:1;border-bottom:1px dotted;text-decoration:none}
-  .editing .legend{display:none}
+  .corner{font-size:10px}.corner h1{font-size:11.5px}.owner{font-size:11.5px}.br{display:none}
 
   .profile{display:block;padding-top:112px}
   .profile .ghost{font-size:62vw;top:34%}
