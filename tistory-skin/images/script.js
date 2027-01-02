@@ -275,12 +275,13 @@ if (home && $('.plan')) {
       const hush = fly ? 1 - seg(q, .02, .34) : 1; put(zoom, `translate(${f(zx)} ${f(zy)}) scale(${zz.toFixed(5)})`); op(zoom, hush); put(floor, `matrix(${m.map(v => v.toFixed(5))})`);
 
       // 입구에서 방까지 가는 길
-      if (still) { if (aim >= 0) to = aim; walk = aim >= 0 ? 1 : 0; } else if (aim >= 0 && aim !== to) { walk = Math.max(0, walk - dt * 4.5); if (!walk) to = aim; } else walk = clamp(walk + (pick >= 0 ? .9 : aim >= 0 ? 1.1 : -1.5) * dt);
+      if (still) { if (aim >= 0) to = aim; walk = aim >= 0 ? 1 : 0; } else if (aim >= 0 && aim !== to) { walk = Math.max(0, walk - dt * 4.5); if (!walk) to = aim; } else walk = clamp(walk + (pick >= 0 ? 2.2 : aim >= 0 ? 1.1 : -1.5) * dt);
       const { P, L } = ways[to], far = L.at(-1) * io(walk), trod = [P[0]]; for (let j = 1; j < P.length; j++) { if (far >= L[j]) { trod.push(P[j]); continue; } const u = (far - L[j - 1]) / (L[j] - L[j - 1]); trod.push([mix(P[j - 1][0], P[j][0], u), mix(P[j - 1][1], P[j][1], u)]); break; }
-      const go = late * (pick === HALL && q > 0 ? 1 - seg(q, .02, .16) : 1); set(trace, 'd', line(trod)); put(me, `translate(${trod.at(-1).map(f)})`); op(me, go); op(trace, go);
+      const go = late * (pick === HALL && q > 0 ? 1 - seg(q, .02, .16) : 1), shut = pick >= 0 && pick !== HALL && !still ? 1 - io(seg(q, .7, .96)) : 1;   // 방에 다 들어서면 동그라미와 길이 먼저 닫히고, 그 뒤에 탭이 망점으로 열린다
+      set(trace, 'd', line(trod)); put(me, `translate(${trod.at(-1).map(f)}) scale(${shut.toFixed(3)})`); op(me, shut < .01 ? 0 : go); op(trace, go * seg(shut, .3, .9));
 
       // 십자가 무늬와 비워 둘 자리
-      const way = (pc ? 4.5 : 3.6) / K, lane = pick === HALL ? 1 - seg(q, .02, .2) : 1;
+      const way = (pc ? 4.5 : 3.6) / K, lane = pick === HALL ? 1 - seg(q, .02, .2) : shut;
       cloth.forEach(({ pale, ink, flood }, i) => {
         const v = hv[i], grown = i === pick ? big : 0, { lab: [x, y] } = ROOMS[i], w = names[i].w / 2 / K, g = v < .01 ? 1 - t : (1 - io(seg(grown, .05, .55))) * (1 - t), tall = V.size * .84 / K * g, half = Math.max(.01, (w + 9 / K) * g - tall), held = w && tall > .05 && (v > .01 || pale);
         if (pale) weave(pale, pins[i] && v < .995 ? late * (1 - v) * (1 - seg(big, .05, .5)) : 0, 1.25, mix(.7, 1, v) * V.motif, V.gap, 0);
@@ -321,7 +322,7 @@ if (home && $('.plan')) {
   };
   const arrive = () => {
     const u = new URL(pins[pick].href, location.href), here = u.hash && u.pathname + u.search === location.pathname + location.search; if (here) root.classList.add('arrive'); else { gone = true; root.classList.toggle('veiled', pick !== HALL); }
-    if (here) { location.hash = u.hash; setTimeout(() => root.classList.remove('arrive'), 1450); if (!$('.panel:target')) reset(); } else go(u.href);
+    if (here) { location.hash = u.hash; setTimeout(() => root.classList.remove('arrive'), 750); if (!$('.panel:target')) reset(); } else go(u.href);
   };
 
   const frame = now => {
@@ -334,7 +335,7 @@ if (home && $('.plan')) {
     if (pick < 0 && !fingers.size && (eye.vy || eye.vt)) { eye.yaw += eye.vy * dt; eye.tilt += eye.vt * dt; bound(); const slow = still ? 0 : Math.exp(-dt * 3); eye.vy = Math.abs(eye.vy) < 1 ? 0 : eye.vy * slow; eye.vt = Math.abs(eye.vt) < 1 ? 0 : eye.vt * slow; }
     for (const [a, b] of [['z', 'Z'], ['x', 'X'], ['y', 'Y']]) eye[a] = ease(eye[a], eye[b]); eye.free = ease(eye.free, +(eye.yaw || eye.tilt || eye.Z !== 1 ? 1 : 0)); if (!d3 && !want3) Object.assign(eye, { yaw: 0, tilt: 0, vy: 0, vt: 0, z: 1, x: 0, y: 0, Z: 1, X: 0, Y: 0, free: 0 }), root.classList.remove('near');
     if (pick < 0) { mx = ease(mx, tx); my = ease(my, ty); d3 = still ? +want3 : clamp(d3 + (want3 && want ? dt : -dt) / .9); }
-    const moving = pick >= 0 && q < 1; if (moving) q = clamp(q + dt / (pick === HALL ? 1.3 : 2.5));
+    const moving = pick >= 0 && q < 1; if (moving) q = clamp(q + dt / (pick === HALL ? 1.3 : 1.25));
     lean = ease(lean, tip);
     // 바뀐 것이 없으면 다시 그리지 않는다
     const state = [p, q, near, d3, pick, hot, lean, ...hv, ...(d3 ? [mx, my, clock, ...Object.values(eye)] : [])].join(); if (busy || state !== drawn) { drawn = state; glyph(); ready = draw(); }
